@@ -21,6 +21,8 @@ An agentic SDLC that grows with your repo.
 
 After design approval, `/kairyn:build` builds, gates and reviews with no user turns, then stops: you approve the merge with `/kairyn:review`.
 
+No repo yet? `/kairyn:product <idea>` grills a product idea, with research, into a one-page concept; `/kairyn:product-setup` turns it into backlog ideas.
+
 ## Layout
 
 ```
@@ -30,6 +32,7 @@ After design approval, `/kairyn:build` builds, gates and reviews with no user tu
 │   ├── .claude-plugin/plugin.json
 │   ├── commands/                     # /kairyn:init, check, backlog, tasks, upgrade, release
 │   ├── skills/                       # one per stage: /kairyn:<stage>, e.g. /kairyn:design, /kairyn:idea, /kairyn:triage
+│   ├── agents/                       # subagents of /kairyn:product
 │   ├── hooks/hooks.json              # SessionStart: warn when the repo's kairyn files are older
 │   ├── scripts/                      # afk.py (the AFK run), init, verify, upgrade, checkers
 │   ├── harness/                      # .harness/ and CLAUDE.md block installed into your repo
@@ -39,8 +42,8 @@ After design approval, `/kairyn:build` builds, gates and reviews with no user tu
 ├── tests/                            # fast tests (pytest)
 ├── evals/                            # BDD evals that run real claude sessions
 ├── .harness/                         # how we work on kairyn: dev workflows
-├── CLAUDE.md                         # loaded every session; points to .harness on demand
-└── README.md                         # docs live at the root
+├── CLAUDE.md                         # loaded every session; points to .harness
+└── README.md
 ```
 
 ## How tasks are stored
@@ -53,7 +56,7 @@ docs/tasks/<YYYY-MM-DD>-<slug>/
 └── REQUIREMENTS.md       # ends with an approval line
 ```
 
-When the change merges, `/kairyn:close` leaves an ADR (if a decision was load-bearing) and a `CHANGELOG.md` line, then deletes the folder. When `.kairyn/learnings.md` passes half its budget, close runs retro to move or drop learnings.
+When the change merges, `/kairyn:close` leaves an ADR (for a load-bearing decision) and a `CHANGELOG.md` line, then deletes the folder. When `.kairyn/learnings.md` passes half its budget, close runs retro to move or drop learnings.
 
 ## Tests and evals
 
@@ -63,14 +66,14 @@ When the change merges, `/kairyn:close` leaves an ADR (if a decision was load-be
 uv run pytest
 ```
 
-**Evals** run real `claude` sessions N times and check a pass rate, so they cost tokens. Each runs only when the plugin files it exercises changed:
+**Evals** run real `claude` sessions N times and check a pass rate, so they cost tokens. Each runs only when its plugin files changed:
 
 ```bash
 uv run python evals/run.py              # only evals whose dependencies changed
 uv run python evals/run.py --all-evals  # everything
 ```
 
-Evidence goes to `evals/results/<run-id>/`. Details: [testing and evals](.harness/workflows/testing-and-evals.md).
+Evidence: `evals/results/<run-id>/`. Details: [testing and evals](.harness/workflows/testing-and-evals.md).
 
 ## Contributing
 
