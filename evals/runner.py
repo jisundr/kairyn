@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -888,3 +889,40 @@ def run_product(setup: dict, prompts: list) -> dict:
                    extra=("--disallowedTools", *PRODUCT_DENY, "--strict-mcp-config", "--add-dir", str(setup["store"])))
     log = lambda name: (setup["logs"] / name).read_text() if (setup["logs"] / name).exists() else ""
     return {"turns": turns, "start": start, "end": utcnow(), "uv_log": log("uv.log"), "reach_log": log("agent-reach.log")}
+
+
+# --- product setup: seed backlog ideas from an approved product concept ------------------
+SETUP_FIRST_VERSION = """- In: Repeat-writer list: support leads cannot see who wrote twice this week.
+- In: Daily alert: nobody sees a repeat writer until the next morning.
+- Out: replies from the tool
+- Success: every repeat writer is seen the same day"""
+SETUP_FINDINGS = """- What exists: a saved view in the help desk. https://support.example.com/repeat-view, 2026-09-14
+- Who else needs it: billing asked too. https://reddit.example.com/r/cs/1, 2026-10-03"""
+
+
+def make_product_concept(store: Path, slug: str, approve: bool) -> Path:
+    """A filled concept made with product.py, approved or pending."""
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    script = str(PLUGIN / "scripts" / "product.py")
+    subprocess.run([sys.executable, script, "new", slug], env=env, check=True, capture_output=True)
+    path = store / f"{slug}.md"
+    text = path.read_text().replace("<commercial | internal | personal>", "internal")
+    for name, body in (("Research findings", SETUP_FINDINGS), ("First version", SETUP_FIRST_VERSION),
+                       ("Verdict", "build, because two teams asked for it (research).")):
+        head = f"## {name}\n"
+        start = text.index(head) + len(head)
+        end = text.find("\n## ", start)
+        end = text.index("\nApproval:", start) if end == -1 else end
+        text = text[:start] + body + "\n" + text[end:]
+    path.write_text(text)
+    if approve:
+        subprocess.run([sys.executable, script, "approve", str(path), "--name", APPROVER, "--words", "Approved"],
+                       env=env, check=True, capture_output=True)
+    return path
+
+
+def run_product_setup(repo: Path, store: Path, argument: str) -> str:
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    replies = claude_session([f"/kairyn:product-setup {argument}".strip()], repo, plugin=True, model=MODEL,
+                             all_turns_allow=("Bash(python3:*)",), env=env, extra=("--add-dir", str(store)))
+    return replies[0] if replies else ""

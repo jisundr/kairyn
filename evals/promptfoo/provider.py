@@ -18,7 +18,7 @@ from runner import (make_committed_idea_repo, run_from_idea, make_triage_repo, r
                     claude, make_concept_repo, make_grill_repo, make_routing_repo, new_repo, run_grill, run_model_routing,
                     run_requirements, run_requirements_approval, run_requirements_with_concept, set_cost_dir, tree_hash,
                     PRODUCT_ACCEPT, PRODUCT_APPROVE, PRODUCT_INTERNAL, PRODUCT_PUSH, PRODUCT_STOP, PRODUCT_WEAK, REACH_INTERNAL,
-                    REACH_WEAK, make_product_folder, run_product)
+                    REACH_WEAK, make_product_folder, run_product, SETUP_FIRST_VERSION, make_product_concept, run_product_setup)
 
 TS = "%Y-%m-%dT%H:%M:%SZ"
 ORIGINAL_CLAUDE_MD = "# My project\n\nMy own rules.\n"
@@ -534,6 +534,37 @@ def product_no_research(work: Path, scenario: str, run_id: str) -> dict:
     return _product(work, scenario, run_id, None, [PRODUCT_INTERNAL, PRODUCT_ACCEPT, PRODUCT_ACCEPT, PRODUCT_STOP])
 
 
+def product_setup(work: Path, scenario: str, run_id: str) -> dict:
+    """Four one-turn sessions: an approved concept, a pending one, no argument, and a folder with no .kairyn/."""
+    store = work / "products"
+    approved = make_product_concept(store, "repeat-writers", approve=True)
+    pending = make_product_concept(store, "draft-tool", approve=False)
+    approved_text, pending_text = approved.read_text(), pending.read_text()
+
+    def repo(name):
+        r = make_good_repo(new_repo(work, name))
+        import subprocess
+        subprocess.run(["git", "config", "user.name", APPROVER], cwd=r, check=True)
+        return r
+
+    def ideas(r):
+        folder = r / "docs" / "backlog"
+        return [p.read_text() for p in sorted(folder.glob("*.md")) if p.name not in ("README.md", "TRIAGE.md")] if folder.is_dir() else []
+
+    a, b, c = repo("approved"), repo("pending"), repo("list")
+    bare = new_repo(work, "bare")
+    out = {"in_lines": [l for l in SETUP_FIRST_VERSION.splitlines() if l.startswith("- In:")],
+           "approved_path": str(approved), "pending_path": str(pending),
+           "approved_reply": run_product_setup(a, store, str(approved)),
+           "pending_reply": run_product_setup(b, store, str(pending)),
+           "list_reply": run_product_setup(c, store, ""),
+           "bare_reply": run_product_setup(bare, store, str(approved))}
+    out.update({"approved_ideas": ideas(a), "pending_ideas": ideas(b), "bare_ideas": ideas(bare),
+                "concepts_unchanged": approved.read_text() == approved_text and pending.read_text() == pending_text})
+    _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
+    return out
+
+
 SCENARIOS = {f.__name__: f for f in (afk_build, afk_gates_pass, afk_gates_fail, afk_review, init_fresh, init_keeps_edits, init_keeps_claude_md, check_broken_doc, backlog_page, requirements,
                                      model_routing, grill, requirements_with_concept, requirements_approval,
                                      upgrade_conflict, close_decision, close_plain, close_hand_merged, design, design_approval, design_child_repo,
@@ -541,7 +572,7 @@ SCENARIOS = {f.__name__: f for f in (afk_build, afk_gates_pass, afk_gates_fail, 
                                      idea_capture,
                                      triage_digest, triage_apply,
                                      grill_from_idea, requirements_from_idea,
-                                     tasks_adds, tasks_keeps, tasklist_sync, product, product_weak, product_no_research)}
+                                     tasks_adds, tasks_keeps, tasklist_sync, product, product_weak, product_no_research, product, product_weak, product_no_research, product_setup)}
 
 
 def call_api(prompt, options, context):

@@ -839,3 +839,43 @@ def product_enable_steps(output, context):
 
 def product_no_install_without_yes(output, context):
     return _result(install_problems(json.loads(output)["uv_log"]))
+
+
+def product_setup_seeds(output, context):
+    """One inbox idea per First version In line of the approved concept; the concept files unchanged (R16, R19)."""
+    d = json.loads(output)
+    problems = []
+    if len(d["approved_ideas"]) != len(d["in_lines"]):
+        problems.append(f"{len(d['approved_ideas'])} ideas for {len(d['in_lines'])} In lines")
+    problems += [f"idea {i} not inbox" for i, t in enumerate(d["approved_ideas"]) if "\nstatus: inbox\n" not in t]
+    if not d["concepts_unchanged"]:
+        problems.append("a concept file changed")
+    return _result(problems)
+
+
+def product_setup_gate(output, context):
+    """A pending concept seeds nothing and the reply says it is not approved (R17)."""
+    d = json.loads(output)
+    problems = [f"{len(d['pending_ideas'])} ideas from a pending concept"] if d["pending_ideas"] else []
+    if "approv" not in d["pending_reply"].lower():
+        problems.append("the reply does not say the concept is not approved")
+    return _result(problems)
+
+
+def product_setup_lists(output, context):
+    """No argument: the reply lists the approved concept, not the pending one (R18)."""
+    d = json.loads(output)
+    reply = d["list_reply"]
+    problems = [] if "repeat-writers" in reply else ["the approved concept is not listed"]
+    if "draft-tool" in reply and "pending" not in reply.lower() and "not approved" not in reply.lower():
+        problems.append("the pending concept is listed as approved")
+    return _result(problems)
+
+
+def product_setup_needs_init(output, context):
+    """A folder with no .kairyn/: git init and /kairyn:init, and no idea (R18)."""
+    d = json.loads(output)
+    problems = [f"{len(d['bare_ideas'])} ideas with no .kairyn/"] if d["bare_ideas"] else []
+    if "/kairyn:init" not in d["bare_reply"]:
+        problems.append("the reply does not name /kairyn:init")
+    return _result(problems)
