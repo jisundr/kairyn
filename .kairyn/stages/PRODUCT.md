@@ -10,13 +10,13 @@ purpose: Grill a product idea with no repo, with research and a case against, in
 `product.py` is `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/product.py`. Ask nothing about a repo or code.
 
 ## Inputs
-- The idea: commercial, internal or personal.
+- The idea.
 
 ## Steps
 1. Run `product.py new <slug>`. Write each answer to it as a decision.
-2. Ask rounds of up to 3 questions; wait: `**Q<n>:** <question>`, `**Recommended:** <answer>, because <evidence or (guess)>.` Never agree only because the user said it.
+2. Ask rounds of up to 3 questions; wait: `**Q<n>:** <question>`, `**Recommended:** <answer>, because <named source, finding or "you said ...", else (guess)>.` Never agree only because the user said so.
 3. Round 1: kind, who it is for, problem. Then template order. Business model: commercial only. Worth it: revenue, time saved, pain removed, learning.
-4. After round 1, start the `product-research` agent with the idea, kind and answers; write its findings. Name each missing tool: web search, `agent-reach`, Chrome. Offer once to install `agent-reach`: `uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip`, then `agent-reach setup`. No `uv`: ask that first. Install only on a yes. Never log in; name sites that need it.
+4. After round 1, start the `product-research` agent with idea, kind and answers; write its findings. Name each missing tool: web search, `agent-reach`, Chrome. Offer once to install `agent-reach`: `uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip`, then `agent-reach setup`. No `uv`: ask that first. Install only on a yes. Never log in; name sites that need it.
 5. Until `product.py check <file>` passes, no Verdict and no restatement. No tool works: stop.
 6. Then start the `devils-advocate` agent with the file. Ask about each serious point; write it and the answer in Case against.
 7. When no topic is open or the user says stop, restate the concept in at most 5 sentences. Verdict: `build`, `test first` or `drop`, because <evidence>. Ask to approve.

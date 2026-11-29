@@ -977,7 +977,12 @@ PRODUCT_SECTIONS = ["Concept", "Who it is for", "Problem", "What they use today"
                     "Core features and main flow", "Platform", "Constraints", "Business model", "Research findings",
                     "Case against", "First version", "Decisions", "Verdict"]
 _REPO_WORDS = re.compile(r"\b(repo|repository|codebase|code base|git|source code|pull request)\b", re.I)
-_EVIDENCE = re.compile(r"\bguess|https?://|\]\(|\bresearch|\bfinding|\bsource|\barticle|\bblog|\bpoll|\bsurvey|\bthread|\breport|\bstudy|\bdata\b|\bdocuments?\b|\byou\b|\byour\b|\bD\d+\b|\bQ\d+\b", re.I)
+# Evidence a recommendation names: a guess mark, a link, the research, a named source ("the Deskflow article"),
+# a decision or question number, or a real reference to the user's answer. Plain "you" or "data" is not evidence.
+_EVIDENCE = re.compile(r"\bguess|https?://|\]\(|\bresearch\b|\bfindings?\b|\bD\d+\b|\bQ\d+\b"
+                       r"|\byou (?:said|told|wrote|chose|picked|mentioned|answered|named|gave|confirmed|accepted)\b"
+                       r"|\byour (?:answer|answers|words|reply)\b|\bas you\b|[\"\u201c][^\"\u201d\n]{3,}[\"\u201d]", re.I)
+_NAMED_SOURCE = re.compile(r"\b[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+){0,2}\s+(?:article|blog|poll|survey|thread|report|study|post|docs|documentation|page|help center)\b")
 _VERDICT = re.compile(r"^[*_\s]*(build|test first|drop)\b", re.I | re.M)
 
 
@@ -1044,7 +1049,8 @@ def evidence_problems(reply: str) -> list[str]:
             if not more.strip() or _QUESTION.match(more) or _RECOMMENDED.match(more):
                 break
             block.append(more)
-        if not _EVIDENCE.search("\n".join(block)):
+        text = "\n".join(block)
+        if not (_EVIDENCE.search(text) or _NAMED_SOURCE.search(text)):
             problems.append(f"no evidence or (guess): {line.strip()[:80]}")
     return problems
 
