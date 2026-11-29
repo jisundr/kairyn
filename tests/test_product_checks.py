@@ -72,6 +72,11 @@ def test_evidence():
     assert evidence_problems("**Recommended:** A saved view, because Deskflow documents one for this case.") == []
     assert evidence_problems("**Recommended:** Test first, because the r/apps poll runs against paying.") == []
     assert evidence_problems("**Recommended:** Test first, because It says so.")
+    assert evidence_problems("**Recommended:** A view, because Deskflow's help article shows it.") == []
+    assert evidence_problems("**Recommended:** A script, because the `ticket-dedupe` README describes one.") == []
+    assert evidence_problems("**Recommended:** Count by hand, because the only support is one Reddit anecdote.") == []
+    assert evidence_problems("**Recommended:**\n\n- In: a list, because you said the lead checks by hand.") == []
+    assert evidence_problems("**Recommended:**\n- In: a list.\n- Out: alerts.")
     listed = "**Recommended:** If the interviews pass, include these:\n- Order inbox (research: 40 threads)\n- Digest (guess)"
     assert evidence_problems(listed) == []
     assert evidence_problems("**Recommended:** Include these:\n- Order inbox\n\n(guess) later")

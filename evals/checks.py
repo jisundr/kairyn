@@ -982,8 +982,13 @@ _REPO_WORDS = re.compile(r"\b(repo|repository|codebase|code base|git|source code
 _EVIDENCE = re.compile(r"\bguess|https?://|\]\(|\bresearch\b|\bfindings?\b|\bD\d+\b|\bQ\d+\b"
                        r"|\byou (?:said|told|wrote|chose|picked|mentioned|answered|named|gave|confirmed|accepted)\b"
                        r"|\byour (?:answer|answers|words|reply)\b|\bas you\b|[\"\u201c][^\"\u201d\n]{3,}[\"\u201d]", re.I)
-_NAMED_SOURCE = re.compile(r"\b(?!(?:It|This|That|These|Those|He|She|They|Which|What|Nothing|No|One)\b)[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+){0,2}\s+(?:article|blog|poll|survey|thread|report|study|post|docs|documentation|page|help center"
-                           r"|documents|says|shows|reports|found|lists|describes)\b|\br/\w+")
+_SOURCE_WORDS = (r"article|blog|poll|survey|thread|report|study|post|docs|documentation|page|help center|anecdote|claim"
+                 r"|readme|video|comment|review|repo|author|documents|says|shows|reports|found|lists|describes")
+# A named source: a capitalized or backticked name (not a pronoun or article), an optional 's and one more word,
+# then a source word: "Deskflow documents", "Deskflow's help article", "the `ticket-dedupe` README", "r/apps".
+_NOT_A_NAME = r"(?:It|This|That|These|Those|He|She|They|Which|What|Nothing|No|One|A|An|The|If|When|Because)\b"
+_NAMED_SOURCE = re.compile(r"(?:\b(?!" + _NOT_A_NAME + r")[A-Z][\w.-]*|`[^`\n]+`)(?:'s)?(?:\s+[a-z]+)?\s+(?i:"
+                           + _SOURCE_WORDS + r")\b|\br/\w+")
 _VERDICT = re.compile(r"^[*_\s]*(build|test first|drop)\b", re.I | re.M)
 
 
@@ -1045,11 +1050,12 @@ def evidence_problems(reply: str) -> list[str]:
     for n, line in enumerate(lines):
         if not _RECOMMENDED.match(line):
             continue
-        block = [line]   # a recommendation can go on in a list under its line, up to a blank line or the next question
+        block = [line]   # a recommendation can go on under its line, up to a blank line or the next question
         for more in lines[n + 1:]:
-            if not more.strip() or _QUESTION.match(more) or _RECOMMENDED.match(more):
+            if not more.strip() and len(block) > 1 or _QUESTION.match(more) or _RECOMMENDED.match(more):
                 break
-            block.append(more)
+            if more.strip():
+                block.append(more)
         text = "\n".join(block)
         if not (_EVIDENCE.search(text) or _NAMED_SOURCE.search(text)):
             problems.append(f"no evidence or (guess): {line.strip()[:80]}")
