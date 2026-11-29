@@ -2,17 +2,17 @@
 task: 2026-11-29-product-grill
 title: A grill for a product idea without a repo
 stage: design
-status: in-progress   # in-progress | blocked | done
+status: blocked   # in-progress | blocked | done
 grill: done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
-  design: in-progress
+  design: done
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T06:27:33Z
+updated: 2026-11-29T06:32:06Z
 ---
 
 # Log
@@ -32,3 +32,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T06:13:46Z [grill] Owner comments: interview for what is needed to make it (D15), any product or project, not only commercial (D16), Agent Reach for research. Asked Q13-Q15; R3, R6, R10 updated.
 - 2026-11-29T06:22:05Z [grill] Q13-Q15 answered (D17 agent-reach optional, D18 template, D19 names). Not approved: research is required (D20). R6, R7 updated. Round asked (Q16-Q18).
 - 2026-11-29T06:27:33Z [requirements] Q16-Q18 answered (D21-D23). Concept and requirements approved by Jayson De los Reyes: "Yes, approved". Next stage: design.
+- 2026-11-29T06:32:06Z [design] DESIGN.md written: option A, 5 slices, 7 test plan rows. Q19 (local file always, Artifact as a published copy) asked. Blocked on the owner's approval.
