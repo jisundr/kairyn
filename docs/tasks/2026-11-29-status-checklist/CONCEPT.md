@@ -30,4 +30,4 @@ kairyn shows the progress of a kairyn task as a checklist in the Claude Code sta
 - None for the grill.
 - During `/kairyn:build`, `afk.py` writes `STATE.md` in a worktree on `kairyn/<task>`. The checklist must read that copy. This is for design, not an open question.
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-29T07:33:47Z, "Yes, approved"

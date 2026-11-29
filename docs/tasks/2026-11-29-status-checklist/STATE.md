@@ -1,18 +1,18 @@
 ---
 task: 2026-11-29-status-checklist
 title: "Show a live checklist of task status through hooks"
-stage: grill
-status: blocked
+stage: requirements
+status: in-progress
 grill: done
 stages:
-  grill: in-progress
+  grill: done
   requirements: pending
   design: pending
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T07:28:01Z
+updated: 2026-11-29T07:33:47Z
 ---
 
 # Log
@@ -23,3 +23,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T07:25:06Z [grill] D1-D3: owner accepted the problem, the same session, and task progress as the checklist. Round 2 asked: Q4 where it shows, Q5 milestones, Q6 which task.
 - 2026-11-29T07:26:26Z [grill] D4-D6: owner accepted the status line, separate from milestones, and the open task that changed last. Round 3 asked: Q7 setup, Q8 existing status line, Q9 refresh.
 - 2026-11-29T07:28:01Z [grill] D7-D9: owner accepted the opt-in /kairyn:statusline command, never replacing a status line, and a 10 second refresh. No branch open. Concept restated; grill: done. Waiting for owner approval.
+- 2026-11-29T07:33:47Z [grill] Owner approved the concept: "Yes, approved". Next stage: requirements.
