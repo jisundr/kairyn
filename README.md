@@ -13,15 +13,15 @@ An agentic SDLC that grows with your repo.
 
 ## What you get in your repo
 
-`/kairyn:init` sets up `.kairyn/` (stages, templates, learnings, a manifest), `docs/tasks/`, and a `.harness/` of short workflow docs with size budgets. It adds a marked block to your `CLAUDE.md` (created if needed) that points Claude to those docs. Nothing you already have is overwritten.
+`/kairyn:init` sets up `.kairyn/` (stages, templates, learnings, a manifest), `docs/tasks/`, and a `.harness/` of short workflow docs with size budgets. It adds a block to your `CLAUDE.md` (created if needed) that points Claude to those docs. Nothing you already have is overwritten.
 
-`/kairyn:check` verifies doc headers and size budgets (`write` also refreshes the indexes). `/kairyn:backlog` writes `.kairyn/backlog.html`, an idea page. `/kairyn:tasks` shows the open task in Claude Code's task list.
+`/kairyn:check` verifies doc headers and size budgets (`write` refreshes the indexes). `/kairyn:backlog` writes `.kairyn/backlog.html`, an idea page. `/kairyn:tasks` shows the open task in Claude Code's task list.
 
 `/kairyn:upgrade` brings those files up to a newer plugin and keeps your edits. A session-start hook says when to run it.
 
 After design approval, `/kairyn:build` builds, gates and reviews with no user turns, then stops: you approve the merge with `/kairyn:review`.
 
-No repo yet? `/kairyn:product <idea>` grills a product idea, with research, into a one-page concept; `/kairyn:product-setup` turns it into backlog ideas.
+No repo yet? `/kairyn:product <idea>` grills an idea into a researched one-page concept; `/kairyn:product-setup` makes it backlog ideas.
 
 ## Layout
 
@@ -32,16 +32,16 @@ No repo yet? `/kairyn:product <idea>` grills a product idea, with research, into
 │   ├── .claude-plugin/plugin.json
 │   ├── commands/                     # /kairyn:init, check, backlog, tasks, upgrade, release
 │   ├── skills/                       # one per stage: /kairyn:<stage>, e.g. /kairyn:design, /kairyn:idea, /kairyn:triage
-│   ├── agents/                       # subagents of /kairyn:product
-│   ├── hooks/hooks.json              # SessionStart: warn when the repo's kairyn files are older
-│   ├── scripts/                      # afk.py (the AFK run), init, verify, upgrade, checkers
-│   ├── harness/                      # .harness/ and CLAUDE.md block installed into your repo
-│   ├── stages/                       # copied into .kairyn/stages/: REQUIREMENTS, DESIGN, BUILD, GATES, REVIEW, GRILL, BACKLOG, ...
-│   ├── templates/                    # STATE.md per task, one template per stage output
-│   └── release-hashes.json           # installed-file hashes per release
+│   ├── agents/                       # for /kairyn:product
+│   ├── hooks/hooks.json              # SessionStart: warn when kairyn files are older
+│   ├── scripts/                      # afk.py, init, verify, upgrade, checkers
+│   ├── harness/                      # .harness/ and CLAUDE.md block for your repo
+│   ├── stages/                       # copied into .kairyn/stages/: REQUIREMENTS, DESIGN, BACKLOG, ...
+│   ├── templates/                    # STATE.md, one per stage output
+│   └── release-hashes.json           # file hashes per release
 ├── tests/                            # fast tests (pytest)
-├── evals/                            # BDD evals that run real claude sessions
-├── .harness/                         # how we work on kairyn: dev workflows
+├── evals/                            # evals that run real claude sessions
+├── .harness/                         # dev workflows for kairyn
 ├── CLAUDE.md                         # loaded every session; points to .harness
 └── README.md
 ```
