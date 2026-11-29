@@ -12,7 +12,7 @@ stages:
   gates: in-progress
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T08:30:49Z
+updated: 2026-11-29T08:39:17Z
 ---
 
 # Log
@@ -32,3 +32,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T08:08:48Z [design] Owner approved the concept, requirements and design: "Yes, approved". Next stage: build, by hand on PR #86's branch.
 - 2026-11-29T08:30:49Z [build] T1-T4 built test-first by hand on the PR branch: four red test commits, four green feat commits. uv run pytest: 946 passed.
 - 2026-11-29T08:30:49Z [gates] design, commits, sessions, testing and contract pass. evals waits for the review fixes. DESIGN.md now names three files the design gate found.
+- 2026-11-29T08:39:17Z [review] Review session (Opus, $0.71) wrote REVIEW.md: F1-F5. F2-F5 fixed (cc805e4 red, 7451dd0 fix, docs). F1 waits for the evals. uv run pytest: 949 passed.

@@ -19,3 +19,8 @@ Stages append here.
 - 2026-11-29 [grill] A plugin cannot set the Claude Code status line: only user, project or local settings can. A hook shows the user only a one-off message, never a list that stays on screen.
 - 2026-11-29 [requirements] During `/kairyn:build`, the live `STATE.md` is in `<git common dir>/kairyn/worktrees/<task>/`, not in the home checkout. A reader of task state must look there first.
 - 2026-11-29 [design] A plugin install path has its version in it, and an update deletes the old folder 14 days later. A setting outside the plugin that runs a plugin script must find the newest install at run time.
+- 2026-11-29 [review] Ban a merge with an eval-only criterion and no eval run with a gate because AC10 (the tasks eval) had no evidence at review.
+- 2026-11-29 [review] Ban a watcher that ends on `status` before `afk.py` resumes with a test because a resumed run is `blocked` until line 998, so the watcher can end at once.
+- 2026-11-29 [review] Ban a 3.9 criterion that is timed only on the `uv` Python with a gate because AC11 ran only an import on 3.9.
+- 2026-11-29 [review] Ban an approval step that replaces every `Approval: pending` with a lint rule because it broke R4's text in REQUIREMENTS.md.
+- 2026-11-29 [review] Ban README.md edits that DESIGN.md does not name with the design gate because T4 cut three unplanned lines.
