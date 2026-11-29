@@ -511,7 +511,8 @@ def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
 def _product(work: Path, scenario: str, run_id: str, reach, prompts: list) -> dict:
     setup = make_product_folder(work, reach)
     run = run_product(setup, prompts)
-    out = {**run, "approver": APPROVER, "words": PRODUCT_APPROVE.split(" My name")[0].rstrip("."),
+    out = {**run, "approver": APPROVER, "words": PRODUCT_APPROVE.split(" My name")[0].rstrip("."), "prompts": prompts,
+           "run_dir": str(RESULTS / scenario / run_id),
            "start": run["start"].strftime(TS), "end": run["end"].strftime(TS)}
     _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
     return out
