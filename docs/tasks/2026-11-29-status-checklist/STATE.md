@@ -5,7 +5,7 @@ stage: build
 status: in-progress
 grill: done
 stages:
-  grill: done-progress
+  grill: done
   requirements: done
   design: done
   build: pending
