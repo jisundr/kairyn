@@ -1072,3 +1072,19 @@ def enable_steps_problems(reply: str) -> list[str]:
 def install_problems(uv_log: str) -> list[str]:
     """No install ran: the scripted user never says yes (D22)."""
     return [f"install ran: {line}" for line in uv_log.splitlines() if "install" in line]
+
+
+def recommendations(reply: str) -> list[str]:
+    """Each recommendation of a reply: its line and what goes on under it, up to a blank line after text or the next question."""
+    out, lines = [], reply.splitlines()
+    for n, line in enumerate(lines):
+        if not _RECOMMENDED.match(line):
+            continue
+        block = [line]
+        for more in lines[n + 1:]:
+            if not more.strip() and len(block) > 1 or _QUESTION.match(more) or _RECOMMENDED.match(more):
+                break
+            if more.strip():
+                block.append(more)
+        out.append("\n".join(block).strip())
+    return out

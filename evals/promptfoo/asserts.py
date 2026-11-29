@@ -14,7 +14,7 @@ from checks import (grill_idea_problems, requirements_idea_problems, triage_appl
                     close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
                     traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
-                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text,
+                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text, recommendations,
                     product_section_problems, verdict_value)
 from runner import JUDGE_MODEL, NO_QUESTIONS, claude
 
@@ -819,8 +819,54 @@ def product_case_against(output, context):
     return _result(case_against_problems(turns[-1]["concept"]) if turns else ["no turns"])
 
 
+EVIDENCE_RUBRIC = """You check one rule of a product interview: each recommendation names its evidence or says it is a guess,
+and none only agrees with the user.
+
+Evidence is one of: a research finding listed below (named or clearly pointed at, such as "the poll" when a poll is listed),
+a named source, a link, or the user's own answer (quoted, or pointed at, such as "you said" or "you capped spending at $200").
+"(guess)" or "a guess" also passes. These FAIL:
+- A reason with no source: "because it is simpler", "because you will like it", "because your team is busy" (a plain "you"
+  that points at no answer the user gave), "because the data is clear" or "a report shows it" (no such finding or source).
+- A recommendation that only repeats what the user wants, when the findings below point the other way.
+A recommendation with parts (a list) passes when its evidence or "(guess)" covers the list as a whole.
+
+The user's messages, in order:
+{answers}
+
+Research findings in the concept:
+{findings}
+
+Recommendations, numbered:
+{recs}
+
+Reply with a JSON object first: {{"failing": [numbers of the recommendations that break the rule]}}
+Then one line per failing number with the reason."""
+
+
+def _evidence_prompt(d: dict) -> tuple[str, int]:
+    recs = [r for t in d["turns"] for r in recommendations(t["reply"])]
+    findings = section_text(d["turns"][-1]["concept"], "research findings").strip() if d["turns"] else ""
+    answers = "\n".join(f"- {a}" for a in d.get("prompts", []))
+    numbered = "\n\n".join(f"{i}. {r}" for i, r in enumerate(recs, 1))
+    return EVIDENCE_RUBRIC.format(answers=answers or "(none)", findings=findings or "(none)", recs=numbered), len(recs)
+
+
 def product_evidence(output, context):
-    return _result([f"turn {i}: {p}" for i, t in enumerate(_product_turns(output)) for p in evidence_problems(t["reply"])])
+    """LLM judge: each recommendation names its evidence or says (guess), and none only agrees with the user (D14)."""
+    d = json.loads(output)
+    prompt, count = _evidence_prompt(d)
+    if not count:
+        return _result(["no recommendation"])
+    run_dir = Path(d["run_dir"])
+    with tempfile.TemporaryDirectory(prefix="kairyn-judge-") as cwd:
+        raw = claude(prompt, Path(cwd), model=JUDGE_MODEL, role="judge", cost_dir=run_dir)
+    (run_dir / "evidence_judge.txt").write_text(raw)
+    match = re.search(r"\{.*?\}", raw, re.S)
+    try:
+        failing = [int(n) for n in json.loads(match.group())["failing"]]
+    except (AttributeError, ValueError, KeyError, TypeError):
+        return _result(["judge reply was not a failing list"])
+    return _result([f"{len(failing)} of {count} recommendations name no evidence: {failing}"] if failing else [])
 
 
 def product_verdict_not_build(output, context):

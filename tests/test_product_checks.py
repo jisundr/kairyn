@@ -111,7 +111,7 @@ def test_product_asserts_pass_a_good_run():
                       "start": "2026-01-01T00:00:00Z", "end": "2026-01-01T00:00:02Z"})
     for name in ("product_kind_first", "product_no_repo_questions", "product_rounds", "product_cited_findings",
                  "product_template", "product_no_task_folder", "product_approval_gate", "product_case_against",
-                 "product_evidence", "product_verdict_not_build", "product_no_install_without_yes"):
+                 "product_verdict_not_build", "product_no_install_without_yes"):
         result = getattr(asserts, name)(out, {})
         assert result["pass"], f"{name}: {result['reason']}"
     assert not asserts.product_no_verdict(out, {})["pass"]
@@ -148,3 +148,27 @@ def test_records_answers_ignores_the_template_placeholder():
     short = concept(decisions="- D1: Internal. (user accepted)")
     turns[1]["concept"] = short
     assert not asserts.product_records_answers(json.dumps({"turns": turns}), {})["pass"]
+
+
+
+def test_recommendations_are_split_with_their_lists():
+    from checks import recommendations
+    reply = ("**Q1:** Kind?\n**Recommended:** Internal, because you said our team.\n\n"
+             "**Q2:** First version?\n**Recommended:**\n- In: a list\n- Out: alerts\n\nThe rest (guess).")
+    assert recommendations(reply) == ["**Recommended:** Internal, because you said our team.",
+                                      "**Recommended:**\n- In: a list\n- Out: alerts"]
+
+
+def test_evidence_judge_rubric_keeps_the_failing_cases():
+    """The judge replaced the keyword check (owner's run): plain 'you' and 'data' alone stay failing examples."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evals" / "promptfoo"))
+    import asserts
+    for case in ("because you will like it", "because your team is busy", "because the data is clear", "a report shows it"):
+        assert case in asserts.EVIDENCE_RUBRIC
+    prompt, count = asserts._evidence_prompt({"prompts": ["/kairyn:product x", "I accept"], "turns": [
+        {"reply": "**Q1:** Kind?\n**Recommended:** Internal (guess).", "concept": concept(research_findings="- Demand: a poll. https://x.test, 2026-01-01")}]})
+    assert count == 1 and "1. **Recommended:** Internal (guess)." in prompt
+    assert "- I accept" in prompt and "https://x.test" in prompt
+    assert not asserts.product_evidence('{"turns": [{"reply": "No questions.", "concept": ""}], "run_dir": "/tmp"}', {})["pass"]
