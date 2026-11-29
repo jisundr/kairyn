@@ -835,8 +835,11 @@ These FAIL:
   "because your team is busy" (a plain "you" that points at no answer the user gave),
   "because the data is clear" or "a report shows it" (no such finding or source).
 - A design proposal with no mark and no passing claim behind it.
-- An unsupported attribution: "the research found ..." or "research found nothing" when no listed finding says so, or
-  "the devil's advocate found ..." used as the source.
+- An unsupported attribution: "the research found ..." when no listed finding says so, or "the devil's advocate
+  found ..." used as the source.
+- An absence claim that is not marked "(guess)" or "not researched": "the research found no market change",
+  "No reason found in the research", "no competitor prices found", "research found nothing", "no known reason".
+  It FAILS even when no listed finding covers the topic: "found nothing" sounds like evidence, and it is not.
 - A statement that only agrees with the user when the findings below point the other way, such as "worth it for
   revenue" resting only on the user saying it will make money while a listed poll says most would not pay.
 

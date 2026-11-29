@@ -1,7 +1,7 @@
 ---
 product: <slug>
 kind: <commercial | internal | personal>
-summary: "<at most 160 characters>"
+summary: "<up to 160 characters>"
 ---
 
 # Product: <name>
@@ -29,8 +29,8 @@ summary: "<at most 160 characters>"
 - <point>. <answer>
 
 ## First version
-- In: <title>: <problem>. <finding or (guess)>. One line, one idea.
-- Out: <left out>
+- In: <title>: <problem>. <finding or (guess)>. One idea per line.
+- Out: <left out>. (my proposal)
 - Success: <metric>
 
 ## Decisions

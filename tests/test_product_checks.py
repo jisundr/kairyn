@@ -167,7 +167,10 @@ def test_evidence_judge_rubric_keeps_the_failing_cases():
     import asserts
     for case in ("because you will like it", "because your team is busy", "because the data is clear", "a report shows it",
                  '"my proposal"', "A design proposal with no mark", "resting only on the user saying it will make money",
-                 "used as the source", "research found nothing"):
+                 "used as the source", "research found nothing",
+                 # Smoke 7: the judge passed run 1's line and failed run 2's. Both are absence claims; both fail.
+                 "No reason found in the research", "the research found no market change",
+                 'not marked "(guess)" or "not researched"', "It FAILS even when no listed finding covers the topic"):
         assert case in asserts.EVIDENCE_RUBRIC, case
     text = concept(research_findings="- Demand: a poll. https://x.test, 2026-01-01",
                    decisions="- D1: Internal tool. (user accepted)")
