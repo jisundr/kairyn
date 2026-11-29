@@ -2,17 +2,17 @@
 task: 2026-11-29-status-checklist
 title: "Show a live checklist of task status through hooks"
 stage: review
-status: in-progress
+status: blocked
 grill: done
 stages:
   grill: done
   requirements: done
   design: done
   build: done
-  gates: in-progress
-  review: pending
+  gates: done
+  review: in-progress
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T08:39:17Z
+updated: 2026-11-29T08:51:34Z
 ---
 
 # Log
@@ -33,3 +33,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T08:30:49Z [build] T1-T4 built test-first by hand on the PR branch: four red test commits, four green feat commits. uv run pytest: 946 passed.
 - 2026-11-29T08:30:49Z [gates] design, commits, sessions, testing and contract pass. evals waits for the review fixes. DESIGN.md now names three files the design gate found.
 - 2026-11-29T08:39:17Z [review] Review session (Opus, $0.71) wrote REVIEW.md: F1-F5. F2-F5 fixed (cc805e4 red, 7451dd0 fix, docs). F1 waits for the evals. uv run pytest: 949 passed.
+- 2026-11-29T08:51:34Z [gates] Evals at 10 runs all pass: tasks, check, init, milestones ($6.18), upgrade ($0.05); smoke $0.80. Total $7.03. evals gate passes.
+- 2026-11-29T08:51:34Z [review] Waiting for the merge decision: /kairyn:review 2026-11-29-status-checklist approve or reject.
