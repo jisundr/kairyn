@@ -3,9 +3,13 @@
 
     python3 tasklist.py hook --root <repo>    # Stop hook: the hook JSON on stdin
 
-`items` works out the list from the task files: one item per stage of the open task with the latest
-`updated` (an open task has a STATE.md whose status is not done). Each item has a key, a subject that
-starts with `kairyn `, a status (pending, in_progress, completed) and the keys it is blocked by.
+`items` works out the list from the task files of the open task with the latest `updated` (an open
+task has a STATE.md whose status is not done): one item per stage; while the task is blocked, one item
+that names what waits on the owner (the first file with `Approval: pending` or `Decision: pending`, else
+the last log line); one item per slice T<n> in DESIGN.md (BUILD.md green exit: completed; a red exit
+only: in progress, marked red); and `+N more open kairyn tasks`. While afk.py has a worktree for the
+task (<git common dir>/kairyn/worktrees/<task>/), its task files are read there. Each item has a key, a
+subject that starts with `kairyn `, a status (pending, in_progress, completed) and the keys it is blocked by.
 
 `hook` compares the items with the ones it last gave this session (.session/tasklist/<session id>.json).
 When they differ, it prints {"decision": "block", "reason": ...}: Claude makes the task calls in the
@@ -20,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -29,6 +34,10 @@ from milestones import SESSION, session_dir
 TASKS = Path("docs") / "tasks"
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 STATUS = {"done": "completed", "in-progress": "in_progress"}
+WAITS = (("CONCEPT.md", "Approval", "approve"), ("REQUIREMENTS.md", "Approval", "approve"),
+         ("DESIGN.md", "Approval", "approve"), ("REVIEW.md", "Decision", "decide"))
+SLICE = re.compile(r"^- (T\d+): (.*)$", re.M)
+MAX_REASON = 80
 
 
 def front(text: str) -> dict:
@@ -54,16 +63,37 @@ def front(text: str) -> dict:
     return out
 
 
+def read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def worktrees(root: Path) -> Path | None:
+    """<git common dir>/kairyn/worktrees, where afk.py keeps each task's worktree, or None."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+                             capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode or not out.stdout.strip():
+        return None
+    common = Path(out.stdout.strip())
+    return (common if common.is_absolute() else root / common) / "kairyn" / "worktrees"
+
+
 def task_states(root: Path) -> list:
-    """(folder, front matter) of each open task, newest `updated` first."""
-    found = []
+    """(folder, front matter) of each open task, newest `updated` first. A worktree copy wins."""
+    found, live = [], worktrees(root)
     for path in sorted((root / TASKS).glob("*/STATE.md")):
-        try:
-            meta = front(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError):
-            continue
+        folder = path.parent
+        copy = live / folder.name / TASKS / folder.name if live else None
+        if copy and (copy / "STATE.md").is_file():
+            folder = copy
+        meta = front(read(folder / "STATE.md"))
         if meta and meta.get("status") != "done":
-            found.append((path.parent, meta))
+            found.append((folder, meta))
     return sorted(found, key=lambda f: str(f[1].get("updated", "")), reverse=True)
 
 
@@ -72,11 +102,45 @@ def open_task(root: Path) -> Path | None:
     return states[0][0] if states else None
 
 
+def waits(folder: Path) -> str:
+    for name, field, verb in WAITS:
+        if re.search(rf"^{field}: pending\s*$", read(folder / name), re.M):
+            return f"{verb} {name}"
+    logs = [line for line in read(folder / "STATE.md").splitlines() if line.startswith("- ")]
+    text = re.sub(r"^- \S+ \[[^\]]*\] ", "", logs[-1]) if logs else "see STATE.md"
+    return text[:MAX_REASON]
+
+
+def slices(folder: Path) -> list:
+    design = read(folder / "DESIGN.md")
+    if "## Tasks" not in design:
+        return []
+    section = design.split("## Tasks", 1)[1].split("\n## ", 1)[0]
+    rows = {}
+    for line in read(folder / "BUILD.md").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 5 and re.fullmatch(r"T\d+", cells[0]):
+            rows[cells[0]] = cells
+    out = []
+    for tid, text in SLICE.findall(section):
+        title = re.split(r"\. ", text, maxsplit=1)[0][:50]
+        after = re.search(r"after: (T\d+(?:, T\d+)*)", text)
+        row = rows.get(tid)
+        status, mark = "pending", ""
+        if row and row[4] == "0":
+            status = "completed"
+        elif row and row[2]:
+            status, mark = "in_progress", " (red)"
+        out.append({"key": f"slice:{tid}", "subject": f"kairyn {tid}{mark}: {title}", "status": status,
+                    "blocked_by": [f"slice:{t}" for t in after.group(1).split(", ")] if after else []})
+    return out
+
+
 def items(root: Path) -> list:
     states = task_states(root)
     if not states:
         return []
-    _, meta = states[0]
+    folder, meta = states[0]
     stages = meta.get("stages") if isinstance(meta.get("stages"), dict) else {}
     out, before = [], []
     for name, value in stages.items():
@@ -86,6 +150,13 @@ def items(root: Path) -> list:
         key = f"stage:{name}"
         out.append({"key": key, "subject": f"kairyn {name}", "status": status, "blocked_by": before})
         before = [key]
+    if meta.get("status") == "blocked":
+        out.append({"key": "waits", "subject": f"kairyn waits on you: {waits(folder)}", "status": "in_progress",
+                    "blocked_by": []})
+    out += slices(folder)
+    if len(states) > 1:
+        out.append({"key": "more", "subject": f"kairyn +{len(states) - 1} more open kairyn tasks",
+                    "status": "pending", "blocked_by": []})
     return out
 
 
