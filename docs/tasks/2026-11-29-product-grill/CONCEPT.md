@@ -7,7 +7,7 @@ summary: "Grill a product idea that has no repo yet, and end with a short produc
 # Concept: A grill for a product idea without a repo
 
 ## Concept
-The product grill, `/kairyn:product`, grills any product with no repo yet (commercial, internal or personal): kind first, then what is needed to decide and to build it, and no repo questions (D1, D3, D5, D15, D16, D19). Research is required: it tries WebSearch and WebFetch, then `agent-reach`, then Chrome; it offers to install a pinned `agent-reach` only on a yes, logs in nowhere, and stops with enable steps if no tool works (D12, D17, D20-D22). Research is done when each topic has a linked, dated finding, and a script check refuses a Verdict before that; then an Opus devil's advocate with a fresh context writes the case against (D13, D23). Each recommendation names its evidence or says "(guess)", and the concept ends with a build, test first or drop verdict, in the D18 template (D14, D18). It is a private Artifact, else `~/Documents/kairyn/products/<slug>.md`; after approval, `/kairyn:product-setup` turns its First version "In" lines into inbox ideas (D2, D6-D9).
+The product grill, `/kairyn:product`, grills any product with no repo yet (commercial, internal or personal): kind first, then what is needed to decide and to build it, and no repo questions (D1, D3, D5, D15, D16, D19). Research is required: it tries WebSearch and WebFetch, then `agent-reach`, then Chrome; it offers to install a pinned `agent-reach` only on a yes, logs in nowhere, and stops with enable steps if no tool works (D12, D17, D20-D22). Research is done when each topic has a linked, dated finding, and a script check refuses a Verdict before that; then an Opus devil's advocate with a fresh context writes the case against (D13, D23). Each recommendation names its evidence or says "(guess)", and the concept ends with a build, test first or drop verdict, in the D18 template (D14, D18). It is always `~/Documents/kairyn/products/<slug>.md`, also published as a private Artifact when the tool is available (D24); after approval, `/kairyn:product-setup` turns its First version "In" lines into inbox ideas (D2, D6-D9).
 
 ## Decisions
 - D1: The product grill is its own skill, separate from `/kairyn:grill`. (user)
@@ -33,6 +33,7 @@ The product grill, `/kairyn:product`, grills any product with no repo yet (comme
 - D21: Research order: WebSearch and WebFetch, then `agent-reach`, then Chrome. If none works, the grill saves the answers, stops before the restatement and names what to turn on. (user)
 - D22: Before an install, the grill asks. It installs `agent-reach` v1.6.1 (pinned), never from PyPI. A missing `uv` is a separate yes. (user)
 - D23: Research is done when each research topic of the kind has a linked, dated finding. A script check refuses a Verdict before that. (user)
+- D24: The local file is always the working copy. When the Artifact tool is available, the grill also publishes it as a private Artifact. This changes D6 and D8. (user, at design)
 
 ## Terms
 | Term | Meaning |
