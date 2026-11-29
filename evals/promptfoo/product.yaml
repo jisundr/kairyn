@@ -1,4 +1,4 @@
-# depends: plugin/stages/PRODUCT.md, plugin/skills/product/SKILL.md, plugin/agents/product-research.md, plugin/agents/devils-advocate.md, plugin/templates/PRODUCT.md, plugin/scripts/product.py, plugin/scripts/atomic_write.py
+# depends: plugin/stages/PRODUCT.md, plugin/skills/product/SKILL.md, plugin/skills/product-setup/SKILL.md, plugin/scripts/backlog.py, plugin/agents/product-research.md, plugin/agents/devils-advocate.md, plugin/templates/PRODUCT.md, plugin/scripts/product.py, plugin/scripts/atomic_write.py
 description: product grill
 prompts: ["{{scenario}}"]
 providers:
@@ -36,3 +36,12 @@ tests:
       - {type: python, value: "file://asserts.py:product_no_verdict", metric: no_verdict}
       - {type: python, value: "file://asserts.py:product_enable_steps", metric: enable_steps}
       - {type: python, value: "file://asserts.py:product_no_install_without_yes", metric: no_install_without_yes}
+  - description: The setup step seeds one inbox idea per In line, only from an approved concept, in a kairyn repo
+    vars: {scenario: product_setup}
+    metadata:
+      min_pass_rate: {seeds: 0.9, gate: 1.0, lists: 0.9, needs_init: 0.9}
+    assert:
+      - {type: python, value: "file://asserts.py:product_setup_seeds", metric: seeds}
+      - {type: python, value: "file://asserts.py:product_setup_gate", metric: gate}
+      - {type: python, value: "file://asserts.py:product_setup_lists", metric: lists}
+      - {type: python, value: "file://asserts.py:product_setup_needs_init", metric: needs_init}

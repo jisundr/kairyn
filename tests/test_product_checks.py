@@ -90,3 +90,21 @@ def test_product_asserts_pass_a_good_run():
         result = getattr(asserts, name)(out, {})
         assert result["pass"], f"{name}: {result['reason']}"
     assert not asserts.product_no_verdict(out, {})["pass"]
+
+
+def test_setup_concept_fixture_is_approved_and_has_two_ideas(tmp_path):
+    """Check the eval's fixture: product.py itself reads two In lines from the approved concept."""
+    import json
+    import os
+    import subprocess
+    import sys
+    from runner import make_product_concept
+    path = make_product_concept(tmp_path, "repeat-writers", approve=True)
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(tmp_path))
+    out = subprocess.run([sys.executable, str(PLUGIN / "scripts" / "product.py"), "ideas", str(path)],
+                         capture_output=True, text=True, env=env)
+    assert out.returncode == 0, out.stdout
+    assert len(json.loads(out.stdout)) == 2
+    pending = make_product_concept(tmp_path, "draft-tool", approve=False)
+    assert subprocess.run([sys.executable, str(PLUGIN / "scripts" / "product.py"), "ideas", str(pending)],
+                          capture_output=True, text=True, env=env).returncode == 1
