@@ -35,5 +35,8 @@ summary: "All 7 criteria have a test or eval; 3 findings fixed at review; evals 
 - F4: AC6's Artifact link has no evidence. The owner runs `/kairyn:product` signed in to claude.ai, opens the link, and adds a `Run AC6:` line.
 - F5: `DESIGN.md` did not name `evals/checks.py`, `tests/test_product_checks.py`, the idea file and this repo's `.kairyn/` upgrade files. Fixed: named, marked "Added at review".
 - F6: Two commits went in with one failing test each (`053884c`, `22b82d6`); see `BUILD.md`. The next commit fixed each.
+- F7: Smoke 2 (`20261129T073023Z-smoke2`): on "Stop the interview now." the grill did not restate or write a Verdict, so it could not record the approval. Fixed: step 7 of `PRODUCT.md` now restates when no topic is open or the user says stop, as the code grill does.
+- F8: The evidence check knew only `(guess)`, links and a few words, so "(guess: ...)" and "the Deskflow article" failed. Fixed, with tests.
+- F9: `.harness/workflows/running-stages.md` is plugin-owned (`plugin/harness/`); the T5 edit to it was reverted by `/kairyn:upgrade`. Dropped: the README names the new commands.
 
 Decision: pending

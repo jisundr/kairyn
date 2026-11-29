@@ -55,6 +55,9 @@ def test_evidence():
     assert evidence_problems("**Recommended:** A web app, because you said they use laptops.") == []
     assert evidence_problems("**Recommended:** Weekly (guess), because no source says.") == []
     assert evidence_problems("**Recommended:** A web app, because it is best.")
+    assert evidence_problems("**Recommended:** A view, because the Deskflow article shows it (weak).") == []
+    assert evidence_problems("**Recommended:** A case (guess: I know none).") == []
+    assert evidence_problems("**Recommended:** Weekly, because it is simpler.")
     listed = "**Recommended:** If the interviews pass, include these:\n- Order inbox (research: 40 threads)\n- Digest (guess)"
     assert evidence_problems(listed) == []
     assert evidence_problems("**Recommended:** Include these:\n- Order inbox\n\n(guess) later")
