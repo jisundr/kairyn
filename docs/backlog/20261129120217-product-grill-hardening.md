@@ -1,6 +1,6 @@
 ---
 title: "Product grill hardening: evidence labels, eval PATH, the three kinds"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-11-29
 effort: medium
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-11-29T12:02:17Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-11-29T23:41:04Z [triage] Kept: the product evals fail the evidence rule (3/10, 2/10, kind_first 7/10); needs evals. Status triaged. Effort medium, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

@@ -1,6 +1,6 @@
 ---
 title: Ban git diff main in Test plan commands
-status: inbox
+status: triaged
 requester: Jayson De los Reyes
 date: 2026-11-29
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 - 2026-11-29T09:16:33Z [capture] From the 2026-11-29 retro (L6), approved by Jayson De los Reyes. Status inbox, waiting for triage. Effort low, impact medium proposed by the AI.
+2026-11-29T23:41:03Z [triage] Kept: a design-gate lint stops a stale local main deciding the check. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

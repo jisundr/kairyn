@@ -1,6 +1,6 @@
 ---
 title: retro.py fits says FITS for a pinned stage file
-status: inbox
+status: triaged
 requester: Jayson De los Reyes
 date: 2026-11-29
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 - 2026-11-29T09:25:15Z [capture] From the 2026-11-29 retro, approved by Jayson De los Reyes through the coordinator. Status inbox. Effort low, impact medium proposed by the AI.
+2026-11-29T23:41:04Z [triage] Kept: fits knows only plugin-owned homes (retro.py:43), not files a test pins. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
