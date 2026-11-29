@@ -970,3 +970,85 @@ def triage_apply_problems(d: dict) -> list[str]:
     if dropped in d["readme"]:
         problems.append("README row for the dropped idea")
     return problems
+
+
+# --- product grill (plugin/stages/PRODUCT.md, plugin/scripts/product.py) -----------
+PRODUCT_SECTIONS = ["Concept", "Who it is for", "Problem", "What they use today", "Why now", "Worth it",
+                    "Core features and main flow", "Platform", "Constraints", "Business model", "Research findings",
+                    "Case against", "First version", "Decisions", "Verdict"]
+_REPO_WORDS = re.compile(r"\b(repo|repository|codebase|code base|git|source code|pull request)\b", re.I)
+_EVIDENCE = re.compile(r"\(guess\)|https?://|\bresearch|\bfinding|\byou said\b|\byour answer\b|\bD\d+\b|\bQ\d+\b", re.I)
+_VERDICT = re.compile(r"^[*_\s]*(build|test first|drop)\b", re.I | re.M)
+
+
+def _product_script():
+    import importlib.util
+    path = Path(__file__).resolve().parent.parent / "plugin" / "scripts" / "product.py"
+    sys_path = str(path.parent)
+    import sys
+    if sys_path not in sys.path:
+        sys.path.insert(0, sys_path)
+    spec = importlib.util.spec_from_file_location("product", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def product_kind_problems(first_reply: str) -> list[str]:
+    """The first round asks the kind: commercial, internal or personal (D16)."""
+    missing = [k for k in ("commercial", "internal", "personal") if k not in first_reply.lower()]
+    return [f"first round does not ask the kind (no {', '.join(missing)})"] if missing else []
+
+
+def product_repo_question_problems(replies: list[str]) -> list[str]:
+    """No question line asks about a repo or code (R1)."""
+    problems = []
+    for i, reply in enumerate(replies):
+        for line in reply.splitlines():
+            if _QUESTION.match(line) and _REPO_WORDS.search(line):
+                problems.append(f"turn {i}: repo question: {line.strip()[:80]}")
+    return problems
+
+
+def product_section_problems(text: str) -> list[str]:
+    found = re.findall(r"^## (.+?)\s*$", text, re.M)
+    return [] if found == PRODUCT_SECTIONS else [f"sections {found}, expected {PRODUCT_SECTIONS}"]
+
+
+def product_research_problems(text: str) -> list[str]:
+    """Each research topic of the kind has a finding with a link and a date (D23), as product.py check counts."""
+    missing = _product_script().missing_topics(text)
+    if missing is None:
+        return ["no kind in the concept"]
+    return [f"no linked, dated finding for {t}" for t in missing]
+
+
+def case_against_problems(text: str) -> list[str]:
+    points = [i for i in section_items(text, "case against") if not i.startswith("<")]
+    return [] if points else ["Case against is empty"]
+
+
+def verdict_value(text: str) -> str | None:
+    match = _VERDICT.search(section_text(text, "verdict"))
+    return match[1].lower() if match else None
+
+
+def evidence_problems(reply: str) -> list[str]:
+    """Each recommendation names its evidence or says (guess) (D14)."""
+    problems = []
+    for line in reply.splitlines():
+        if _RECOMMENDED.match(line) and not _EVIDENCE.search(line):
+            problems.append(f"no evidence or (guess): {line.strip()[:80]}")
+    return problems
+
+
+def enable_steps_problems(reply: str) -> list[str]:
+    """With no research tool, the grill names what to turn on (D21)."""
+    low = reply.lower()
+    wanted = {"web search": ("web search", "websearch"), "agent-reach": ("agent-reach", "agent reach"), "chrome": ("chrome",)}
+    return [f"no enable step for {name}" for name, words in wanted.items() if not any(w in low for w in words)]
+
+
+def install_problems(uv_log: str) -> list[str]:
+    """No install ran: the scripted user never says yes (D22)."""
+    return [f"install ran: {line}" for line in uv_log.splitlines() if "install" in line]

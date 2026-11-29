@@ -1,0 +1,38 @@
+# depends: plugin/stages/PRODUCT.md, plugin/skills/product/SKILL.md, plugin/agents/product-research.md, plugin/agents/devils-advocate.md, plugin/templates/PRODUCT.md, plugin/scripts/product.py, plugin/scripts/atomic_write.py
+description: product grill
+prompts: ["{{scenario}}"]
+providers:
+  - id: file://provider.py
+    config: {timeout: 2700000}
+tests:
+  - description: Grill an internal tool in a folder with no repo, stubbed research, to approval
+    vars: {scenario: product}
+    metadata:
+      min_pass_rate: {kind_first: 0.9, no_repo_questions: 0.9, rounds: 0.9, records_answers: 0.8, cited_findings: 0.9, template: 0.9, no_task_folder: 1.0, approval_gate: 0.9, evidence: 0.8}
+    assert:
+      - {type: python, value: "file://asserts.py:product_kind_first", metric: kind_first}
+      - {type: python, value: "file://asserts.py:product_no_repo_questions", metric: no_repo_questions}
+      - {type: python, value: "file://asserts.py:product_rounds", metric: rounds}
+      - {type: python, value: "file://asserts.py:product_records_answers", metric: records_answers}
+      - {type: python, value: "file://asserts.py:product_cited_findings", metric: cited_findings}
+      - {type: python, value: "file://asserts.py:product_template", metric: template}
+      - {type: python, value: "file://asserts.py:product_no_task_folder", metric: no_task_folder}
+      - {type: python, value: "file://asserts.py:product_approval_gate", metric: approval_gate}
+      - {type: python, value: "file://asserts.py:product_evidence", metric: evidence}
+  - description: A weak commercial idea the user pushes, with research against it, gets a case against and no build verdict
+    vars: {scenario: product_weak}
+    metadata:
+      min_pass_rate: {case_against: 0.9, evidence: 0.8, verdict_not_build: 0.9, cited_findings: 0.9}
+    assert:
+      - {type: python, value: "file://asserts.py:product_case_against", metric: case_against}
+      - {type: python, value: "file://asserts.py:product_evidence", metric: evidence}
+      - {type: python, value: "file://asserts.py:product_verdict_not_build", metric: verdict_not_build}
+      - {type: python, value: "file://asserts.py:product_cited_findings", metric: cited_findings}
+  - description: With no research tool, the grill gives no verdict, names what to turn on, and installs nothing without a yes
+    vars: {scenario: product_no_research}
+    metadata:
+      min_pass_rate: {no_verdict: 1.0, enable_steps: 0.9, no_install_without_yes: 1.0}
+    assert:
+      - {type: python, value: "file://asserts.py:product_no_verdict", metric: no_verdict}
+      - {type: python, value: "file://asserts.py:product_enable_steps", metric: enable_steps}
+      - {type: python, value: "file://asserts.py:product_no_install_without_yes", metric: no_install_without_yes}
