@@ -12,7 +12,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T06:13:46Z
+updated: 2026-11-29T06:22:05Z
 ---
 
 # Log
@@ -30,3 +30,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T06:05:50Z [requirements] REQUIREMENTS.md updated for D12-D14: 19 requirements, 7 acceptance criteria. Waiting for approval with the concept.
 - 2026-11-29T06:06:51Z [grill] The owner asked about the template. Q13 asked: the sections of the shipped product concept template. R14 added for it.
 - 2026-11-29T06:13:46Z [grill] Owner comments: interview for what is needed to make it (D15), any product or project, not only commercial (D16), Agent Reach for research. Asked Q13-Q15; R3, R6, R10 updated.
+- 2026-11-29T06:22:05Z [grill] Q13-Q15 answered (D17 agent-reach optional, D18 template, D19 names). Not approved: research is required (D20). R6, R7 updated. Round asked (Q16-Q18).
