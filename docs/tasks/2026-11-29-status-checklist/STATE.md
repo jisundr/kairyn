@@ -1,18 +1,18 @@
 ---
 task: 2026-11-29-status-checklist
 title: "Show a live checklist of task status through hooks"
-stage: grill
-status: blocked
+stage: build
+status: in-progress
 grill: done
 stages:
-  grill: in-progress
-  requirements: pending
-  design: pending
+  grill: done-progress
+  requirements: done
+  design: done
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T08:05:19Z
+updated: 2026-11-29T08:08:48Z
 ---
 
 # Log
@@ -29,3 +29,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T07:50:52Z [design] DESIGN.md written: option A (statusline.py, an inline launcher that scans the plugin cache, /kairyn:statusline), slices T1-T4. Waiting for owner approval.
 - 2026-11-29T08:00:05Z [grill] Owner reopened the concept: the checklist shows in the Claude Code task list, and the status line is dropped (D10). D4, D7-D9 withdrawn. Requirements and design approvals back to pending. Round 4 asked: Q10 sync, Q11 task tools on, Q12 build updates.
 - 2026-11-29T08:05:19Z [grill] D11-D13: owner accepted the Stop hook sync, /kairyn:tasks with a hint, and a build watcher on stage and slice changes. Concept restated; grill: done. REQUIREMENTS.md (R1-R14) and DESIGN.md (option A, T1-T4) rewritten for the task list. Waiting for owner approval of all three.
+- 2026-11-29T08:08:48Z [design] Owner approved the concept, requirements and design: "Yes, approved". Next stage: build, by hand on PR #86's branch.
