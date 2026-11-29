@@ -425,3 +425,62 @@ def test_release_names_the_command_and_runs_the_script_in_ci():
     assert "plugin/scripts/tasklist.py hint" in ci
     version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"]
     assert tuple(int(p) for p in version.split(".")) >= (0, 23, 0)
+
+
+# --- review fixes: a resumed run, and the hook on Python 3.9 -------------------------------------
+
+
+def test_the_watcher_waits_for_a_resumed_run_to_start(tmp_path):
+    """F2: /kairyn:build starts afk.py, then the watcher. A resumed run is still blocked until afk.py's
+    resume checks set in-progress, so the watcher must wait for in-progress before an end can count."""
+    import threading
+    import time
+    name = "2026-11-29-a"
+    blocked = state(stage="build", status="blocked", done=("grill", "requirements", "design"))
+    repo = kairyn_repo(tmp_path, {name: blocked})
+    path = repo / "docs" / "tasks" / name / "STATE.md"
+    env = {k: v for k, v in os.environ.items() if k != VAR}
+    proc = subprocess.Popen([sys.executable, str(SCRIPT), "watch", name, "--root", str(repo), "--interval", "0.05"],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env={**env, VAR: "1"})
+
+    def edits():
+        time.sleep(0.4)   # afk.py resumes
+        path.write_text(state(stage="build", done=("grill", "requirements", "design")))
+        time.sleep(0.4)
+        path.write_text(state(stage="gates", done=("grill", "requirements", "design", "build")))
+        time.sleep(0.4)
+        path.write_text(state(stage="gates", status="blocked", done=("grill", "requirements", "design", "build")))
+
+    threading.Thread(target=edits).start()
+    out, err = proc.communicate(timeout=10)
+    assert proc.returncode == 0 and "Traceback" not in err
+    assert len(out.splitlines()) == 1 and "kairyn gates" in out
+
+
+def test_the_watcher_ends_when_the_run_never_starts(tmp_path):
+    name = "2026-11-29-a"
+    repo = kairyn_repo(tmp_path, {name: state(stage="build", status="blocked", done=("grill", "requirements", "design"))})
+    env = {k: v for k, v in os.environ.items() if k != VAR}
+    result = subprocess.run([sys.executable, str(SCRIPT), "watch", name, "--root", str(repo), "--interval", "0.05",
+                             "--start", "0.3"], capture_output=True, text=True, env={**env, VAR: "1"}, timeout=5)
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def test_the_hook_runs_in_under_one_second_on_python_3_9(tmp_path):
+    """F3: AC11 on the interpreter consumers use, not only an import."""
+    import time
+    import pytest
+    from test_python39 import PY39
+    if PY39 is None:
+        pytest.skip("no Python 3.9 interpreter installed")
+    tasks = {f"2026-11-{i:02d}-t{i}": state(updated=f"2026-11-{i:02d}T08:00:00Z") for i in range(1, 21)}
+    repo = kairyn_repo(tmp_path, tasks)
+    for name in tasks:
+        write(repo, name, {"DESIGN.md": DESIGN.format(approval="pending"), "BUILD.md": BUILD})
+    env = {**{k: v for k, v in os.environ.items() if k != "KAIRYN_MILESTONES"}, VAR: "1"}
+    start = time.monotonic()
+    result = subprocess.run([PY39, str(SCRIPT), "hook", "--root", str(repo)], input=json.dumps(stop_event()),
+                            capture_output=True, text=True, env=env)
+    assert time.monotonic() - start < 1.0
+    assert result.returncode == 0 and result.stderr == ""
+    assert json.loads(result.stdout)["decision"] == "block"
