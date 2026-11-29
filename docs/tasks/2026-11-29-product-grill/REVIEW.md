@@ -36,7 +36,7 @@ summary: "All 7 criteria have a test or eval; 3 findings fixed at review; evals 
 - F5: `DESIGN.md` did not name `evals/checks.py`, `tests/test_product_checks.py`, the idea file and this repo's `.kairyn/` upgrade files. Fixed: named, marked "Added at review".
 - F6: Two commits went in with one failing test each (`053884c`, `22b82d6`); see `BUILD.md`. The next commit fixed each.
 - F7: Smoke 2 (`20261129T073023Z-smoke2`): on "Stop the interview now." the grill did not restate or write a Verdict, so it could not record the approval. Fixed: step 7 of `PRODUCT.md` now restates when no topic is open or the user says stop, as the code grill does.
-- F8: The evidence check knew only `(guess)`, links and a few words, so "(guess: ...)" and "the Deskflow article" failed. Fixed, with tests.
+- F8: The evidence check knew only `(guess)`, links and a few words. Fixed, with tests: it takes a guess mark, a link, the research, a named source ("the Deskflow article"), a D or Q number, or a real reference to the user's answer ("you said", a quote). A plain "you" or "data" fails. Step 2 of `PRODUCT.md` now names what evidence to give.
 - F9: `.harness/workflows/running-stages.md` is plugin-owned (`plugin/harness/`); the T5 edit to it was reverted by `/kairyn:upgrade`. Dropped: the README names the new commands.
 
 Decision: pending

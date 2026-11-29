@@ -58,6 +58,17 @@ def test_evidence():
     assert evidence_problems("**Recommended:** A view, because the Deskflow article shows it (weak).") == []
     assert evidence_problems("**Recommended:** A case (guess: I know none).") == []
     assert evidence_problems("**Recommended:** Weekly, because it is simpler.")
+    # A plain "you", or a source word that names no source, is not evidence.
+    assert evidence_problems("**Recommended:** A web app, because you will like it.")
+    assert evidence_problems("**Recommended:** Weekly, because your team is busy.")
+    assert evidence_problems("**Recommended:** Weekly, because the data is clear.")
+    assert evidence_problems("**Recommended:** Weekly, because a report shows it.")
+    assert evidence_problems("**Recommended:** Weekly, because of the survey.")
+    # A real reference to the user's answer, or a named source, is evidence.
+    assert evidence_problems("**Recommended:** Weekly, because you said the team meets on Mondays.") == []
+    assert evidence_problems("**Recommended:** Weekly, as you told me in round 1.") == []
+    assert evidence_problems('**Recommended:** Weekly, because of "we meet every Monday".') == []
+    assert evidence_problems("**Recommended:** Free tier, because the Reddit poll says 94% will not pay.") == []
     listed = "**Recommended:** If the interviews pass, include these:\n- Order inbox (research: 40 threads)\n- Digest (guess)"
     assert evidence_problems(listed) == []
     assert evidence_problems("**Recommended:** Include these:\n- Order inbox\n\n(guess) later")
