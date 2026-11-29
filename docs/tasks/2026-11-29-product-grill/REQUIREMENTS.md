@@ -27,8 +27,8 @@ Out: changes to `/kairyn:grill`, `GRILL.md` or `/kairyn:init`; an eval with a re
 - R10: The product grill shall name the evidence of each recommendation, or mark it "(guess)", and give no recommendation that only repeats the user's view. (D14)
 - R11: When no topic is open or the user says stop, the product grill shall restate the concept in at most 5 sentences, end with a verdict of build, test first or drop and the case against, and ask for approval. (D7, D14)
 - R12: When the user approves, the product grill shall write the approval line with the user's words; else it shall keep `Approval: pending`. (D7, D9, A3)
-- R13: Where the Artifact tool is available, the product grill shall store the concept as a private Artifact and print its link. (D6, D8)
-- R14: Where it is not, the product grill shall write `~/Documents/kairyn/products/<slug>.md`, never overwrite a file, and print the path. (D8)
+- R13: Where the Artifact tool is available, the product grill shall store the concept as a private Artifact; else in `~/Documents/kairyn/products/<slug>.md`, never overwriting a file. It shall print the link or path. (D6, D8)
+- R14: The product grill shall fill the shipped template `templates/PRODUCT.md`, read from the plugin. (Q13)
 - R15: The product grill shall create no `docs/tasks/`, `STATE.md` or `.kairyn/`, and start no other stage. (D5)
 - R16: When given an Artifact link or a file path, the setup step shall capture each part of the smallest first version as one inbox idea with `backlog.py capture`. (D2, D9)
 - R17: If the concept is not approved, the setup step shall capture nothing and say why. (D7, D9)
@@ -45,7 +45,6 @@ Out: changes to `/kairyn:grill`, `GRILL.md` or `/kairyn:init`; an eval with a re
 | A1 | assumption | Names: `/kairyn:product` and `/kairyn:product-setup`. | Jayson De los Reyes |
 | A2 | assumption | Rounds work like the code grill (ADR 0027). | Jayson De los Reyes |
 | A3 | assumption | With no git repo, the product grill asks for the approver's name. | design |
-| A4 | assumption | With no `.kairyn/`, instructions come from the plugin, not a repo. | design |
 | K1 | risk | No claude.ai sign-in or no web search (guess): file store, "not researched". | Jayson De los Reyes |
 | K2 | risk | No eval covers the Artifact path or live web. | Jayson De los Reyes |
 | K3 | risk | The Opus subagent and web research add cost per grill. | design |
@@ -54,11 +53,11 @@ Out: changes to `/kairyn:grill`, `GRILL.md` or `/kairyn:init`; an eval with a re
 
 ## Acceptance criteria
 - [ ] Eval 1, an empty folder with no Artifact tool and stubbed research, runs the grill to approval with no repo question, rounds of 1 to 3, all 7 topics. (R1, R2, R3)
-- [ ] Eval 1 finds each answer and each cited finding in `~/Documents/kairyn/products/<slug>.md`, and no `docs/tasks/` or `.kairyn/`. (R4, R5, R6, R14, R15)
+- [ ] Eval 1 finds each answer and each cited finding in the file, and no `docs/tasks/` or `.kairyn/`. (R4, R5, R6, R15)
 - [ ] Eval 1, with a weak idea and contrary findings, finds a "Case against", evidence or "(guess)" per recommendation, and a verdict that is not build. (R8, R9, R10, R11)
 - [ ] Eval 1 finds `Approval: pending` before approval and the user's words after it. (R12)
 - [ ] An eval run with web tools denied finds "not researched". (R7)
-- [ ] A test finds an existing file unchanged. The owner's real use gets an Artifact link. (R13, R14)
+- [ ] A test finds an existing file unchanged; the owner's real use gets an Artifact link; eval 1 finds each template section. (R13, R14)
 - [ ] Eval 2 finds one inbox idea per first-version part from an approved file, the file unchanged, no idea for a pending one, the list with no argument, and the init message with no `.kairyn/`. (R16-R19)
 
 ## Open questions and answers

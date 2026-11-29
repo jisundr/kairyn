@@ -37,6 +37,6 @@ A new kairyn skill, the product grill, grills a product idea with no repo yet, f
 | code grill | The current `/kairyn:grill`: it reads a repo and ends in a code task. |
 
 ## Open branches
-- None
+- Q13: Which sections does the product concept template have?
 
 Approval: pending

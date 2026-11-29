@@ -3,7 +3,7 @@ task: 2026-11-29-product-grill
 title: A grill for a product idea without a repo
 stage: grill
 status: blocked   # in-progress | blocked | done
-grill: done
+grill: in-progress
 stages:
   grill: in-progress
   requirements: pending   # pending | in-progress | done
@@ -12,7 +12,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T06:05:50Z
+updated: 2026-11-29T06:06:51Z
 ---
 
 # Log
@@ -28,3 +28,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T06:03:16Z [grill] Requirements not approved. The owner asked for research, a devil's advocate and unbiased recommendations (D11). Concept approval reset to pending. Round 4 asked (Q10-Q12).
 - 2026-11-29T06:05:05Z [grill] Round 4 answered: D12 research subagent, D13 Opus devil's advocate, D14 unbiased rules. No branch open. Concept restated; grill: done. Blocked on the owner's approval of the concept and the requirements.
 - 2026-11-29T06:05:50Z [requirements] REQUIREMENTS.md updated for D12-D14: 19 requirements, 7 acceptance criteria. Waiting for approval with the concept.
+- 2026-11-29T06:06:51Z [grill] The owner asked about the template. Q13 asked: the sections of the shipped product concept template. R14 added for it.
