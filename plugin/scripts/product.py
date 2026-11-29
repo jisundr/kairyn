@@ -3,6 +3,9 @@
 
     python3 product.py new <slug>
     python3 product.py check <concept file>
+    python3 product.py approve <concept file> --name <approver> --words <the user's words>
+    python3 product.py list
+    python3 product.py ideas <concept file>
 
 The store is $KAIRYN_PRODUCTS_DIR, else ~/Documents/kairyn/products/. new copies
 templates/PRODUCT.md to <store>/<slug>.md and prints its path. It never overwrites a file: it
@@ -12,14 +15,22 @@ check exits 1 until each research topic of the concept's kind has a line in Rese
 with a link and a YYYY-MM-DD date: "- <topic>: <finding>. <link>, <date>". The grill runs it
 before it restates the concept or writes a Verdict.
 
+approve replaces "Approval: pending" with "Approval: <name>, <UTC timestamp>, "<words>"". It
+refuses, and changes nothing, before research is done, with no Verdict, or when already approved.
+
+list prints each approved concept in the store. ideas prints the First version "In:" lines of an
+approved concept as JSON ([{"title", "problem"}]) for the setup step; it refuses a pending one.
+
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import atomic_write
@@ -95,13 +106,79 @@ def check(path: Path) -> int:
     return 0
 
 
+PENDING = "Approval: pending"
+VERDICT = re.compile(r"^(build|test first|drop), because \S", re.M)
+
+
+def approved(text: str) -> bool:
+    return bool(re.search(r"^Approval: (?!pending\s*$)\S", text, re.M))
+
+
+def approve(path: Path, name: str, words: str) -> int:
+    if not path.is_file():
+        return fail(f"no file {path}")
+    text = path.read_text()
+    if approved(text) or PENDING not in text:
+        return fail(f"{path.name} has no '{PENDING}' line. Nothing changed")
+    missing = missing_topics(text)
+    if missing is None or missing:
+        return fail(f"research is not done ({path.name}); run check. Nothing changed")
+    if not VERDICT.search(section(text, "Verdict")):
+        return fail("no Verdict: write 'build|test first|drop, because <evidence>'. Nothing changed")
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    line = f"Approval: {' '.join(name.split())}, {stamp}, {json.dumps(words, ensure_ascii=False)}"
+    head, _, tail = text.rpartition(PENDING)
+    atomic_write.write_text(path, head + line + tail)
+    print(f"APPROVED: {path}")
+    return 0
+
+
+def list_approved() -> int:
+    folder = store()
+    found = sorted(p for p in folder.glob("*.md") if approved(p.read_text())) if folder.is_dir() else []
+    if not found:
+        print(f"NONE: no approved concept in {folder}")
+    for path in found:
+        print(path)
+    return 0
+
+
+def ideas(path: Path) -> int:
+    if not path.is_file():
+        return fail(f"no file {path}")
+    text = path.read_text()
+    if not approved(text):
+        return fail(f"{path.name} is not approved; nothing to capture")
+    found = []
+    for line in section(text, "First version").split("\n"):
+        match = re.match(r"- In: ([^<:][^:]*): (\S.*)$", line.strip())
+        if match:
+            found.append({"title": match[1].strip(), "problem": match[2].strip()})
+    if not found:
+        return fail(f"{path.name} has no First version 'In:' line")
+    print(json.dumps(found, ensure_ascii=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("new").add_argument("slug", type=slug_arg)
     sub.add_parser("check").add_argument("file", type=Path)
+    ap = sub.add_parser("approve")
+    ap.add_argument("file", type=Path)
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--words", required=True)
+    sub.add_parser("list")
+    sub.add_parser("ideas").add_argument("file", type=Path)
     a = parser.parse_args(argv)
-    return new(a.slug) if a.cmd == "new" else check(a.file)
+    if a.cmd == "new":
+        return new(a.slug)
+    if a.cmd == "check":
+        return check(a.file)
+    if a.cmd == "approve":
+        return approve(a.file, a.name, a.words)
+    return list_approved() if a.cmd == "list" else ideas(a.file)
 
 
 if __name__ == "__main__":
