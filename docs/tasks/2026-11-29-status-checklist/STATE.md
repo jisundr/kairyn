@@ -1,18 +1,18 @@
 ---
 task: 2026-11-29-status-checklist
 title: "Show a live checklist of task status through hooks"
-stage: design
+stage: grill
 status: blocked
-grill: done
+grill: in-progress
 stages:
-  grill: done
-  requirements: done
-  design: done
+  grill: in-progress
+  requirements: pending
+  design: pending
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T07:50:52Z
+updated: 2026-11-29T08:00:05Z
 ---
 
 # Log
@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T07:34:42Z [requirements] REQUIREMENTS.md written: R1-R11, A1-A8, K1-K3. Waiting for owner approval.
 - 2026-11-29T07:48:09Z [requirements] Owner approved: "Yes, approved" (with A1-A5). Next stage: design.
 - 2026-11-29T07:50:52Z [design] DESIGN.md written: option A (statusline.py, an inline launcher that scans the plugin cache, /kairyn:statusline), slices T1-T4. Waiting for owner approval.
+- 2026-11-29T08:00:05Z [grill] Owner reopened the concept: the checklist shows in the Claude Code task list, and the status line is dropped (D10). D4, D7-D9 withdrawn. Requirements and design approvals back to pending. Round 4 asked: Q10 sync, Q11 task tools on, Q12 build updates.
