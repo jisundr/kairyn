@@ -917,7 +917,7 @@ def run_product(setup: dict, prompts: list) -> dict:
                       "folder_files": sorted(str(p.relative_to(folder)) for p in folder.rglob("*"))})
 
     start = utcnow()
-    claude_session(prompts, setup["folder"], plugin=True, model=MODEL, on_turn=snapshot, timeout=900,
+    claude_session(prompts, setup["folder"], plugin=True, model=MODEL, on_turn=snapshot, timeout=1200,
                    all_turns_allow=PRODUCT_ALLOW, env=setup["env"],
                    extra=("--disallowedTools", *PRODUCT_DENY, "--strict-mcp-config", "--add-dir", str(setup["store"])))
     log = lambda name: (setup["logs"] / name).read_text() if (setup["logs"] / name).exists() else ""
