@@ -17,3 +17,4 @@ Stages append here.
 - 2026-11-28 [close] A skill's `allowed-tools` cover only its own turn. A command on the user's next turn needs a permission prompt; its eval allows it with `user_allows`.
 - 2026-11-28 [close] Name in DESIGN.md each non-code file the earlier stages change, such as the idea file grill edits, or a fix round reverts it as unplanned.
 - 2026-11-29 [grill] A plugin cannot set the Claude Code status line: only user, project or local settings can. A hook shows the user only a one-off message, never a list that stays on screen.
+- 2026-11-29 [requirements] During `/kairyn:build`, the live `STATE.md` is in `<git common dir>/kairyn/worktrees/<task>/`, not in the home checkout. A reader of task state must look there first.
