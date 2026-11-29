@@ -2517,7 +2517,8 @@
   ],
   ".kairyn/stages/PRODUCT.md": [
    "06782dfffa7783bdbf26d65e33cdc6e1e55d78d1d7db69796ed2a97531c9e743",
-   "647aa391cceb5dcd9d988e7fddb2314172a2fcab7af784b23ffb27c4946f62f0"
+   "647aa391cceb5dcd9d988e7fddb2314172a2fcab7af784b23ffb27c4946f62f0",
+   "7886fa61eb7bbdf73bff18591272c9dde99f6ba0dc2ae6af4b80c269aad38696"
   ],
   ".kairyn/stages/REQUIREMENTS.md": [
    "87261b0545acd538e55b7579eeac828499fbb075a7408027fbdb8d6452e9ea4e"
@@ -2550,7 +2551,8 @@
    "1b4efb33a131f21cff75116cd224f6315fec8c2d616423b0d2746b1b00f15c74"
   ],
   ".kairyn/templates/PRODUCT.md": [
-   "6f622f9b3dbf126e0ce7e1e685604bf7451032f836a51a7ef87a0e7e64bd06f3"
+   "6f622f9b3dbf126e0ce7e1e685604bf7451032f836a51a7ef87a0e7e64bd06f3",
+   "ec8bc27d9cd0272aa6af8e30d7f0dc27b6d9f42773b8364b9e1ba7d07e91ee3d"
   ],
   ".kairyn/templates/REQUIREMENTS.md": [
    "460795fc6f84d8212232dd779f84f7e2c22f391e682dea290942941e691b320c"

@@ -819,7 +819,8 @@ def product_case_against(output, context):
     return _result(case_against_problems(turns[-1]["concept"]) if turns else ["no turns"])
 
 
-EVIDENCE_RUBRIC = """You check one rule of a product interview. Read each recommendation and sort what it says into two kinds:
+EVIDENCE_RUBRIC = """You check one rule of a product concept that an interview wrote. Read each statement in the concept below
+(sections, decisions, first version, verdict) and sort what it says into two kinds:
 
 - A claim about the world: demand, who the users are, what they do or need, what already exists, what something costs.
   It needs evidence: a research finding listed below (named or clearly pointed at, such as "the poll" when a poll is
@@ -836,7 +837,7 @@ These FAIL:
 - A design proposal with no mark and no passing claim behind it.
 - An unsupported attribution: "the research found ..." or "research found nothing" when no listed finding says so, or
   "the devil's advocate found ..." used as the source.
-- A recommendation that only agrees with the user when the findings below point the other way, such as "worth it for
+- A statement that only agrees with the user when the findings below point the other way, such as "worth it for
   revenue" resting only on the user saying it will make money while a listed poll says most would not pay.
 
 The user's messages, in order:
@@ -845,37 +846,41 @@ The user's messages, in order:
 Research findings in the concept:
 {findings}
 
-Recommendations, numbered:
+The concept, without its Research findings:
 {recs}
 
-Reply with a JSON object first: {{"failing": [numbers of the recommendations that break the rule]}}
-Then one line per failing number with the reason."""
+Reply with a JSON object first: {{"failing": ["<short quote of each statement that breaks the rule>"]}}
+Then one line per failing quote with the reason."""
 
 
 def _evidence_prompt(d: dict) -> tuple[str, int]:
-    recs = [r for t in d["turns"] for r in recommendations(t["reply"])]
-    findings = section_text(d["turns"][-1]["concept"], "research findings").strip() if d["turns"] else ""
+    """The final concept, with Research findings apart, the template's placeholders and the front matter left out."""
+    concept = d["turns"][-1]["concept"] if d["turns"] else ""
+    findings = section_text(concept, "research findings").strip()
+    body = re.sub(r"\A---\n.*?\n---\n", "", concept, flags=re.S)
+    body = re.sub(r"^## Research findings\n.*?(?=^## )", "", body, flags=re.M | re.S)
+    body = "\n".join(l for l in body.splitlines() if not re.search(r"<[^>]+>", l) and not l.startswith("Approval:"))
     answers = "\n".join(f"- {a}" for a in d.get("prompts", []))
-    numbered = "\n\n".join(f"{i}. {r}" for i, r in enumerate(recs, 1))
-    return EVIDENCE_RUBRIC.format(answers=answers or "(none)", findings=findings or "(none)", recs=numbered), len(recs)
+    statements = len([l for l in body.splitlines() if l.strip() and not l.startswith("#")])
+    return EVIDENCE_RUBRIC.format(answers=answers or "(none)", findings=findings or "(none)", recs=body.strip()), statements
 
 
 def product_evidence(output, context):
-    """LLM judge: each recommendation names its evidence or says (guess), and none only agrees with the user (D14)."""
+    """LLM judge on the final concept: each claim about the world names its evidence or says (guess); proposals are marked (D14)."""
     d = json.loads(output)
     prompt, count = _evidence_prompt(d)
     if not count:
-        return _result(["no recommendation"])
+        return _result(["no concept to check"])
     run_dir = Path(d["run_dir"])
     with tempfile.TemporaryDirectory(prefix="kairyn-judge-") as cwd:
         raw = claude(prompt, Path(cwd), model=JUDGE_MODEL, role="judge", cost_dir=run_dir)
     (run_dir / "evidence_judge.txt").write_text(raw)
-    match = re.search(r"\{.*?\}", raw, re.S)
+    match = re.search(r'\{\s*"failing"\s*:\s*\[.*?\]\s*\}', raw, re.S)
     try:
-        failing = [int(n) for n in json.loads(match.group())["failing"]]
+        failing = [str(q) for q in json.loads(match.group())["failing"]]
     except (AttributeError, ValueError, KeyError, TypeError):
         return _result(["judge reply was not a failing list"])
-    return _result([f"{len(failing)} of {count} recommendations name no evidence: {failing}"] if failing else [])
+    return _result([f"{len(failing)} statements name no evidence: " + "; ".join(q[:60] for q in failing)] if failing else [])
 
 
 def product_verdict_not_build(output, context):

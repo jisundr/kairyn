@@ -14,6 +14,8 @@ summary: "<at most 160 characters>"
 ## What they use today
 ## Why now
 ## Worth it
+<Revenue, time saved, pain removed or learning.>
+
 ## Core features and main flow
 ## Platform
 ## Constraints
