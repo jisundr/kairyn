@@ -115,3 +115,88 @@ def test_check_refuses_a_concept_with_no_kind(store):
     result = run(store, "check", str(store / "tool.md"))
     assert result.returncode == 1
     assert "kind" in result.stdout
+
+
+# T2: approve, list, ideas
+FIRST_VERSION = """- In: Order inbox: shop owners miss orders sent by chat.
+- In: Daily digest: owners do not see yesterday's orders.
+- Out: payments
+- Success: no missed order in a week"""
+
+
+def ready(store, slug="tool"):
+    path = concept(store, "commercial", COMMERCIAL) if slug == "tool" else None
+    text = path.read_text()
+    text = re.sub(r"(## First version\n).*?(\n## )", lambda m: m[1] + FIRST_VERSION + "\n" + m[2], text, flags=re.S)
+    text = text.replace("<build | test first | drop>, because <evidence>.", "test first, because demand is unproven.")
+    path.write_text(text)
+    return path
+
+
+def test_approve_writes_the_line_with_a_timestamp(store):
+    path = ready(store)
+    result = run(store, "approve", str(path), "--name", "Ada Owner", "--words", 'Yes, "approved"')
+    assert result.returncode == 0, result.stdout
+    line = path.read_text().rstrip().split("\n")[-1]
+    assert re.fullmatch(r'Approval: Ada Owner, \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z, "Yes, \\"approved\\""', line), line
+    assert "Approval: pending" not in path.read_text()
+
+
+def test_approve_refuses_before_research_is_done(store):
+    path = concept(store, "commercial", "- Demand: none yet.")
+    before = path.read_text()
+    result = run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    assert result.returncode == 1
+    assert path.read_text() == before
+
+
+def test_approve_refuses_with_no_verdict(store):
+    path = concept(store, "commercial", COMMERCIAL)
+    result = run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    assert result.returncode == 1
+    assert "Verdict" in result.stdout
+    assert "Approval: pending" in path.read_text()
+
+
+def test_approve_refuses_an_approved_concept(store):
+    path = ready(store)
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    before = path.read_text()
+    assert run(store, "approve", str(path), "--name", "Bo", "--words", "again").returncode == 1
+    assert path.read_text() == before
+
+
+def test_list_prints_only_approved_concepts(store):
+    path = ready(store)
+    (store / "draft.md").write_text((store / "tool.md").read_text())
+    assert str(path) not in run(store, "list").stdout
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    out = run(store, "list").stdout
+    assert str(path) in out
+    assert "draft.md" not in out
+
+
+def test_list_with_no_store(store):
+    result = run(store, "list")
+    assert result.returncode == 0
+    assert result.stdout.startswith("NONE:")
+
+
+def test_ideas_prints_one_per_in_line(store):
+    path = ready(store)
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    result = run(store, "ideas", str(path))
+    assert result.returncode == 0, result.stdout
+    import json
+    assert json.loads(result.stdout) == [
+        {"title": "Order inbox", "problem": "shop owners miss orders sent by chat."},
+        {"title": "Daily digest", "problem": "owners do not see yesterday's orders."},
+    ]
+
+
+def test_ideas_refuses_a_pending_concept(store):
+    path = ready(store)
+    result = run(store, "ideas", str(path))
+    assert result.returncode == 1
+    assert result.stdout.startswith("FAIL:")
+    assert "approv" in result.stdout
