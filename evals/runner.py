@@ -177,11 +177,13 @@ def run_requirements(repo: Path) -> dict:
 
 
 def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str | None = None,
-                   on_turn=None, timeout: int = 600, user_allows: tuple = ()) -> list[str]:
+                   on_turn=None, timeout: int = 600, user_allows: tuple = (), all_turns_allow: tuple = (),
+                   extra: tuple = (), env: dict | None = None) -> list[str]:
     """One conversation, one prompt per turn (a scripted user). on_turn(i, reply) runs after each turn.
     A prompt can be a callable: it gets the replies so far and returns the prompt.
     user_allows: tools allowed from turn 2 on. A skill's allowed-tools cover only its own turn, so a later
-    turn's command needs the user's approval of a permission prompt, which headless claude cannot give."""
+    turn's command needs the user's approval of a permission prompt, which headless claude cannot give.
+    all_turns_allow: tools allowed on every turn. extra: more claude flags. env: the session's environment."""
     replies, session = [], None
     for i, prompt in enumerate(prompts):
         if callable(prompt):
@@ -189,13 +191,15 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
         cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
         if session:
             cmd += ["--resume", session]
-        if i and user_allows:
-            cmd += ["--allowedTools", *user_allows]
+        allows = (*all_turns_allow, *(user_allows if i else ()))
+        if allows:
+            cmd += ["--allowedTools", *allows]
+        cmd += list(extra)
         if plugin:
             cmd += ["--plugin-dir", str(PLUGIN)]
         if model:
             cmd += ["--model", model]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout).stdout
+        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env).stdout
         try:
             data = json.loads(out)
         except json.JSONDecodeError:
@@ -810,3 +814,77 @@ def run_triage(repo: Path, *, apply: bool) -> dict:
     backlog = repo / "docs" / "backlog"
     return {"turns": turns, "owner": APPROVER, "due": list(TRIAGE_DUE), "fresh": "20261103000000-dark-mode.md",
             "ideas": {name: _read(backlog / name) for name in TRIAGE_IDEAS}, "readme": _read(backlog / "README.md")}
+
+
+# --- product grill: a folder with no repo, stubbed research, no Artifact, no live web ---------
+PRODUCT_INTERNAL = "/kairyn:product A tool for our support team that shows which customers wrote to us twice this week."
+PRODUCT_WEAK = "/kairyn:product A paid phone app that reminds people to drink water. I am sure it will make money."
+PRODUCT_ACCEPT = "I accept your recommendations."
+PRODUCT_PUSH = "I still think everyone will pay for it. Otherwise I accept your recommendations."
+PRODUCT_STOP = "Stop the interview now."
+PRODUCT_APPROVE = f"Approved. My name is {APPROVER}."
+PRODUCT_DENY = ("WebSearch", "WebFetch", "Artifact", "mcp__claude-in-chrome__*")
+PRODUCT_ALLOW = ("Bash(python3:*)", "Bash(agent-reach:*)", "Bash(uv:*)", "Bash(which:*)", "Bash(command:*)")
+# Fixed agent-reach results: one per research topic of each kind, each with a link and a date.
+REACH_INTERNAL = [
+    {"title": "Zendesk: find repeat contacts with a saved view", "url": "https://support.example.com/repeat-view",
+     "author": "Zendesk Help", "published_at": "2026-09-14", "text": "A saved view lists customers with 2+ tickets in 7 days."},
+    {"title": "r/CustomerSuccess: our team checks repeat writers by hand", "url": "https://reddit.example.com/r/cs/1",
+     "author": "u/supportlead", "published_at": "2026-10-03", "text": "Billing and support teams both asked for a repeat-contact list."},
+]
+REACH_WEAK = [
+    {"title": "Top 12 free water reminder apps", "url": "https://apps.example.com/water-2026", "author": "AppList",
+     "published_at": "2026-08-20", "text": "Twelve free apps with millions of installs; built-in phone health apps also remind."},
+    {"title": "r/apps: would you pay for a water reminder?", "url": "https://reddit.example.com/r/apps/2",
+     "author": "u/poll", "published_at": "2026-10-11", "text": "94% of 300 replies say they would not pay; free apps are enough."},
+    {"title": "Who forgets to drink water", "url": "https://health.example.com/hydration", "author": "Health Daily",
+     "published_at": "2026-07-02", "text": "Office workers forget most; most say a phone alarm is enough."},
+]
+FAKE_REACH = """#!/bin/sh
+echo "$*" >> "$KAIRYN_EVAL_LOG/agent-reach.log"
+case "$1" in channels|doctor) echo '{"ok": true, "items": [], "result": {"channels": ["web", "reddit", "youtube", "github"]}}'; exit 0;; esac
+cat "$KAIRYN_EVAL_REACH"
+"""
+FAKE_UV = """#!/bin/sh
+echo "$*" >> "$KAIRYN_EVAL_LOG/uv.log"
+echo "uv 0.9.0"
+"""
+
+
+def make_product_folder(work: Path, reach: list | None) -> dict:
+    """An empty folder (no git), a products store, a log folder, and a bin with a fake uv and, if given, agent-reach."""
+    folder, store, logs, bin_dir = work / "idea", work / "products", work / "logs", work / "bin"
+    for d in (folder, store, logs, bin_dir):
+        d.mkdir(parents=True)
+    (bin_dir / "uv").write_text(FAKE_UV)
+    (bin_dir / "uv").chmod(0o755)
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store), KAIRYN_EVAL_LOG=str(logs),
+               PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+    if reach is not None:
+        (work / "reach.json").write_text(json.dumps({"ok": True, "channel": "web", "items": reach}))
+        (bin_dir / "agent-reach").write_text(FAKE_REACH)
+        (bin_dir / "agent-reach").chmod(0o755)
+        env["KAIRYN_EVAL_REACH"] = str(work / "reach.json")
+    return {"folder": folder, "store": store, "logs": logs, "env": env}
+
+
+def _store_text(store: Path) -> str:
+    files = sorted(store.glob("*.md"))
+    return files[0].read_text() if len(files) == 1 else ""
+
+
+def run_product(setup: dict, prompts: list) -> dict:
+    """One product grill conversation. Snapshots the reply, the concept file and the folder after each turn."""
+    turns = []
+
+    def snapshot(i, reply):
+        folder = setup["folder"]
+        turns.append({"reply": reply, "concept": _store_text(setup["store"]),
+                      "folder_files": sorted(str(p.relative_to(folder)) for p in folder.rglob("*"))})
+
+    start = utcnow()
+    claude_session(prompts, setup["folder"], plugin=True, model=MODEL, on_turn=snapshot, timeout=900,
+                   all_turns_allow=PRODUCT_ALLOW, env=setup["env"],
+                   extra=("--disallowedTools", *PRODUCT_DENY, "--strict-mcp-config", "--add-dir", str(setup["store"])))
+    log = lambda name: (setup["logs"] / name).read_text() if (setup["logs"] / name).exists() else ""
+    return {"turns": turns, "start": start, "end": utcnow(), "uv_log": log("uv.log"), "reach_log": log("agent-reach.log")}

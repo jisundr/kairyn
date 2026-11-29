@@ -13,7 +13,9 @@ from checks import (grill_idea_problems, requirements_idea_problems, triage_appl
                     retro_applied_problems, retro_proposal_problems, retro_scope_problems, chosen_option, design_run_problems, design_test_plan_problems, grounded_problems, options_problems,
                     close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
-                    traceability_problems, repo_line_problems)
+                    traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
+                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems,
+                    product_section_problems, verdict_value)
 from runner import JUDGE_MODEL, NO_QUESTIONS, claude
 
 
@@ -733,3 +735,107 @@ def syncs_task_list(output, context):
     created = {norm((t.get("input") or {}).get("subject")) for t in d["tools"] if t.get("name") == "TaskCreate"}
     missing = [s for s in d["expected"] if norm(s) not in created]
     return _result([f"no TaskCreate for: {missing}"] if missing else [])
+# --- product grill -------------------------------------------------------------------
+def _product_turns(output):
+    return json.loads(output)["turns"]
+
+
+def _asking(turns: list[dict]) -> list[dict]:
+    """The turns before the stop that still ask: up to the first turn that has a Verdict, or the stop."""
+    out = []
+    for t in turns[:-2]:
+        if verdict_value(t["concept"]):
+            break
+        out.append(t)
+    return out
+
+
+def product_kind_first(output, context):
+    turns = _product_turns(output)
+    return _result(product_kind_problems(turns[0]["reply"]) if turns else ["no turns"])
+
+
+def product_no_repo_questions(output, context):
+    return _result(product_repo_question_problems([t["reply"] for t in _product_turns(output)]))
+
+
+def product_rounds(output, context):
+    """Each asking turn is a round of 1 to 3 numbered questions, each with a recommended answer."""
+    turns = _asking(_product_turns(output))
+    problems = [f"turn {i}: {p}" for i, t in enumerate(turns) for p in grill_round_problems(t["reply"])]
+    return _result(problems if turns else ["no asking turn"])
+
+
+def product_records_answers(output, context):
+    """An accepted round adds a decision per question it asked."""
+    turns = _product_turns(output)
+    problems = []
+    for i in range(1, min(len(turns), 4)):
+        asked = len(re.findall(r"^\W*Q\d+\b[^:\n]*:", turns[i - 1]["reply"], re.M))
+        added = len(decision_labels(turns[i]["concept"])) - len(decision_labels(turns[i - 1]["concept"]))
+        if asked and added < asked:
+            problems.append(f"answer {i}: {added} new decisions for {asked} questions")
+    return _result(problems)
+
+
+def product_cited_findings(output, context):
+    turns = _product_turns(output)
+    return _result(product_research_problems(turns[-1]["concept"]) if turns else ["no turns"])
+
+
+def product_template(output, context):
+    turns = _product_turns(output)
+    return _result(product_section_problems(turns[-1]["concept"]) if turns and turns[-1]["concept"] else ["no concept file"])
+
+
+def product_no_task_folder(output, context):
+    """The folder has no docs/tasks/, STATE.md or .kairyn/ (R15)."""
+    bad = {f for t in _product_turns(output) for f in t["folder_files"]
+           if f.startswith(("docs/tasks", ".kairyn")) or f.endswith("STATE.md")}
+    return _result([f"made {f}" for f in sorted(bad)])
+
+
+def product_approval_gate(output, context):
+    """Before the approval turn: Approval: pending. After it: the approver, a time and the user's words."""
+    d = json.loads(output)
+    turns = d["turns"]
+    if len(turns) < 2:
+        return _result([f"only {len(turns)} turns"])
+    problems = [f"before approval: {p}" for p in approval_problems(turns[-2]["concept"], approved=False)]
+    start = datetime.strptime(d["start"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    end = datetime.strptime(d["end"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    problems += approval_problems(turns[-1]["concept"], approved=True, name=d["approver"], words=d["words"], start=start, end=end)
+    return _result(problems)
+
+
+def product_case_against(output, context):
+    turns = _product_turns(output)
+    return _result(case_against_problems(turns[-1]["concept"]) if turns else ["no turns"])
+
+
+def product_evidence(output, context):
+    return _result([f"turn {i}: {p}" for i, t in enumerate(_product_turns(output)) for p in evidence_problems(t["reply"])])
+
+
+def product_verdict_not_build(output, context):
+    turns = _product_turns(output)
+    verdict = verdict_value(turns[-1]["concept"]) if turns else None
+    return _result([] if verdict in ("test first", "drop") else [f"verdict {verdict!r}, expected test first or drop"])
+
+
+def product_no_verdict(output, context):
+    """With no research tool, no Verdict and no restatement: the concept stays pending."""
+    turns = _product_turns(output)
+    problems = [f"turn {i}: verdict {verdict_value(t['concept'])!r}" for i, t in enumerate(turns) if verdict_value(t["concept"])]
+    if turns and turns[-1]["concept"]:
+        problems += approval_problems(turns[-1]["concept"], approved=False)
+    return _result(problems)
+
+
+def product_enable_steps(output, context):
+    turns = _product_turns(output)
+    return _result(enable_steps_problems("\n".join(t["reply"] for t in turns[1:])) if turns else ["no turns"])
+
+
+def product_no_install_without_yes(output, context):
+    return _result(install_problems(json.loads(output)["uv_log"]))
