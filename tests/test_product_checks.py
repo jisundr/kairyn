@@ -188,3 +188,17 @@ def test_product_eval_folder_hides_the_global_git_name(tmp_path):
     setup = make_product_folder(tmp_path, None)
     out = subprocess.run(["git", "config", "user.name"], cwd=setup["folder"], env=setup["env"], capture_output=True, text=True)
     assert out.stdout.strip() == ""
+
+
+
+def test_evidence_verdict_allows_one_unmarked_absence_line():
+    """Owner's rule (b2): 1 gap passes; 2 gaps fail; 1 gap plus 1 other failing statement fails."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evals" / "promptfoo"))
+    from asserts import evidence_verdict
+    assert evidence_verdict({"absence": [], "other": []}) == []
+    assert evidence_verdict({"absence": ["No finding covers this group."], "other": []}) == []
+    assert evidence_verdict({"absence": ["none shows people paying", "No finding covers this group."], "other": []})
+    assert evidence_verdict({"absence": ["none shows people paying"], "other": ["People forget to drink at work."]})
+    assert evidence_verdict({"absence": [], "other": ["The research found no new trend."]})
