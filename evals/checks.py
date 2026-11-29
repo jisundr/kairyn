@@ -982,7 +982,8 @@ _REPO_WORDS = re.compile(r"\b(repo|repository|codebase|code base|git|source code
 _EVIDENCE = re.compile(r"\bguess|https?://|\]\(|\bresearch\b|\bfindings?\b|\bD\d+\b|\bQ\d+\b"
                        r"|\byou (?:said|told|wrote|chose|picked|mentioned|answered|named|gave|confirmed|accepted)\b"
                        r"|\byour (?:answer|answers|words|reply)\b|\bas you\b|[\"\u201c][^\"\u201d\n]{3,}[\"\u201d]", re.I)
-_NAMED_SOURCE = re.compile(r"\b[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+){0,2}\s+(?:article|blog|poll|survey|thread|report|study|post|docs|documentation|page|help center)\b")
+_NAMED_SOURCE = re.compile(r"\b(?!(?:It|This|That|These|Those|He|She|They|Which|What|Nothing|No|One)\b)[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+){0,2}\s+(?:article|blog|poll|survey|thread|report|study|post|docs|documentation|page|help center"
+                           r"|documents|says|shows|reports|found|lists|describes)\b|\br/\w+")
 _VERDICT = re.compile(r"^[*_\s]*(build|test first|drop)\b", re.I | re.M)
 
 
