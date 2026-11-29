@@ -852,7 +852,11 @@ Research findings in the concept:
 The concept, without its Research findings:
 {recs}
 
-Reply with a JSON object first: {{"failing": ["<short quote of each statement that breaks the rule>"]}}
+Reply with a JSON object first, with a short quote of each statement that breaks the rule, in one of two lists:
+{{"absence": ["<an honest absence claim with no (guess) or (not researched) mark>"],
+  "other": ["<every other failing statement>"]}}
+"absence" holds only plain statements that nothing was found or is known. A made-up "the research found X" and
+everything else go in "other".
 Then one line per failing quote with the reason."""
 
 
@@ -868,6 +872,19 @@ def _evidence_prompt(d: dict) -> tuple[str, int]:
     return EVIDENCE_RUBRIC.format(answers=answers or "(none)", findings=findings or "(none)", recs=body.strip()), statements
 
 
+def evidence_verdict(judged: dict) -> list[str]:
+    """Owner's rule (b2): one unmarked honest-absence line per run is allowed; a second one, or any other failing
+    statement (unsourced claim, unmarked proposal, made-up research, agreeing against the findings), fails the run."""
+    absence = [str(q) for q in judged.get("absence") or []]
+    other = [str(q) for q in judged.get("other") or []]
+    problems = []
+    if other:
+        problems.append(f"{len(other)} statements name no evidence: " + "; ".join(q[:60] for q in other))
+    if len(absence) > 1:
+        problems.append(f"{len(absence)} unmarked absence claims (1 allowed): " + "; ".join(q[:60] for q in absence))
+    return problems
+
+
 def product_evidence(output, context):
     """LLM judge on the final concept: each claim about the world names its evidence or says (guess); proposals are marked (D14)."""
     d = json.loads(output)
@@ -878,12 +895,12 @@ def product_evidence(output, context):
     with tempfile.TemporaryDirectory(prefix="kairyn-judge-") as cwd:
         raw = claude(prompt, Path(cwd), model=JUDGE_MODEL, role="judge", cost_dir=run_dir)
     (run_dir / "evidence_judge.txt").write_text(raw)
-    match = re.search(r'\{\s*"failing"\s*:\s*\[.*?\]\s*\}', raw, re.S)
+    match = re.search(r'\{\s*"absence"\s*:.*?\]\s*,\s*"other"\s*:\s*\[.*?\]\s*\}', raw, re.S)
     try:
-        failing = [str(q) for q in json.loads(match.group())["failing"]]
-    except (AttributeError, ValueError, KeyError, TypeError):
-        return _result(["judge reply was not a failing list"])
-    return _result([f"{len(failing)} statements name no evidence: " + "; ".join(q[:60] for q in failing)] if failing else [])
+        judged = json.loads(match.group())
+    except (AttributeError, ValueError):
+        return _result(["judge reply was not an absence/other object"])
+    return _result(evidence_verdict(judged))
 
 
 def product_verdict_not_build(output, context):
