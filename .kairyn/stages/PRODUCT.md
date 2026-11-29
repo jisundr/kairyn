@@ -2,7 +2,7 @@
 name: product
 order: 35
 optional: true
-purpose: Grill a product idea with no repo, with research and a case against, into a concept.
+purpose: Grill a product idea with no repo into a researched, approved concept.
 ---
 
 # Stage: product
@@ -13,18 +13,18 @@ purpose: Grill a product idea with no repo, with research and a case against, in
 - The idea.
 
 ## Steps
-1. Run `product.py new <slug>`. Write each answer to it as a decision, with its evidence.
-2. Ask rounds of at most 3 questions; wait: `**Q<n>:** <question>`, `**Recommended:** <answer>, because <source, finding or "you said ...", else (guess)>.` Mark a list or price `(my proposal)`. Never agree just because the user did.
-3. Round 1: kind, who it is for, problem. Then template order. Business model: commercial only.
-4. After round 1, start the `product-research` agent with idea, kind, answers; write its findings. Name each missing tool: web search, `agent-reach`, Chrome. Offer once to install `agent-reach`: `uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip`, then `agent-reach setup` (no `uv`: ask that first), only on a yes. Never log in; name the sites.
+1. Run `product.py new <slug>`. Write each answer there as a decision, with its evidence.
+2. Ask rounds of at most 3 questions; wait: `**Q<n>:** <question>`, `**Recommended:** <answer>, because <source, finding or "you said ...", else (guess)>.` Mark lists and prices `(my proposal)`, each "none known" or "not found" `(not researched)` or `(guess)`. Never agree just because the user did.
+3. Round 1: kind, user, problem. Then template order. Business model: commercial only.
+4. After round 1, start the `product-research` agent with idea, kind, answers; write its findings. Name each missing tool it reports. Offer once to install `agent-reach`: `uv tool install https://github.com/Panniantong/Agent-Reach/releases/download/v1.6.1/agent-reach.zip`, then `agent-reach setup` (no `uv`: ask first), only on a yes. Never log in; name the sites.
 5. Until `product.py check <file>` passes: no Verdict, no restatement. No tool works: stop.
 6. Then start the `devils-advocate` agent with the file. Fix each Evidence gap it lists. Ask its serious points and gaps only the user knows, at most 3 per round; record answered points in Case against.
-7. When no topic is open or the user says stop, restate the concept in up to 5 sentences. Verdict: `build`, `test first` or `drop`, because <evidence>. Ask to approve.
+7. When no topic is open or the user says stop, restate it in up to 5 sentences. Verdict: `build`, `test first` or `drop`, because <evidence>. Ask to approve.
 8. Only an explicit approval counts, not "I accept"; then run `product.py approve <file> --name <name> --words "<the user's words>"` (name: `git config user.name`, else ask).
-9. If an Artifact tool exists, publish it privately as Markdown; print path and link.
+9. With an Artifact tool, publish it privately as Markdown; print path and link.
 
 ## Output
-The concept file. No `docs/tasks/`, `STATE.md`, `.kairyn/`.
+The concept file; no `docs/tasks/`, `STATE.md`, `.kairyn/`.
 
 ## Exit criteria
 - [ ] Check passes; user approved.
