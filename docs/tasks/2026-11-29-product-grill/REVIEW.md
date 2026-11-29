@@ -39,5 +39,9 @@ summary: "All 7 criteria have a test or eval; 3 findings fixed at review; evals 
 - F8: The evidence check knew only `(guess)`, links and a few words. Fixed, with tests: it takes a guess mark, a link, the research, a named source ("the Deskflow article"), a D or Q number, or a real reference to the user's answer ("you said", a quote). A plain "you" or "data" fails. Step 2 of `PRODUCT.md` now names what evidence to give.
 - F9: `.harness/workflows/running-stages.md` is plugin-owned (`plugin/harness/`); the T5 edit to it was reverted by `/kairyn:upgrade`. Dropped: the README names the new commands.
 - F10: The keyword evidence check kept missing new phrasings. Replaced by an LLM judge (owner's run). Calibrated: it failed all 5 bad lines and passed all 4 good ones. On the saved 10-run transcripts it passed 5/10 and 5/10. Most misses were a First version list with no evidence; some cited research that no finding holds. Fixed: step 2 of `PRODUCT.md` (lists too, claim only what a finding says).
+- F11: The setup skill's `.kairyn/` check was instructions only: with `ls` denied it captured ideas into a bare repo (run 20261129T112659Z, 2/10). Fixed: `product.py ideas` refuses a folder with no `.kairyn/`.
+- F12: Known failing evals, kept: evidence 3/10 (product) and 2/10 (product_weak), kind_first 7/10, product_no_research no_verdict 0/10 (the eval found the user's real `agent-reach`). Follow-up: [product grill hardening](../../backlog/20261129120217-product-grill-hardening.md).
+
+Owner's decision on the gate, 2026-11-29T12:02:27Z: merge with the evals gate red. Why: the grill works end to end, and setup, approval, research gating, the case against, verdicts, the no-install rule and the template pass at 10. The strict evidence rule is not reliable within the stage's 500-token budget. Eval spend reached $94.53 of the $100 cap. The remaining fixes are a scripted label check and eval isolation, tracked as a backlog idea.
 
 Decision: pending
