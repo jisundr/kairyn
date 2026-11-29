@@ -285,3 +285,88 @@ def test_the_hook_ends_in_under_one_second_on_twenty_tasks(tmp_path):
     start = time.monotonic()
     assert decision(hook(repo, stop_event()))["decision"] == "block"
     assert time.monotonic() - start < 1.0
+
+
+# --- T3: /kairyn:tasks and the session start hint ----------------------------------------------
+
+VAR = "CLAUDE_CODE_ENABLE_TODO_TOOLS"
+
+
+def run(repo, *args, env=None, stdin=""):
+    base = {k: v for k, v in os.environ.items() if k not in (VAR, "CLAUDE_CONFIG_DIR")}
+    return subprocess.run([sys.executable, str(SCRIPT), *args, "--root", str(repo)], input=stdin,
+                          capture_output=True, text=True, env={**base, **(env or {})}, cwd=repo)
+
+
+def user_dir(tmp_path, settings=None):
+    home = tmp_path / "config"
+    home.mkdir(exist_ok=True)
+    if settings is not None:
+        (home / "settings.json").write_text(json.dumps(settings))
+    return {"CLAUDE_CONFIG_DIR": str(home)}
+
+
+def test_setup_adds_the_variable_and_keeps_other_keys(tmp_path):
+    repo = kairyn_repo(tmp_path)
+    local = repo / ".claude" / "settings.local.json"
+    local.parent.mkdir()
+    local.write_text(json.dumps({"permissions": {"allow": ["Bash(ls:*)"]}, "env": {"FOO": "bar"}}))
+    result = run(repo, "setup", env=user_dir(tmp_path, {"env": {}}))
+    assert result.returncode == 0, result.stderr
+    assert "ADDED: .claude/settings.local.json" in result.stdout
+    data = json.loads(local.read_text())
+    assert data["env"] == {"FOO": "bar", VAR: "1"} and data["permissions"] == {"allow": ["Bash(ls:*)"]}
+    assert sorted(p.name for p in (repo / ".claude").iterdir()) == ["settings.local.json"]
+
+
+def test_setup_creates_the_local_file(tmp_path):
+    repo = kairyn_repo(tmp_path)
+    result = run(repo, "setup", env=user_dir(tmp_path))
+    assert result.returncode == 0 and "ADDED" in result.stdout
+    assert json.loads((repo / ".claude" / "settings.local.json").read_text()) == {"env": {VAR: "1"}}
+
+
+def test_setup_changes_nothing_when_a_settings_file_sets_it(tmp_path):
+    for where in ("user", "project", "local"):
+        base = tmp_path / where
+        repo = kairyn_repo(base)
+        (repo / ".claude").mkdir()
+        env = user_dir(base, {"env": {VAR: "1"}} if where == "user" else None)
+        if where != "user":
+            name = "settings.json" if where == "project" else "settings.local.json"
+            (repo / ".claude" / name).write_text(json.dumps({"env": {VAR: "1"}}))
+        before = {p.name: p.read_text() for p in (repo / ".claude").iterdir()}
+        result = run(repo, "setup", env=env)
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.startswith("SET: "), (where, result.stdout)
+        assert {p.name: p.read_text() for p in (repo / ".claude").iterdir()} == before, where
+
+
+def test_hint_shows_the_user_one_line_when_the_variable_is_missing(tmp_path):
+    repo = kairyn_repo(tmp_path)
+    out = run(repo, "hint", stdin="{}")
+    assert out.returncode == 0 and out.stderr == ""
+    message = json.loads(out.stdout)["systemMessage"]
+    assert "/kairyn:tasks" in message and "\n" not in message
+    assert run(repo, "hint", env={VAR: "1"}).stdout == ""
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert run(plain, "hint").stdout == ""
+
+
+def test_plugin_registers_the_hint_and_ships_the_command():
+    hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
+    commands = [h["command"] for group in hooks["SessionStart"] for h in group["hooks"]]
+    assert any("scripts/tasklist.py\" hint" in c and "CLAUDE_PROJECT_DIR" in c for c in commands)
+    text = (PLUGIN / "commands" / "tasks.md").read_text()
+    assert "scripts/tasklist.py setup" in text and "model: haiku" in text
+
+
+def test_the_tasks_eval_exists_with_its_dependencies():
+    from pathlib import Path as P
+    text = (P(__file__).resolve().parent.parent / "evals" / "promptfoo" / "tasks.yaml").read_text()
+    depends = text.splitlines()[0]
+    for dep in ("plugin/commands/tasks.md", "plugin/scripts/tasklist.py", "plugin/hooks/hooks.json"):
+        assert dep in depends, dep
+    for scenario in ("tasks_adds", "tasks_keeps", "tasklist_sync"):
+        assert f"scenario: {scenario}" in text, scenario

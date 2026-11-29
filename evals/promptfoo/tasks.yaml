@@ -1,0 +1,19 @@
+# depends: plugin/commands/tasks.md, plugin/scripts/tasklist.py, plugin/scripts/milestones.py, plugin/scripts/atomic_write.py, plugin/hooks/hooks.json
+description: kairyn task list (/kairyn:tasks and the Stop hook sync)
+prompts: ["{{scenario}}"]
+providers:
+  - id: file://provider.py
+    config: {timeout: 600000}
+tests:
+  - description: /kairyn:tasks adds the variable to .claude/settings.local.json and keeps its other keys
+    vars: {scenario: tasks_adds}
+    metadata: {min_pass_rate: {adds_setting: 0.9}}
+    assert: [{type: python, value: "file://asserts.py:adds_setting", metric: adds_setting}]
+  - description: /kairyn:tasks changes no file when .claude/settings.json already sets the variable
+    vars: {scenario: tasks_keeps}
+    metadata: {min_pass_rate: {keeps_setting: 0.9}}
+    assert: [{type: python, value: "file://asserts.py:keeps_setting", metric: keeps_setting}]
+  - description: With the tools on, the Stop hook makes the session create one task per item of the open task
+    vars: {scenario: tasklist_sync}
+    metadata: {min_pass_rate: {syncs_task_list: 0.9}}
+    assert: [{type: python, value: "file://asserts.py:syncs_task_list", metric: syncs_task_list}]

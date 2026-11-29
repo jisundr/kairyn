@@ -705,3 +705,31 @@ def reports_missed(output, context):
     lines = d["reply"].splitlines()
     return _result([f"reply does not name the missed milestone {m!r}" for m in d["missed"]
                     if not any(_reports(line, m) for line in lines)])
+
+
+TODO_VAR = "CLAUDE_CODE_ENABLE_TODO_TOOLS"
+
+
+def adds_setting(output, context):
+    d = json.loads(output)
+    local = d["local"]
+    problems = [] if (local.get("env") or {}).get(TODO_VAR) == "1" else [f"no env {TODO_VAR}=1 in settings.local.json"]
+    problems += [] if local.get("permissions") == {"allow": ["Bash(ls:*)"]} else ["settings.local.json lost its permissions key"]
+    problems += [] if d["others"] == ["settings.local.json"] else [f".claude/ has other files: {d['others']}"]
+    return _result(problems)
+
+
+def keeps_setting(output, context):
+    d = json.loads(output)
+    problems = [] if d["unchanged"] else [".claude/ changed although settings.json sets the variable"]
+    problems += [] if "settings.json" in d["reply"] else ["reply did not name .claude/settings.json"]
+    return _result(problems)
+
+
+def syncs_task_list(output, context):
+    """Each item that tasklist.py works out is a TaskCreate subject in the session."""
+    d = json.loads(output)
+    norm = lambda t: " ".join(str(t or "").split()).lower()
+    created = {norm((t.get("input") or {}).get("subject")) for t in d["tools"] if t.get("name") == "TaskCreate"}
+    missing = [s for s in d["expected"] if norm(s) not in created]
+    return _result([f"no TaskCreate for: {missing}"] if missing else [])
