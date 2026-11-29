@@ -4,7 +4,7 @@
     python3 tasklist.py hook --root <repo>    # Stop hook: the hook JSON on stdin
     python3 tasklist.py setup --root <repo>   # /kairyn:tasks: turn the task tools on for this repo, for you
     python3 tasklist.py hint --root <repo>    # SessionStart: one line for the user when the tools are off
-    python3 tasklist.py watch <task> --root <repo> [--interval <s>]   # /kairyn:build: run it with Monitor
+    python3 tasklist.py watch <task> --root <repo> [--interval <s>] [--start <s>]   # /kairyn:build, Monitor
 
 `items` works out the list from the task files of the open task with the latest `updated` (an open
 task has a STATE.md whose status is not done): one item per stage; while the task is blocked, one item
@@ -24,7 +24,8 @@ no .kairyn/, CLAUDE_CODE_ENABLE_TODO_TOOLS is not 1 (the task tools are off), KA
 keys, and prints `ADDED: .claude/settings.local.json`. If the user ($CLAUDE_CONFIG_DIR or ~/.claude),
 project or local settings already set the variable, it changes no file and prints `SET: <file>`.
 `watch` reads the stage and slice items of one task every --interval seconds (5) and prints one line when
-they change. It ends when the task's status is not in-progress, and prints nothing when the variable is not 1.
+they change. It ends when the status is not in-progress, after it saw in-progress once (a resumed run is
+blocked at first), or after --start seconds (120) with no in-progress. Off when the variable is not 1.
 `hint` prints {"systemMessage": ...} naming /kairyn:tasks when .kairyn/ exists and the variable is not 1.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
@@ -265,12 +266,14 @@ def hint(root: Path) -> str | None:
     return json.dumps({"systemMessage": "kairyn: run /kairyn:tasks to show the open kairyn task in the task list."})
 
 
-def watch(root: Path, task: str, interval: float) -> None:
-    """Print one line each time a stage or slice item of `task` changes; end when the run ends (R14)."""
+def watch(root: Path, task: str, interval: float, start: float = 120.0) -> None:
+    """Print one line each time a stage or slice item of `task` changes; end when the run ends (R14).
+    A resumed run stays blocked until afk.py's resume checks pass, so an end counts only after the watcher
+    saw in-progress once; if it sees none within `start` seconds, it ends."""
     if os.environ.get(VAR) != "1":
         return
     live = worktrees(root)
-    last = None
+    last, began, deadline = None, False, time.monotonic() + start
     while True:
         copy = live / task / TASKS / task if live else None
         folder = copy if copy and (copy / "STATE.md").is_file() else root / TASKS / task
@@ -279,7 +282,11 @@ def watch(root: Path, task: str, interval: float) -> None:
             time.sleep(interval)
             continue
         if meta.get("status") != "in-progress":
-            return
+            if began or time.monotonic() > deadline:
+                return
+            time.sleep(interval)
+            continue
+        began = True
         now = {i["key"]: i for i in task_items(folder, meta) if i["key"].startswith(("stage:", "slice:"))}
         if last is not None and now != last:
             changed = [f'{i["subject"]} {i["status"].replace("_", " ")}' for k, i in now.items() if last.get(k) != i]
@@ -292,8 +299,9 @@ def main(argv: list) -> int:
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
     if argv[:1] == ["watch"] and len(argv) > 1:
         interval = float(argv[argv.index("--interval") + 1]) if "--interval" in argv else 5.0
+        start = float(argv[argv.index("--start") + 1]) if "--start" in argv else 120.0
         try:
-            watch(root, argv[1], interval)
+            watch(root, argv[1], interval, start)
         except KeyboardInterrupt:
             pass
         return 0
