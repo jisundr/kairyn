@@ -1,0 +1,22 @@
+---
+task: 2026-11-29-status-checklist
+title: "Show a live checklist of task status through hooks"
+stage: grill
+status: blocked
+grill: in-progress
+stages:
+  grill: in-progress
+  requirements: pending
+  design: pending
+  build: pending
+  gates: pending
+  review: pending
+created: 2026-11-29T07:18:34Z
+updated: 2026-11-29T07:18:34Z
+---
+
+# Log
+
+Newest entry last. One entry per stage run or notable event.
+
+- 2026-11-29T07:18:34Z [grill] Task created from docs/backlog/20261129071453-status-checklist.md. Round 1 asked: Q1 problem, Q2 who watches and from where, Q3 what the checklist lists. Waiting for the owner.
