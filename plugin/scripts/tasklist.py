@@ -4,6 +4,7 @@
     python3 tasklist.py hook --root <repo>    # Stop hook: the hook JSON on stdin
     python3 tasklist.py setup --root <repo>   # /kairyn:tasks: turn the task tools on for this repo, for you
     python3 tasklist.py hint --root <repo>    # SessionStart: one line for the user when the tools are off
+    python3 tasklist.py watch <task> --root <repo> [--interval <s>]   # /kairyn:build: run it with Monitor
 
 `items` works out the list from the task files of the open task with the latest `updated` (an open
 task has a STATE.md whose status is not done): one item per stage; while the task is blocked, one item
@@ -22,6 +23,8 @@ no .kairyn/, CLAUDE_CODE_ENABLE_TODO_TOOLS is not 1 (the task tools are off), KA
 `setup` adds CLAUDE_CODE_ENABLE_TODO_TOOLS=1 under `env` in .claude/settings.local.json, keeps the other
 keys, and prints `ADDED: .claude/settings.local.json`. If the user ($CLAUDE_CONFIG_DIR or ~/.claude),
 project or local settings already set the variable, it changes no file and prints `SET: <file>`.
+`watch` reads the stage and slice items of one task every --interval seconds (5) and prints one line when
+they change. It ends when the task's status is not in-progress, and prints nothing when the variable is not 1.
 `hint` prints {"systemMessage": ...} naming /kairyn:tasks when .kairyn/ exists and the variable is not 1.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
@@ -33,6 +36,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import atomic_write
@@ -143,11 +147,7 @@ def slices(folder: Path) -> list:
     return out
 
 
-def items(root: Path) -> list:
-    states = task_states(root)
-    if not states:
-        return []
-    folder, meta = states[0]
+def task_items(folder: Path, meta: dict) -> list:
     stages = meta.get("stages") if isinstance(meta.get("stages"), dict) else {}
     out, before = [], []
     for name, value in stages.items():
@@ -160,7 +160,14 @@ def items(root: Path) -> list:
     if meta.get("status") == "blocked":
         out.append({"key": "waits", "subject": f"kairyn waits on you: {waits(folder)}", "status": "in_progress",
                     "blocked_by": []})
-    out += slices(folder)
+    return out + slices(folder)
+
+
+def items(root: Path) -> list:
+    states = task_states(root)
+    if not states:
+        return []
+    out = task_items(*states[0])
     if len(states) > 1:
         out.append({"key": "more", "subject": f"kairyn +{len(states) - 1} more open kairyn tasks",
                     "status": "pending", "blocked_by": []})
@@ -258,8 +265,38 @@ def hint(root: Path) -> str | None:
     return json.dumps({"systemMessage": "kairyn: run /kairyn:tasks to show the open kairyn task in the task list."})
 
 
+def watch(root: Path, task: str, interval: float) -> None:
+    """Print one line each time a stage or slice item of `task` changes; end when the run ends (R14)."""
+    if os.environ.get(VAR) != "1":
+        return
+    live = worktrees(root)
+    last = None
+    while True:
+        copy = live / task / TASKS / task if live else None
+        folder = copy if copy and (copy / "STATE.md").is_file() else root / TASKS / task
+        meta = front(read(folder / "STATE.md"))
+        if not meta:   # a half-written or missing file: read it again
+            time.sleep(interval)
+            continue
+        if meta.get("status") != "in-progress":
+            return
+        now = {i["key"]: i for i in task_items(folder, meta) if i["key"].startswith(("stage:", "slice:"))}
+        if last is not None and now != last:
+            changed = [f'{i["subject"]} {i["status"].replace("_", " ")}' for k, i in now.items() if last.get(k) != i]
+            print("kairyn task list changed: " + "; ".join(changed) + ". End your turn to update it.", flush=True)
+        last = now
+        time.sleep(interval)
+
+
 def main(argv: list) -> int:
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
+    if argv[:1] == ["watch"] and len(argv) > 1:
+        interval = float(argv[argv.index("--interval") + 1]) if "--interval" in argv else 5.0
+        try:
+            watch(root, argv[1], interval)
+        except KeyboardInterrupt:
+            pass
+        return 0
     if argv[:1] == ["setup"]:
         try:
             print(setup(root))

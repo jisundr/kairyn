@@ -2,7 +2,7 @@
 
 An agentic SDLC that grows with your repo.
 
-**kairyn** is a Tagalized spelling of *cairn*: stacked stones that mark a trail. Each stage is a marker, and every run adds a stone to your repo.
+**kairyn** is a Tagalized spelling of *cairn*: stacked stones that mark a trail. Each stage is a marker; every run adds a stone.
 
 ## Install (Claude Code)
 
@@ -15,11 +15,11 @@ An agentic SDLC that grows with your repo.
 
 `/kairyn:init` sets up `.kairyn/` (stages, templates, learnings, a manifest), `docs/tasks/`, and a `.harness/` of short workflow docs with size budgets. It adds a marked block to your `CLAUDE.md` (created if needed) that points Claude to those docs. Nothing you already have is overwritten.
 
-`/kairyn:check` verifies doc headers and size budgets (`write` also refreshes the indexes). `/kairyn:backlog` writes `.kairyn/backlog.html`, a page of every idea in `docs/backlog/`.
+`/kairyn:check` verifies doc headers and size budgets (`write` also refreshes the indexes). `/kairyn:backlog` writes `.kairyn/backlog.html`, an idea page. `/kairyn:tasks` shows the open task in Claude Code's task list.
 
-`/kairyn:upgrade` brings those files up to a newer plugin and keeps your edits. A session-start hook tells you when to run it.
+`/kairyn:upgrade` brings those files up to a newer plugin and keeps your edits. A session-start hook says when to run it.
 
-After you approve a design, `/kairyn:build` builds, gates and reviews it with no user turns, then stops once: you approve the merge with `/kairyn:review`.
+After design approval, `/kairyn:build` builds, gates and reviews with no user turns, then stops: you approve the merge with `/kairyn:review`.
 
 ## Layout
 
@@ -28,7 +28,7 @@ After you approve a design, `/kairyn:build` builds, gates and reviews it with no
 ├── .claude-plugin/marketplace.json   # marketplace entry pointing to ./plugin
 ├── plugin/                           # the kairyn plugin
 │   ├── .claude-plugin/plugin.json
-│   ├── commands/                     # /kairyn:init, check, backlog, upgrade, release
+│   ├── commands/                     # /kairyn:init, check, backlog, tasks, upgrade, release
 │   ├── skills/                       # one per stage: /kairyn:<stage>, e.g. /kairyn:design, /kairyn:idea, /kairyn:triage
 │   ├── hooks/hooks.json              # SessionStart: warn when the repo's kairyn files are older
 │   ├── scripts/                      # afk.py (the AFK run), init, verify, upgrade, checkers
