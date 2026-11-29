@@ -36,6 +36,10 @@
       "owner": "repo",
       "sha256": "97d2fb57693d76e0769f0b03c23d9cdd6b764856a5e9597f549809e2882fd0fb"
     },
+    ".kairyn/stages/PRODUCT.md": {
+      "owner": "repo",
+      "sha256": "6b24bd8b89b807937f2d5f390aa9e2d9426b525d07971a518c68d7804081016e"
+    },
     ".kairyn/stages/REQUIREMENTS.md": {
       "owner": "repo",
       "sha256": "87261b0545acd538e55b7579eeac828499fbb075a7408027fbdb8d6452e9ea4e"
@@ -101,5 +105,5 @@
       "sha256": "2aa85466ab480927f20427cef934ee7caaf467dece83bb0e86afc6ae42773d88"
     }
   },
-  "version": "0.23.0"
+  "version": "0.24.0"
 }

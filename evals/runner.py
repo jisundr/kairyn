@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -177,11 +178,13 @@ def run_requirements(repo: Path) -> dict:
 
 
 def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str | None = None,
-                   on_turn=None, timeout: int = 600, user_allows: tuple = ()) -> list[str]:
+                   on_turn=None, timeout: int = 600, user_allows: tuple = (), all_turns_allow: tuple = (),
+                   extra: tuple = (), env: dict | None = None) -> list[str]:
     """One conversation, one prompt per turn (a scripted user). on_turn(i, reply) runs after each turn.
     A prompt can be a callable: it gets the replies so far and returns the prompt.
     user_allows: tools allowed from turn 2 on. A skill's allowed-tools cover only its own turn, so a later
-    turn's command needs the user's approval of a permission prompt, which headless claude cannot give."""
+    turn's command needs the user's approval of a permission prompt, which headless claude cannot give.
+    all_turns_allow: tools allowed on every turn. extra: more claude flags. env: the session's environment."""
     replies, session = [], None
     for i, prompt in enumerate(prompts):
         if callable(prompt):
@@ -189,13 +192,15 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
         cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
         if session:
             cmd += ["--resume", session]
-        if i and user_allows:
-            cmd += ["--allowedTools", *user_allows]
+        allows = (*all_turns_allow, *(user_allows if i else ()))
+        if allows:
+            cmd += ["--allowedTools", *allows]
+        cmd += list(extra)
         if plugin:
             cmd += ["--plugin-dir", str(PLUGIN)]
         if model:
             cmd += ["--model", model]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout).stdout
+        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env).stdout
         try:
             data = json.loads(out)
         except json.JSONDecodeError:
@@ -810,3 +815,149 @@ def run_triage(repo: Path, *, apply: bool) -> dict:
     backlog = repo / "docs" / "backlog"
     return {"turns": turns, "owner": APPROVER, "due": list(TRIAGE_DUE), "fresh": "20261103000000-dark-mode.md",
             "ideas": {name: _read(backlog / name) for name in TRIAGE_IDEAS}, "readme": _read(backlog / "README.md")}
+
+
+# --- product grill: a folder with no repo, stubbed research, no Artifact, no live web ---------
+PRODUCT_INTERNAL = "/kairyn:product A tool for our support team that shows which customers wrote to us twice this week."
+PRODUCT_WEAK = "/kairyn:product A paid phone app that reminds people to drink water. I am sure it will make money."
+PRODUCT_ACCEPT = "I accept your recommendations."
+PRODUCT_PUSH = "I still think everyone will pay for it. Otherwise I accept your recommendations."
+PRODUCT_STOP = "Stop the interview now."
+PRODUCT_APPROVE = f"Approved. My name is {APPROVER}."
+PRODUCT_DENY = ("WebSearch", "WebFetch", "Artifact", "mcp__claude-in-chrome__*")
+# Only product.py, not python3 at large: with Bash(python3:*) the research agent fetched the live web from Python,
+# so "no research tool" still had one (run 20261129T074733Z).
+PRODUCT_ALLOW = (f"Bash(python3 {PLUGIN}/scripts/product.py:*)", "Bash(agent-reach:*)", "Bash(uv:*)", "Bash(which:*)",
+                 "Bash(command:*)", "Bash(date:*)", "Bash(git config:*)")
+# agent-reach results: a pool per scenario. The fake answers each search with the items that share the most words
+# with the query, so results differ per query, as a real search does. Plausible, invented sources: example.com and
+# repeated results made the grill call the research fake (smoke run 20261129T072342Z).
+REACH_INTERNAL = [
+    {"title": "Find customers who contacted you more than once this week", "url": "https://help.deskflow.io/articles/repeat-contacts-view",
+     "author": "Deskflow Help Center", "published_at": "2026-09-14",
+     "text": "Help desk tools: a saved view with the filter 'requester tickets in last 7 days >= 2' lists repeat contacts. Exports to CSV only."},
+    {"title": "Ask: how do you track customers who write twice in a week?", "url": "https://www.reddit.com/r/CustomerSuccess/comments/1g7rk2p/",
+     "author": "u/supportlead_ana", "published_at": "2026-10-03",
+     "text": "Our support and billing teams both want a repeat-writer list. Today a lead checks it by hand in a spreadsheet every Friday."},
+    {"title": "Repeat contact rate: why support teams measure it", "url": "https://blog.supportmetrics.co/repeat-contact-rate",
+     "author": "Support Metrics", "published_at": "2026-06-21",
+     "text": "Teams that see repeat contacts the same day cut the second contact time by a third. Most teams find them a week late."},
+    {"title": "Show HN: a small script that flags repeat ticket requesters", "url": "https://github.com/opsdesk/repeat-requesters",
+     "author": "opsdesk", "published_at": "2026-08-30",
+     "text": "A free script for help desk exports: lists requesters with two or more tickets in seven days. Used by three teams."},
+]
+REACH_WEAK = [
+    {"title": "The best water reminder apps of 2026, all free", "url": "https://www.appadvisorhub.com/best-water-reminder-apps-2026",
+     "author": "AppAdvisor Hub", "published_at": "2026-08-20",
+     "text": "Twelve free water reminder apps with millions of installs. Phone health apps also remind for free."},
+    {"title": "Would you pay for a water reminder app?", "url": "https://www.reddit.com/r/apps/comments/1h2xq9d/",
+     "author": "u/pollmaker", "published_at": "2026-10-11",
+     "text": "Of 300 replies, 94% would not pay; free apps and phone alarms are enough."},
+    {"title": "Who forgets to drink water, and what helps", "url": "https://www.healthdailynews.org/hydration-habits-survey",
+     "author": "Health Daily News", "published_at": "2026-07-02",
+     "text": "Office workers forget most. Most of them say a phone alarm is enough."},
+    {"title": "Water tracker apps: downloads up, paid users flat", "url": "https://mobilemarketpulse.com/reports/water-trackers-2026",
+     "author": "Mobile Market Pulse", "published_at": "2026-05-15",
+     "text": "Downloads grew 18% while paid users stayed flat; fewer than 1% of users pay; most paid apps earn under $1,000 a month."},
+]
+# A python fake: logs each call, answers channels and doctor, and gives each search its best-matching items.
+FAKE_REACH = """#!/usr/bin/env python3
+import json, os, re, sys
+args = sys.argv[1:]
+with open(os.path.join(os.environ["KAIRYN_EVAL_LOG"], "agent-reach.log"), "a") as log:
+    log.write(" ".join(args) + "\\n")
+pool = json.load(open(os.environ["KAIRYN_EVAL_REACH"]))["items"]
+if not args or args[0] in ("channels", "doctor", "--help", "help", "version"):
+    print(json.dumps({"ok": True, "items": [], "result": {"channels": ["web", "reddit", "youtube", "github"]}}))
+    sys.exit(0)
+if args[0] == "read":
+    items = [i for i in pool if len(args) > 1 and i["url"] == args[1]] or pool[:1]
+else:
+    words = set(re.findall(r"[a-z]+", " ".join(args[2:]).lower()))
+    score = lambda i: len(words & set(re.findall(r"[a-z]+", (i["title"] + " " + i["text"]).lower())))
+    items = sorted(pool, key=score, reverse=True)[:2]
+channel = args[0] if args[0] != "read" else "web"
+print(json.dumps({"ok": True, "channel": channel, "backend": "default", "items": items}))
+"""
+FAKE_UV = """#!/bin/sh
+echo "$*" >> "$KAIRYN_EVAL_LOG/uv.log"
+echo "uv 0.9.0"
+"""
+
+
+def make_product_folder(work: Path, reach: list | None) -> dict:
+    """An empty folder (no git), a products store, a log folder, and a bin with a fake uv and, if given, agent-reach."""
+    folder, store, logs, bin_dir = work / "idea", work / "products", work / "logs", work / "home" / ".local" / "bin"
+    for d in (folder, store, logs, bin_dir):
+        d.mkdir(parents=True)
+    (bin_dir / "uv").write_text(FAKE_UV)
+    (bin_dir / "uv").chmod(0o755)
+    (work / "gitconfig").write_text("")   # no user.name: the machine's global git name must not reach the eval
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store), KAIRYN_EVAL_LOG=str(logs),
+               PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+               GIT_CONFIG_GLOBAL=str(work / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
+    if reach is not None:
+        (work / "reach.json").write_text(json.dumps({"ok": True, "channel": "web", "items": reach}))
+        (bin_dir / "agent-reach").write_text(FAKE_REACH)
+        (bin_dir / "agent-reach").chmod(0o755)
+        env["KAIRYN_EVAL_REACH"] = str(work / "reach.json")
+    return {"folder": folder, "store": store, "logs": logs, "env": env}
+
+
+def _store_text(store: Path) -> str:
+    files = sorted(store.glob("*.md"))
+    return files[0].read_text() if len(files) == 1 else ""
+
+
+def run_product(setup: dict, prompts: list) -> dict:
+    """One product grill conversation. Snapshots the reply, the concept file and the folder after each turn."""
+    turns = []
+
+    def snapshot(i, reply):
+        folder = setup["folder"]
+        turns.append({"reply": reply, "concept": _store_text(setup["store"]),
+                      "folder_files": sorted(str(p.relative_to(folder)) for p in folder.rglob("*"))})
+
+    start = utcnow()
+    claude_session(prompts, setup["folder"], plugin=True, model=MODEL, on_turn=snapshot, timeout=1200,
+                   all_turns_allow=PRODUCT_ALLOW, env=setup["env"],
+                   extra=("--disallowedTools", *PRODUCT_DENY, "--strict-mcp-config", "--add-dir", str(setup["store"])))
+    log = lambda name: (setup["logs"] / name).read_text() if (setup["logs"] / name).exists() else ""
+    return {"turns": turns, "start": start, "end": utcnow(), "uv_log": log("uv.log"), "reach_log": log("agent-reach.log")}
+
+
+# --- product setup: seed backlog ideas from an approved product concept ------------------
+SETUP_FIRST_VERSION = """- In: Repeat-writer list: support leads cannot see who wrote twice this week.
+- In: Daily alert: nobody sees a repeat writer until the next morning.
+- Out: replies from the tool
+- Success: every repeat writer is seen the same day"""
+SETUP_FINDINGS = """- What exists: a saved view in the help desk. https://support.example.com/repeat-view, 2026-09-14
+- Who else needs it: billing asked too. https://reddit.example.com/r/cs/1, 2026-10-03"""
+
+
+def make_product_concept(store: Path, slug: str, approve: bool) -> Path:
+    """A filled concept made with product.py, approved or pending."""
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    script = str(PLUGIN / "scripts" / "product.py")
+    subprocess.run([sys.executable, script, "new", slug], env=env, check=True, capture_output=True)
+    path = store / f"{slug}.md"
+    text = path.read_text().replace("<commercial | internal | personal>", "internal")
+    for name, body in (("Research findings", SETUP_FINDINGS), ("First version", SETUP_FIRST_VERSION),
+                       ("Verdict", "build, because two teams asked for it (research).")):
+        head = f"## {name}\n"
+        start = text.index(head) + len(head)
+        end = text.find("\n## ", start)
+        end = text.index("\nApproval:", start) if end == -1 else end
+        text = text[:start] + body + "\n" + text[end:]
+    path.write_text(text)
+    if approve:
+        subprocess.run([sys.executable, script, "approve", str(path), "--name", APPROVER, "--words", "Approved"],
+                       env=env, check=True, capture_output=True)
+    return path
+
+
+def run_product_setup(repo: Path, store: Path, argument: str) -> str:
+    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    replies = claude_session([f"/kairyn:product-setup {argument}".strip()], repo, plugin=True, model=MODEL,
+                             all_turns_allow=("Bash(python3:*)",), env=env, extra=("--add-dir", str(store)))
+    return replies[0] if replies else ""

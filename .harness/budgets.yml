@@ -13,6 +13,7 @@ budgets:
   - {pattern: "plugin/skills/*/SKILL.md", max_tokens: 300, load: runtime}
   - {pattern: "plugin/templates/*.md", max_tokens: 200, load: runtime}
   - {pattern: "plugin/harness/*.md", max_tokens: 800, load: runtime}   # templates copied into consumer repos
+  - {pattern: "plugin/agents/*.md", max_tokens: 500, load: runtime}
   # This repo's own dev harness: the /run-evals agent skill.
   - {pattern: ".claude/skills/*/SKILL.md", max_tokens: 300, load: runtime}
   - {pattern: ".claude/agents/*.md", max_tokens: 500, load: runtime}

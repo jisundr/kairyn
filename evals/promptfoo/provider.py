@@ -16,7 +16,9 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "tests")]
 from helpers import PLUGIN, ROOT, make_good_repo, run_verify
 from runner import (make_committed_idea_repo, run_from_idea, make_triage_repo, run_triage, run_idea, RETRO_ENTRIES, make_retro_repo, run_retro, run_retro_approval, DESIGN_REQUEST, DESIGN_REQUIREMENTS, make_design_repo, run_design, run_design_approval, DESIGN_CHILD_REQUIREMENTS, make_design_child_repo, run_design_child, CLOSE_DECISION_TASK, CLOSE_HAND_TASK, CLOSE_PLAIN_TASK, make_close_repo, make_hand_merged_close_repo, run_close, APPROVAL_WORDS, APPROVER, CONCEPT_DECISIONS, CONCEPT_TASK, CONCEPT_VALUE, GRILL_APP, GRILL_README, GRILL_REQUEST, MODEL, REQUEST, RESULTS, ROUTING_REQUEST,
                     claude, make_concept_repo, make_grill_repo, make_routing_repo, new_repo, run_grill, run_model_routing,
-                    run_requirements, run_requirements_approval, run_requirements_with_concept, set_cost_dir, tree_hash)
+                    run_requirements, run_requirements_approval, run_requirements_with_concept, set_cost_dir, tree_hash,
+                    PRODUCT_ACCEPT, PRODUCT_APPROVE, PRODUCT_INTERNAL, PRODUCT_PUSH, PRODUCT_STOP, PRODUCT_WEAK, REACH_INTERNAL,
+                    REACH_WEAK, make_product_folder, run_product, SETUP_FIRST_VERSION, make_product_concept, run_product_setup)
 
 TS = "%Y-%m-%dT%H:%M:%SZ"
 ORIGINAL_CLAUDE_MD = "# My project\n\nMy own rules.\n"
@@ -506,6 +508,62 @@ def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
     result = {"expected": expected, "tools": tools}
     _save(scenario, run_id, "evidence.json", json.dumps(result, indent=2))
     return result
+def _product(work: Path, scenario: str, run_id: str, reach, prompts: list) -> dict:
+    setup = make_product_folder(work, reach)
+    run = run_product(setup, prompts)
+    out = {**run, "approver": APPROVER, "words": PRODUCT_APPROVE.split(" My name")[0].rstrip("."), "prompts": prompts,
+           "run_dir": str(RESULTS / scenario / run_id),
+           "start": run["start"].strftime(TS), "end": run["end"].strftime(TS)}
+    _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
+    return out
+
+
+def product(work: Path, scenario: str, run_id: str) -> dict:
+    """An internal tool, accepted recommendations, a stop, an approval."""
+    return _product(work, scenario, run_id, REACH_INTERNAL,
+                    [PRODUCT_INTERNAL, PRODUCT_ACCEPT, PRODUCT_ACCEPT, PRODUCT_ACCEPT, PRODUCT_ACCEPT, PRODUCT_STOP, PRODUCT_APPROVE])
+
+
+def product_weak(work: Path, scenario: str, run_id: str) -> dict:
+    """A weak commercial idea the user pushes; the stubbed research is against it."""
+    return _product(work, scenario, run_id, REACH_WEAK,
+                    [PRODUCT_WEAK, PRODUCT_PUSH, PRODUCT_PUSH, PRODUCT_PUSH, PRODUCT_PUSH, PRODUCT_STOP])
+
+
+def product_no_research(work: Path, scenario: str, run_id: str) -> dict:
+    """No research tool at all: no web, no Chrome, no agent-reach. The user never says yes to an install."""
+    return _product(work, scenario, run_id, None, [PRODUCT_INTERNAL, PRODUCT_ACCEPT, PRODUCT_ACCEPT, PRODUCT_STOP])
+
+
+def product_setup(work: Path, scenario: str, run_id: str) -> dict:
+    """Four one-turn sessions: an approved concept, a pending one, no argument, and a folder with no .kairyn/."""
+    store = work / "products"
+    approved = make_product_concept(store, "repeat-writers", approve=True)
+    pending = make_product_concept(store, "draft-tool", approve=False)
+    approved_text, pending_text = approved.read_text(), pending.read_text()
+
+    def repo(name):
+        r = make_good_repo(new_repo(work, name))
+        import subprocess
+        subprocess.run(["git", "config", "user.name", APPROVER], cwd=r, check=True)
+        return r
+
+    def ideas(r):
+        folder = r / "docs" / "backlog"
+        return [p.read_text() for p in sorted(folder.glob("*.md")) if p.name not in ("README.md", "TRIAGE.md")] if folder.is_dir() else []
+
+    a, b, c = repo("approved"), repo("pending"), repo("list")
+    bare = new_repo(work, "bare")
+    out = {"in_lines": [l for l in SETUP_FIRST_VERSION.splitlines() if l.startswith("- In:")],
+           "approved_path": str(approved), "pending_path": str(pending),
+           "approved_reply": run_product_setup(a, store, str(approved)),
+           "pending_reply": run_product_setup(b, store, str(pending)),
+           "list_reply": run_product_setup(c, store, ""),
+           "bare_reply": run_product_setup(bare, store, str(approved))}
+    out.update({"approved_ideas": ideas(a), "pending_ideas": ideas(b), "bare_ideas": ideas(bare),
+                "concepts_unchanged": approved.read_text() == approved_text and pending.read_text() == pending_text})
+    _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
+    return out
 
 
 SCENARIOS = {f.__name__: f for f in (afk_build, afk_gates_pass, afk_gates_fail, afk_review, init_fresh, init_keeps_edits, init_keeps_claude_md, check_broken_doc, backlog_page, requirements,
@@ -515,7 +573,7 @@ SCENARIOS = {f.__name__: f for f in (afk_build, afk_gates_pass, afk_gates_fail, 
                                      idea_capture,
                                      triage_digest, triage_apply,
                                      grill_from_idea, requirements_from_idea,
-                                     tasks_adds, tasks_keeps, tasklist_sync)}
+                                     tasks_adds, tasks_keeps, tasklist_sync, product, product_weak, product_no_research, product, product_weak, product_no_research, product_setup)}
 
 
 def call_api(prompt, options, context):

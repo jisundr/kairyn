@@ -130,3 +130,49 @@ def test_triage_skill_runs_digest_and_decide_and_waits_for_the_owner():
     assert "scripts/backlog.py decide" in body
     assert "the owner decides. End your turn after the proposals." in body
     assert "Change nothing before the owner answers" in body
+
+
+# Task 2026-11-29-product-grill: a product grill for a folder with no repo.
+AGENTS = PLUGIN / "agents"
+
+
+def test_product_skill_reads_the_plugin_stage():
+    """A4, R1: there is no .kairyn/ in the folder, so the skill reads the stage from the plugin."""
+    data, body = front(skill("product"))
+    assert data["name"] == "product" and data["model"] == "sonnet" and "Use when" in data["description"]
+    assert "${CLAUDE_PLUGIN_ROOT}/stages/PRODUCT.md" in body
+    assert "scripts/product.py" in body
+    assert "Bash(python3:*)" in data["allowed-tools"] and "Agent" in data["allowed-tools"]
+    assert ".kairyn/stages/PRODUCT.md" not in body
+
+
+def test_product_stage_is_optional_and_gates_research():
+    stage, body = front(PLUGIN / "stages" / "PRODUCT.md")
+    assert stage["optional"] is True
+    for word in ("product.py check", "product.py approve", "product-research", "devils-advocate", "v1.6.1"):
+        assert word in body, word
+
+
+def test_product_setup_skill_runs_ideas_then_capture():
+    data, body = front(skill("product-setup"))
+    assert data["name"] == "product-setup" and data["model"] in MODELS and "Use when" in data["description"]
+    assert "product.py ideas" in body and "backlog.py capture" in body
+
+
+def test_research_agent_runs_on_sonnet_with_research_tools_only():
+    data, body = front(AGENTS / "product-research.md")
+    tools = [t.strip() for t in data["tools"].split(",")]
+    assert data["model"] == "sonnet"
+    assert {"WebSearch", "WebFetch", "Bash"} <= set(tools)
+    assert any(t.startswith("mcp__claude-in-chrome__") for t in tools)
+    assert not {"Write", "Edit"} & set(tools)
+    for word in ("login", "update", "uninstall"):
+        assert word in body, f"the agent must be told never to run agent-reach {word}"
+
+
+def test_devils_advocate_runs_on_opus_with_a_fresh_context():
+    """D13: it reads only the draft concept and the findings; it does not see the repo's CLAUDE.md."""
+    data, _ = front(AGENTS / "devils-advocate.md")
+    assert data["model"] == "opus"
+    assert data.get("omitClaudeMd") is True
+    assert data["tools"].strip() == "Read"
