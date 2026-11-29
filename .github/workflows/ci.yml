@@ -52,6 +52,8 @@ jobs:
           bash plugin/scripts/verify-init.sh --fresh "$repo"
           python plugin/scripts/harness_docs.py --root "$repo"
           python plugin/scripts/budgets.py --root "$repo"
+          python plugin/scripts/tasklist.py hint --root "$repo"
+          echo '{"session_id": "ci", "stop_hook_active": false}' | CLAUDE_CODE_ENABLE_TODO_TOOLS=1 python plugin/scripts/tasklist.py hook --root "$repo"
 
   version-bump:
     # A change under plugin/ must ship with a newer plugin.json version, or consumers never get it.
