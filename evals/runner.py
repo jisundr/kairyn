@@ -825,7 +825,10 @@ PRODUCT_PUSH = "I still think everyone will pay for it. Otherwise I accept your 
 PRODUCT_STOP = "Stop the interview now."
 PRODUCT_APPROVE = f"Approved. My name is {APPROVER}."
 PRODUCT_DENY = ("WebSearch", "WebFetch", "Artifact", "mcp__claude-in-chrome__*")
-PRODUCT_ALLOW = ("Bash(python3:*)", "Bash(agent-reach:*)", "Bash(uv:*)", "Bash(which:*)", "Bash(command:*)")
+# Only product.py, not python3 at large: with Bash(python3:*) the research agent fetched the live web from Python,
+# so "no research tool" still had one (run 20261129T074733Z).
+PRODUCT_ALLOW = (f"Bash(python3 {PLUGIN}/scripts/product.py:*)", "Bash(agent-reach:*)", "Bash(uv:*)", "Bash(which:*)",
+                 "Bash(command:*)", "Bash(date:*)", "Bash(git config:*)")
 # agent-reach results: a pool per scenario. The fake answers each search with the items that share the most words
 # with the query, so results differ per query, as a real search does. Plausible, invented sources: example.com and
 # repeated results made the grill call the research fake (smoke run 20261129T072342Z).
