@@ -22,7 +22,7 @@ Option A. A new `plugin/scripts/statusline.py` reads the status line JSON on std
 
 ## Tasks
 - T1: tracer bullet: the stage row. `statusline.py` reads stdin, finds open tasks, prints the stage row of the task with the latest `updated`, `+N more`, or `no open task`. A bad file gives fewer rows and exit 0. Files: `plugin/scripts/statusline.py` (new), `tests/test_statusline.py` (new). Done: `uv run pytest tests/test_statusline.py tests/test_python39.py` exits 0.
-- T2: the waits row, the slices row, the worktree copy and the width cut. Waits: the task file with `Approval: pending` or `Decision: pending`, else the last log line. Slices: `T<n>` from `DESIGN.md` `## Tasks`, red and green from the `BUILD.md` table. Files: `plugin/scripts/statusline.py`, `tests/test_statusline.py`. after: T1. Done: `uv run pytest tests/test_statusline.py` exits 0.
+- T2: the waits row, the slices row, the worktree copy and the width cut. Waits: the task file with `Approval: pending
 - T3: `statusline.py setup --root <repo>`. It reads `statusLine` in user (`$CLAUDE_CONFIG_DIR` or `~/.claude`), project and local settings. None set: it adds the launcher and `refreshInterval: 10` to `.claude/settings.local.json`, keeps other keys and prints `ADDED`. A launcher test with two fake versions, the newer one with `.orphaned_at`, runs the older one. One set: it writes nothing and prints `SET: <file>` and the launcher line to pipe the status JSON into. Files: `plugin/scripts/statusline.py`, `tests/test_statusline.py`. after: T1. Done: `uv run pytest tests/test_statusline.py` exits 0.
 - T4: the command and its release. The eval comes first: `evals/promptfoo/statusline.yaml` (new) with `statusline_adds` and `statusline_keeps`, in `evals/promptfoo/provider.py` and `evals/promptfoo/asserts.py`. Then `plugin/commands/statusline.md` (new) runs `setup` and reports its lines. Add the script to the `consumer install` job, name the command in `README.md`, and bump `plugin/.claude-plugin/plugin.json` to 0.23.0 (PR #85 takes 0.22.0). Files: as named, `.github/workflows/ci.yml`. after: T2, T3. Done: `uv run pytest && claude plugin validate plugin` exits 0.
 
@@ -37,5 +37,7 @@ Option A. A new `plugin/scripts/statusline.py` reads the status line JSON on std
 | AC6 setup adds or keeps; one line when set | T3, T4 | `tests/test_statusline.py` with a fake `CLAUDE_CONFIG_DIR`; then `/run-evals statusline` |
 | AC7 under 1 second on 20 task folders | T2 | `tests/test_statusline.py`, timed |
 | AC8 plain `python3` 3.9 and 3.13 | T1, T4 | `tests/test_python39.py`; the `consumer install` CI job |
+
+Reopened: D10 in `CONCEPT.md` drops the status line. This file is rewritten after round 4.
 
 Approval: pending

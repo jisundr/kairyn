@@ -21,7 +21,7 @@ Out: other surfaces, such as Orca, hook messages or another session. (D2, D4)
 - R1: When Claude Code runs the status line, the script shall print the checklist of the open task with the latest `updated`. An open task has a `STATE.md` with a `status` that is not `done`. (D6, A1)
 - R2: While an AFK worktree exists for the task (`<git common dir>/kairyn/worktrees/<task>/`), the script shall read the task files from that worktree. (CONCEPT open branch, A2)
 - R3: The script shall print one row with the task name and each stage in its `stages`, in order, each marked done, current or waiting. (D3)
-- R4: While the task has `status: blocked`, the script shall print one row that names what waits on the owner. That is the task file with `Approval: Jayson De los Reyes, 2026-11-29T07:48:09Z, "Yes, approved"` or `Decision: pending`, else the last log line, cut to fit. (D3, A3)
+- R4: While the task has `status: blocked`, the script shall print one row that names what waits on the owner. That is the task file with `Approval: pending
 - R5: While `DESIGN.md` lists slices `T<n>`, the script shall print one row with each slice marked waiting, red or green from `BUILD.md`. (D3)
 - R6: When other open tasks exist, the script shall add `+N more` with their count. (D6)
 - R7: When no open task exists, the script shall print one line: `no open task`. (D6)
@@ -55,7 +55,7 @@ Out: other surfaces, such as Orca, hook messages or another session. (D2, D4)
 ## Acceptance criteria
 - [ ] Script tests on fixture task folders: two open tasks print the newer one and `+1 more`; no open task prints `no open task`. (R1, R6, R7)
 - [ ] A test with a task in `<git common dir>/kairyn/worktrees/<task>/` shows the worktree's stage, not the home checkout's. (R2)
-- [ ] A test task at `stage: design`, `status: blocked`, `Approval: Jayson De los Reyes, 2026-11-29T07:48:09Z, "Yes, approved"` in `DESIGN.md` prints the stage row with grill and requirements done and design current, and a row that names `DESIGN.md`. (R3, R4)
+- [ ] A test task at `stage: design`, `status: blocked`, `Approval: pending
 - [ ] A test with three slices and `BUILD.md` rows for T1 green and T2 red prints T1 green, T2 red, T3 waiting. (R5)
 - [ ] A test with a broken `STATE.md` exits 0 with no traceback. (R8)
 - [ ] Command tests: no `statusLine` anywhere adds the entry with `refreshInterval: 10` and keeps other keys; a set `statusLine` in user, project or local settings changes no file and prints one line. (R9, R10, R11)
@@ -65,4 +65,6 @@ Out: other surfaces, such as Orca, hook messages or another session. (D2, D4)
 ## Open questions and answers
 - None. The concept answers each question; the rest are assumptions above.
 
-Approval: Jayson De los Reyes, 2026-11-29T07:48:09Z, "Yes, approved"
+Reopened: D10 in `CONCEPT.md` drops the status line. This file is rewritten after round 4.
+
+Approval: pending
