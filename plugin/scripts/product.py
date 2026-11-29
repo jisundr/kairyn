@@ -5,7 +5,7 @@
     python3 product.py check <concept file>
     python3 product.py approve <concept file> --name <approver> --words <the user's words>
     python3 product.py list
-    python3 product.py ideas <concept file>
+    python3 product.py ideas <concept file> [--root <repo>]
 
 The store is $KAIRYN_PRODUCTS_DIR, else ~/Documents/kairyn/products/. new copies
 templates/PRODUCT.md to <store>/<slug>.md and prints its path. It never overwrites a file: it
@@ -19,7 +19,8 @@ approve replaces "Approval: pending" with "Approval: <name>, <UTC timestamp>, "<
 refuses, and changes nothing, before research is done, with no Verdict, or when already approved.
 
 list prints each approved concept in the store. ideas prints the First version "In:" lines of an
-approved concept as JSON ([{"title", "problem"}]) for the setup step; it refuses a pending one.
+approved concept as JSON ([{"title", "problem"}]) for the setup step. It refuses a pending concept, and a
+folder (--root, default here) with no .kairyn/, so no idea lands in a repo without kairyn.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 """
@@ -143,7 +144,9 @@ def list_approved() -> int:
     return 0
 
 
-def ideas(path: Path) -> int:
+def ideas(path: Path, root: Path) -> int:
+    if not (root / ".kairyn").is_dir():
+        return fail(f"no .kairyn/ in {root}: run `git init` and `/kairyn:init` there first. Nothing captured")
     if not path.is_file():
         return fail(f"no file {path}")
     text = path.read_text()
@@ -170,7 +173,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--name", required=True)
     ap.add_argument("--words", required=True)
     sub.add_parser("list")
-    sub.add_parser("ideas").add_argument("file", type=Path)
+    ip = sub.add_parser("ideas")
+    ip.add_argument("file", type=Path)
+    ip.add_argument("--root", type=Path, default=Path("."), help="the repo the ideas go to (default: here)")
     a = parser.parse_args(argv)
     if a.cmd == "new":
         return new(a.slug)
@@ -178,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         return check(a.file)
     if a.cmd == "approve":
         return approve(a.file, a.name, a.words)
-    return list_approved() if a.cmd == "list" else ideas(a.file)
+    return list_approved() if a.cmd == "list" else ideas(a.file, a.root)
 
 
 if __name__ == "__main__":
