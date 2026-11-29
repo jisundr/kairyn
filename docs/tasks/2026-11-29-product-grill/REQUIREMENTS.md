@@ -31,9 +31,9 @@ Out: changes to `/kairyn:grill`, `GRILL.md` or `/kairyn:init`; an eval with a re
 - R14: The product grill shall fill the shipped template `templates/PRODUCT.md`, read from the plugin. (Q13)
 - R15: The product grill shall create no `docs/tasks/`, `STATE.md` or `.kairyn/`, and start no other stage. (D5)
 - R16: When given an Artifact link or a file path, the setup step shall capture each part of the smallest first version as one inbox idea with `backlog.py capture`. (D2, D9)
-- R17: If the concept is not approved, the setup step shall capture nothing and say why. (D7, D9)
+- R17: If the concept is not approved, the setup step shall capture nothing and say why. (D7)
 - R18: With no argument, the setup step shall list the approved files in `~/Documents/kairyn/products/`; with no `.kairyn/`, it shall tell the user to run `git init` and `/kairyn:init`, and stop. (D2, D9)
-- R19: The setup step shall not change the concept or triage the ideas. (D9, BACKLOG.md)
+- R19: The setup step shall not change the concept or triage ideas. (D9)
 
 ## Non-functional needs
 - Security: the Artifact is private. Outside a repo, it writes only in `~/Documents/kairyn/products/`. Research only reads. (D6, D8, D12)
@@ -46,7 +46,7 @@ Out: changes to `/kairyn:grill`, `GRILL.md` or `/kairyn:init`; an eval with a re
 | A2 | assumption | Rounds work like the code grill (ADR 0027). | Jayson De los Reyes |
 | A3 | assumption | With no git repo, the product grill asks for the approver's name. | design |
 | K1 | risk | No claude.ai sign-in, web search or `agent-reach` (guess): file store, "not researched". `agent-reach` channels can need the user's login. | Jayson De los Reyes |
-| K2 | risk | No eval covers the Artifact path or live web. | Jayson De los Reyes |
+| K2 | risk | No eval covers a real Artifact or live web. | Jayson De los Reyes |
 | K3 | risk | The Opus subagent and research add cost. | design |
 | K4 | risk | Plugin agents need a new budget line, a version bump and paid evals. | design |
 | X1 | dependency | Artifact, WebSearch, WebFetch, optional `agent-reach` (MIT). | Claude Code, user |
