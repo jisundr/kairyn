@@ -1,18 +1,18 @@
 ---
 task: 2026-11-29-product-grill
 title: A grill for a product idea without a repo
-stage: requirements
+stage: grill
 status: blocked   # in-progress | blocked | done
-grill: done
+grill: in-progress
 stages:
-  grill: done
-  requirements: done   # pending | in-progress | done
+  grill: in-progress
+  requirements: pending   # pending | in-progress | done
   design: pending
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T05:52:21Z
+updated: 2026-11-29T06:03:16Z
 ---
 
 # Log
@@ -25,3 +25,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T05:49:41Z [grill] Round 3 answered: D8 Artifact or ~/.claude/kairyn/products/<slug>.md, D9 approval line in the concept, D10 two no-repo evals. No branch open. Concept restated; grill: done. Blocked on the owner's approval.
 - 2026-11-29T05:51:07Z [grill] Concept approved by Jayson De los Reyes: "Approved, use ~/Documents/kairyn/products". Fallback path changed to ~/Documents/kairyn/products/<slug>.md (D8). Next stage: requirements.
 - 2026-11-29T05:52:21Z [requirements] REQUIREMENTS.md written: 17 requirements, 6 assumptions, 4 risks, 16 acceptance criteria. Blocked on the owner's approval.
+- 2026-11-29T06:03:16Z [grill] Requirements not approved. The owner asked for research, a devil's advocate and unbiased recommendations (D11). Concept approval reset to pending. Round 4 asked (Q10-Q12).
