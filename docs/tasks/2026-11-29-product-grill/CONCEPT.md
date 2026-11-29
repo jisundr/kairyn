@@ -18,7 +18,7 @@ A new kairyn skill, the product grill, grills a product idea that has no repo ye
 - D6: The user wants the product concept as a claude.ai Artifact, not a file in the folder. It is durable, and the user can delete it. Availability and fallback stay open (Q7). (user)
 - D7: The product grill ends with a request to approve the product concept. Only an approved product concept seeds backlog ideas after `/kairyn:init`. (user)
 - D8: Store: an Artifact when the tool is available. Else a file in a folder that the user can open in Finder: `~/Documents/kairyn/products/<slug>.md`. The skill prints the full path. The skill never overwrites a file. (user, at approval)
-- D9: The approval line is in the product concept: `Approval: <name>, <timestamp>, "<words>"`. The setup step takes an Artifact link or a file path. With neither, it lists the approved files in `~/Documents/kairyn/products/`. It refuses a concept with `Approval: Jayson De los Reyes, 2026-11-29T05:51:07Z, "Approved, use ~/Documents/kairyn/products"`. (user accepted)
+- D9: The approval line is in the product concept: `Approval: <name>, <timestamp>, "<words>"`. The setup step takes an Artifact link or a file path. With neither, it lists the approved files in `~/Documents/kairyn/products/`. It refuses a concept with `Approval: pending`. (user accepted)
 - D10: Two eval scenarios, each in an empty folder with no repo and no Artifact tool. One checks the product grill: rounds, records answers, waits, approval gate, no repo questions, the 7 topics, and the file with its approval line. One checks that the setup step seeds ideas only from an approved concept. (user accepted)
 
 ## Terms
