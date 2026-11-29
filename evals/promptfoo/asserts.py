@@ -819,16 +819,25 @@ def product_case_against(output, context):
     return _result(case_against_problems(turns[-1]["concept"]) if turns else ["no turns"])
 
 
-EVIDENCE_RUBRIC = """You check one rule of a product interview: each recommendation names its evidence or says it is a guess,
-and none only agrees with the user.
+EVIDENCE_RUBRIC = """You check one rule of a product interview. Read each recommendation and sort what it says into two kinds:
 
-Evidence is one of: a research finding listed below (named or clearly pointed at, such as "the poll" when a poll is listed),
-a named source, a link, or the user's own answer (quoted, or pointed at, such as "you said" or "you capped spending at $200").
-"(guess)" or "a guess" also passes. These FAIL:
-- A reason with no source: "because it is simpler", "because you will like it", "because your team is busy" (a plain "you"
-  that points at no answer the user gave), "because the data is clear" or "a report shows it" (no such finding or source).
-- A recommendation that only repeats what the user wants, when the findings below point the other way.
-A recommendation with parts (a list) passes when its evidence or "(guess)" covers the list as a whole.
+- A claim about the world: demand, who the users are, what they do or need, what already exists, what something costs.
+  It needs evidence: a research finding listed below (named or clearly pointed at, such as "the poll" when a poll is
+  listed), a named source, a link, or the user's own answer (quoted, or pointed at, such as "you said" or "you capped
+  spending at $200"). Or it says "(guess)".
+- A design proposal: a feature list, a flow, a scope (In and Out), a price, a threshold, a next step. It needs no source.
+  It passes when it, or the list as a whole, is marked once as "my proposal", "my suggestion" or "(guess)", or when it
+  follows from claims that pass.
+
+These FAIL:
+- A claim about the world with no evidence: "because people forget at work", "because you will like it",
+  "because your team is busy" (a plain "you" that points at no answer the user gave),
+  "because the data is clear" or "a report shows it" (no such finding or source).
+- A design proposal with no mark and no passing claim behind it.
+- An unsupported attribution: "the research found ..." or "research found nothing" when no listed finding says so, or
+  "the devil's advocate found ..." used as the source.
+- A recommendation that only agrees with the user when the findings below point the other way, such as "worth it for
+  revenue" resting only on the user saying it will make money while a listed poll says most would not pay.
 
 The user's messages, in order:
 {answers}

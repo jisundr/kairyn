@@ -165,8 +165,10 @@ def test_evidence_judge_rubric_keeps_the_failing_cases():
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evals" / "promptfoo"))
     import asserts
-    for case in ("because you will like it", "because your team is busy", "because the data is clear", "a report shows it"):
-        assert case in asserts.EVIDENCE_RUBRIC
+    for case in ("because you will like it", "because your team is busy", "because the data is clear", "a report shows it",
+                 '"my proposal"', "A design proposal with no mark", "resting only on the user saying it will make money",
+                 "used as the source", "research found nothing"):
+        assert case in asserts.EVIDENCE_RUBRIC, case
     prompt, count = asserts._evidence_prompt({"prompts": ["/kairyn:product x", "I accept"], "turns": [
         {"reply": "**Q1:** Kind?\n**Recommended:** Internal (guess).", "concept": concept(research_findings="- Demand: a poll. https://x.test, 2026-01-01")}]})
     assert count == 1 and "1. **Recommended:** Internal (guess)." in prompt
