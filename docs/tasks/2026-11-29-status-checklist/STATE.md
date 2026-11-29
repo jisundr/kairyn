@@ -12,7 +12,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T07:25:06Z
+updated: 2026-11-29T07:26:26Z
 ---
 
 # Log
@@ -21,3 +21,4 @@ Newest entry last. One entry per stage run or notable event.
 
 - 2026-11-29T07:18:34Z [grill] Task created from docs/backlog/20261129071453-status-checklist.md. Round 1 asked: Q1 problem, Q2 who watches and from where, Q3 what the checklist lists. Waiting for the owner.
 - 2026-11-29T07:25:06Z [grill] D1-D3: owner accepted the problem, the same session, and task progress as the checklist. Round 2 asked: Q4 where it shows, Q5 milestones, Q6 which task.
+- 2026-11-29T07:26:26Z [grill] D4-D6: owner accepted the status line, separate from milestones, and the open task that changed last. Round 3 asked: Q7 setup, Q8 existing status line, Q9 refresh.
