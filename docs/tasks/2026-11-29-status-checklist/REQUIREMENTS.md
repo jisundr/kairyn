@@ -14,7 +14,7 @@ In: a script that works out the list and the task calls, run by a Stop hook. (D1
 In: an opt-in `/kairyn:tasks` command and a session start hint. (D12)
 In: a build watcher that wakes the session on stage and slice changes. (D13)
 Out: the status line: no `statusLine` entry, no `/kairyn:statusline`. (D10)
-Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
+Out: steps inside a turn, milestones, init, Orca. (D2, D3, D5)
 
 ## Requirements
 - R1: The script shall take the open task with the latest `updated`. An open task has a `STATE.md` with a `status` that is not `done`. (D6, A1)
@@ -26,14 +26,14 @@ Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
 - R7: When a session's turn ends and the list differs from the last list given to that session, the Stop hook shall block the stop once with a reason that lists the exact task calls. It then records the list. (D11)
 - R8: When a session has no recorded list, such as a new or cleared session, the calls shall create the whole list. (D11)
 - R9: If `stop_hook_active` is true, the list did not change, or `KAIRYN_MILESTONES=off` (an `afk.py` session), the Stop hook shall not block. (A4)
-- R10: If a task file is missing or not in the expected format, the script shall use the items it can, and the hook shall exit 0 with no traceback. (A5)
+- R10: If a task file is missing or not in the expected format, the script shall use the items it can. The hook exits 0 with no traceback. (A5)
 - R11: When the user runs `/kairyn:tasks` and no settings file sets `CLAUDE_CODE_ENABLE_TODO_TOOLS`, the command shall add it as `"1"` under `env` in `.claude/settings.local.json`. It keeps other keys, creates the file if missing, and writes no other file. (D12)
 - R12: If a settings file already sets the variable, the command shall change no file and say where it is set. (D12)
 - R13: When a session starts in a repo with `.kairyn/`, and the variable is not `1`, the SessionStart hook shall show the user one line that names `/kairyn:tasks`. (D12)
 - R14: When `/kairyn:build` starts the run, the build skill shall start a watcher with the Monitor tool. The watcher prints one line only when a stage or a slice item changes, and ends when the run ends. (D13)
 
 ## Non-functional needs
-- Accessibility, security: not applicable: no source states a need.
+- Accessibility, security: not applicable: no source names one.
 - Performance: the Stop hook ends in under 1 second, as the plugin hooks do. (ADR 0017)
 - Compatibility: standard library only, on a plain `python3` 3.9, as milestones. (ADR 0017)
 - Size: each changed skill and command stays within its budget in `.harness/budgets.yml`. No stage file changes. (D11)
@@ -49,7 +49,6 @@ Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
 | K1 | risk | The model applies the calls; a skipped call leaves the list stale until the next change. | design |
 | K2 | risk | The docs give no task tool fields and no `/clear` behavior. | design |
 | K3 | risk | The docs do not say that a settings `env` entry turns the tools on; the eval checks it. | design |
-| K4 | risk | New evals and reruns cost tokens. | owner |
 
 ## Acceptance criteria
 - [ ] Script tests: two open tasks give the newer one and `+1 more open kairyn tasks`; no open task gives no items. (R1, R6)
@@ -65,6 +64,6 @@ Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
 - [ ] The Stop hook ends in under 1 second on 20 task folders, on plain `python3` 3.9. (R7)
 
 ## Open questions and answers
-- None: the concept answers each one.
+- None.
 
 Approval: Jayson De los Reyes, 2026-11-29T08:08:48Z, "Yes, approved"
