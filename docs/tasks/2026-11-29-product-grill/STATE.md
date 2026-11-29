@@ -36,3 +36,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T06:36:15Z [design] Q19 answered (D24: local file always, Artifact also). Design approved by Jayson De los Reyes: "Yes, approved". Next stage: build.
 - 2026-11-29T07:23:28Z [build] T1-T5 built by hand on PR #85 (BUILD.md). Version 0.22.0.
 - 2026-11-29T07:23:28Z [review] REVIEW.md: F1-F3 and F5 fixed, F4 (AC6 manual run) open. Evals pending.
+- 2026-11-29T09:02:15Z [review] Rebased onto main (0.23.0), now 0.24.0. learnings.md is full on main (~985/1000), so three learnings wait here for retro: (1) a skill for a folder with no repo reads its stage from the plugin, so no repo can edit it; (2) plugin agents ignore mcpServers, hooks and permissionMode, but tools: can name the session's MCP tools, and a subagent cannot ask the user; (3) a skill's Bash(<cli>:*) pre-approves every subcommand, also login and uninstall.
