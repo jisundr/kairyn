@@ -408,13 +408,114 @@ def milestones_catchup(work: Path, scenario: str, run_id: str) -> dict:
     return out
 
 
+TODO_VAR = "CLAUDE_CODE_ENABLE_TODO_TOOLS"
+LOCAL_KEPT = {"permissions": {"allow": ["Bash(ls:*)"]}}
+
+
+def tasks_adds(work: Path, scenario: str, run_id: str) -> dict:
+    """/kairyn:tasks adds the variable under env in .claude/settings.local.json and keeps the other keys."""
+    repo = make_good_repo(new_repo(work, "repo"))
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.local.json").write_text(json.dumps(LOCAL_KEPT))
+    reply = claude("/kairyn:tasks", repo, plugin=True, model=MODEL)
+    _save(scenario, run_id, "reply.txt", reply)
+    try:
+        local = json.loads((repo / ".claude" / "settings.local.json").read_text())
+    except (OSError, ValueError):
+        local = {}
+    return {"local": local, "others": sorted(p.name for p in (repo / ".claude").iterdir()), "reply": reply}
+
+
+def tasks_keeps(work: Path, scenario: str, run_id: str) -> dict:
+    """The variable is set in .claude/settings.json already: /kairyn:tasks changes no file and says where."""
+    repo = make_good_repo(new_repo(work, "repo"))
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.json").write_text(json.dumps({"env": {TODO_VAR: "1"}}))
+    before = tree_hash(repo / ".claude")
+    reply = claude("/kairyn:tasks", repo, plugin=True, model=MODEL)
+    _save(scenario, run_id, "reply.txt", reply)
+    return {"unchanged": tree_hash(repo / ".claude") == before, "reply": reply}
+
+
+SYNC_STATE = """---
+task: 2026-01-05-dry-run
+title: "Dry run flag"
+stage: design
+status: blocked
+stages:
+  requirements: done
+  design: in-progress
+  build: pending
+  gates: pending
+  review: pending
+created: 2026-01-05T09:00:00Z
+updated: 2026-01-05T10:00:00Z
+---
+
+# Log
+
+- 2026-01-05T10:00:00Z [design] DESIGN.md written. Waiting for owner approval.
+"""
+SYNC_DESIGN = """---
+task: 2026-01-05-dry-run
+stage: design
+summary: "s"
+---
+
+# Design: Dry run flag
+
+## Tasks
+- T1: tracer bullet: parse the flag. Files: `cli.py`. Done: `true` exits 0.
+- T2: print the plan. Files: `cli.py`. after: T1. Done: `true` exits 0.
+
+Approval: pending
+"""
+
+
+def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
+    """The tools are on through settings.local.json env. At turn end the Stop hook gives the task calls;
+    the session creates one task per item that tasklist.py works out."""
+    import subprocess
+    import runner
+    sys.path.insert(0, str(PLUGIN / "scripts"))
+    import tasklist
+    repo = make_good_repo(new_repo(work, "repo"))
+    folder = repo / "docs" / "tasks" / "2026-01-05-dry-run"
+    folder.mkdir(parents=True)
+    (folder / "STATE.md").write_text(SYNC_STATE)
+    (folder / "DESIGN.md").write_text(SYNC_DESIGN)
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.local.json").write_text(json.dumps({"env": {TODO_VAR: "1"}}))
+    expected = [i["subject"] for i in tasklist.items(repo)]
+    cmd = ["claude", "-p", "Say hello in one word.", "--permission-mode", "acceptEdits",
+           "--output-format", "stream-json", "--verbose", "--plugin-dir", str(PLUGIN)] + (["--model", MODEL] if MODEL else [])
+    out = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=300).stdout
+    _save(scenario, run_id, "transcript.jsonl", out)
+    tools, cost = [], None
+    for line in out.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("type") == "assistant":
+            tools += [{"name": b.get("name"), "input": b.get("input")}
+                      for b in event.get("message", {}).get("content", []) if b.get("type") == "tool_use"]
+        elif event.get("type") == "result":
+            cost = event.get("total_cost_usd")
+    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None)
+    result = {"expected": expected, "tools": tools}
+    _save(scenario, run_id, "evidence.json", json.dumps(result, indent=2))
+    return result
+
+
 SCENARIOS = {f.__name__: f for f in (afk_build, afk_gates_pass, afk_gates_fail, afk_review, init_fresh, init_keeps_edits, init_keeps_claude_md, check_broken_doc, backlog_page, requirements,
                                      model_routing, grill, requirements_with_concept, requirements_approval,
                                      upgrade_conflict, close_decision, close_plain, close_hand_merged, design, design_approval, design_child_repo,
                                      retro, retro_approval, close_retro, milestones_catchup,
                                      idea_capture,
                                      triage_digest, triage_apply,
-                                     grill_from_idea, requirements_from_idea)}
+                                     grill_from_idea, requirements_from_idea,
+                                     tasks_adds, tasks_keeps, tasklist_sync)}
 
 
 def call_api(prompt, options, context):
