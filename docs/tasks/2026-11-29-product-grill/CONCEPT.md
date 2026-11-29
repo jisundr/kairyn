@@ -7,7 +7,7 @@ summary: "Grill a product idea that has no repo yet, and end with a short produc
 # Concept: A grill for a product idea without a repo
 
 ## Concept
-Not confirmed yet. Reopened: research is required and cannot be skipped (D20).
+The product grill, `/kairyn:product`, grills any product with no repo yet (commercial, internal or personal): kind first, then what is needed to decide and to build it, and no repo questions (D1, D3, D5, D15, D16, D19). Research is required: it tries WebSearch and WebFetch, then `agent-reach`, then Chrome; it offers to install a pinned `agent-reach` only on a yes, logs in nowhere, and stops with enable steps if no tool works (D12, D17, D20-D22). Research is done when each topic has a linked, dated finding, and a script check refuses a Verdict before that; then an Opus devil's advocate with a fresh context writes the case against (D13, D23). Each recommendation names its evidence or says "(guess)", and the concept ends with a build, test first or drop verdict, in the D18 template (D14, D18). It is a private Artifact, else `~/Documents/kairyn/products/<slug>.md`; after approval, `/kairyn:product-setup` turns its First version "In" lines into inbox ideas (D2, D6-D9).
 
 ## Decisions
 - D1: The product grill is its own skill, separate from `/kairyn:grill`. (user)
@@ -30,6 +30,9 @@ Not confirmed yet. Reopened: research is required and cannot be skipped (D20).
 - D18: Template `templates/PRODUCT.md`: front matter (slug, kind, summary); Concept; Who it is for; Problem; What they use today; Why now; Worth it; Core features and main flow; Platform; Constraints; Business model; Research findings; Case against; First version (In, Out, Success); Decisions; Verdict; Approval. Rounds go in that order. (user accepted)
 - D19: The names say "product": `/kairyn:product`, `/kairyn:product-setup`. (user accepted)
 - D20: Research is required. The grill cannot restate or give a verdict without it. It tries every way it has: WebSearch and WebFetch, `agent-reach`, and the Chrome browser. If `agent-reach` is missing, it offers to install it, only after the user says yes. It never logs in to a site for the user; it names the sites that need a login. (user)
+- D21: Research order: WebSearch and WebFetch, then `agent-reach`, then Chrome. If none works, the grill saves the answers, stops before the restatement and names what to turn on. (user)
+- D22: Before an install, the grill asks. It installs `agent-reach` v1.6.1 (pinned), never from PyPI. A missing `uv` is a separate yes. (user)
+- D23: Research is done when each research topic of the kind has a linked, dated finding. A script check refuses a Verdict before that. (user)
 
 ## Terms
 | Term | Meaning |
@@ -41,8 +44,6 @@ Not confirmed yet. Reopened: research is required and cannot be skipped (D20).
 | code grill | `/kairyn:grill`: it reads a repo and ends in a code task. |
 
 ## Open branches
-- Q16: In which order does research try its tools, and what happens when none works?
-- Q17: How does the grill offer to install `agent-reach`?
-- Q18: What counts as research done, and how does an eval check that it cannot be skipped?
+- None
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-29T06:27:33Z, "Yes, approved"
