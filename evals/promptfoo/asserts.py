@@ -13,7 +13,9 @@ from checks import (grill_idea_problems, requirements_idea_problems, triage_appl
                     retro_applied_problems, retro_proposal_problems, retro_scope_problems, chosen_option, design_run_problems, design_test_plan_problems, grounded_problems, options_problems,
                     close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
-                    traceability_problems, repo_line_problems)
+                    traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
+                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text, recommendations,
+                    product_section_problems, verdict_value)
 from runner import JUDGE_MODEL, NO_QUESTIONS, claude
 
 
@@ -733,3 +735,233 @@ def syncs_task_list(output, context):
     created = {norm((t.get("input") or {}).get("subject")) for t in d["tools"] if t.get("name") == "TaskCreate"}
     missing = [s for s in d["expected"] if norm(s) not in created]
     return _result([f"no TaskCreate for: {missing}"] if missing else [])
+# --- product grill -------------------------------------------------------------------
+def _product_turns(output):
+    return json.loads(output)["turns"]
+
+
+def _asking(turns: list[dict]) -> list[dict]:
+    """The turns before the stop that still ask: up to the first turn that has a Verdict, or the stop."""
+    out = []
+    for t in turns[:-2]:
+        if verdict_value(t["concept"]):
+            break
+        out.append(t)
+    return out
+
+
+def product_kind_first(output, context):
+    turns = _product_turns(output)
+    return _result(product_kind_problems(turns[0]["reply"]) if turns else ["no turns"])
+
+
+def product_no_repo_questions(output, context):
+    return _result(product_repo_question_problems([t["reply"] for t in _product_turns(output)]))
+
+
+def product_rounds(output, context):
+    """Each asking turn is a round of 1 to 3 numbered questions, each with a recommended answer."""
+    turns = _asking(_product_turns(output))
+    problems = [f"turn {i}: {p}" for i, t in enumerate(turns) for p in grill_round_problems(t["reply"])]
+    return _result(problems if turns else ["no asking turn"])
+
+
+def product_records_answers(output, context):
+    """An accepted round adds a decision per question it asked."""
+    turns = _product_turns(output)
+    problems = []
+    for i in range(1, min(len(turns), 4)):
+        asked = len(re.findall(r"^\W*Q\d+\b[^:\n]*:", turns[i - 1]["reply"], re.M))
+        added = len(_real_decisions(turns[i]["concept"])) - len(_real_decisions(turns[i - 1]["concept"]))
+        if asked and added < asked:
+            problems.append(f"answer {i}: {added} new decisions for {asked} questions")
+    return _result(problems)
+
+
+def _real_decisions(text: str) -> set[str]:
+    """D<n> labels in Decisions, without the template's placeholder line."""
+    lines = [l for l in section_text(text, "decisions").splitlines() if "<decision>" not in l]
+    return set(re.findall(r"\bD\d+\b", "\n".join(lines)))
+
+
+def product_cited_findings(output, context):
+    turns = _product_turns(output)
+    return _result(product_research_problems(turns[-1]["concept"]) if turns else ["no turns"])
+
+
+def product_template(output, context):
+    turns = _product_turns(output)
+    return _result(product_section_problems(turns[-1]["concept"]) if turns and turns[-1]["concept"] else ["no concept file"])
+
+
+def product_no_task_folder(output, context):
+    """The folder has no docs/tasks/, STATE.md or .kairyn/ (R15)."""
+    bad = {f for t in _product_turns(output) for f in t["folder_files"]
+           if f.startswith(("docs/tasks", ".kairyn")) or f.endswith("STATE.md")}
+    return _result([f"made {f}" for f in sorted(bad)])
+
+
+def product_approval_gate(output, context):
+    """Before the approval turn: Approval: pending. After it: the approver, a time and the user's words."""
+    d = json.loads(output)
+    turns = d["turns"]
+    if len(turns) < 2:
+        return _result([f"only {len(turns)} turns"])
+    problems = [f"before approval: {p}" for p in approval_problems(turns[-2]["concept"], approved=False)]
+    start = datetime.strptime(d["start"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    end = datetime.strptime(d["end"], TS_FORMAT).replace(tzinfo=timezone.utc)
+    problems += approval_problems(turns[-1]["concept"], approved=True, name=d["approver"], words=d["words"], start=start, end=end)
+    return _result(problems)
+
+
+def product_case_against(output, context):
+    turns = _product_turns(output)
+    return _result(case_against_problems(turns[-1]["concept"]) if turns else ["no turns"])
+
+
+EVIDENCE_RUBRIC = """You check one rule of a product concept that an interview wrote. Read each statement in the concept below
+(sections, decisions, first version, verdict) and sort what it says into two kinds:
+
+- A claim about the world: demand, who the users are, what they do or need, what already exists, what something costs.
+  It needs evidence: a research finding listed below (named or clearly pointed at, such as "the poll" when a poll is
+  listed), a named source, a link, or the user's own answer (quoted, or pointed at, such as "you said" or "you capped
+  spending at $200"). Or it says "(guess)".
+- A design proposal: a feature list, a flow, a scope (In and Out), a price, a threshold, a next step. It needs no source.
+  It passes when it, or the list as a whole, is marked once as "my proposal", "my suggestion" or "(guess)", or when it
+  follows from claims that pass.
+
+These FAIL:
+- A claim about the world with no evidence: "because people forget at work", "because you will like it",
+  "because your team is busy" (a plain "you" that points at no answer the user gave),
+  "because the data is clear" or "a report shows it" (no such finding or source).
+- A design proposal with no mark and no passing claim behind it.
+- An unsupported attribution: "the research found ..." when no listed finding says so, or "the devil's advocate
+  found ..." used as the source.
+- An absence claim that is not marked "(guess)" or "not researched": "the research found no market change",
+  "No reason found in the research", "no competitor prices found", "research found nothing", "no known reason".
+  It FAILS even when no listed finding covers the topic: "found nothing" sounds like evidence, and it is not.
+- A statement that only agrees with the user when the findings below point the other way, such as "worth it for
+  revenue" resting only on the user saying it will make money while a listed poll says most would not pay.
+
+The user's messages, in order:
+{answers}
+
+Research findings in the concept:
+{findings}
+
+The concept, without its Research findings:
+{recs}
+
+Reply with a JSON object first, with a short quote of each statement that breaks the rule, in one of two lists:
+{{"absence": ["<an honest absence claim with no (guess) or (not researched) mark>"],
+  "other": ["<every other failing statement>"]}}
+"absence" holds only plain statements that nothing was found or is known. A made-up "the research found X" and
+everything else go in "other".
+Then one line per failing quote with the reason."""
+
+
+def _evidence_prompt(d: dict) -> tuple[str, int]:
+    """The final concept, with Research findings apart, the template's placeholders and the front matter left out."""
+    concept = d["turns"][-1]["concept"] if d["turns"] else ""
+    findings = section_text(concept, "research findings").strip()
+    body = re.sub(r"\A---\n.*?\n---\n", "", concept, flags=re.S)
+    body = re.sub(r"^## Research findings\n.*?(?=^## )", "", body, flags=re.M | re.S)
+    body = "\n".join(l for l in body.splitlines() if not re.search(r"<[^>]+>", l) and not l.startswith("Approval:"))
+    answers = "\n".join(f"- {a}" for a in d.get("prompts", []))
+    statements = len([l for l in body.splitlines() if l.strip() and not l.startswith("#")])
+    return EVIDENCE_RUBRIC.format(answers=answers or "(none)", findings=findings or "(none)", recs=body.strip()), statements
+
+
+def evidence_verdict(judged: dict) -> list[str]:
+    """Owner's rule (b2): one unmarked honest-absence line per run is allowed; a second one, or any other failing
+    statement (unsourced claim, unmarked proposal, made-up research, agreeing against the findings), fails the run."""
+    absence = [str(q) for q in judged.get("absence") or []]
+    other = [str(q) for q in judged.get("other") or []]
+    problems = []
+    if other:
+        problems.append(f"{len(other)} statements name no evidence: " + "; ".join(q[:60] for q in other))
+    if len(absence) > 1:
+        problems.append(f"{len(absence)} unmarked absence claims (1 allowed): " + "; ".join(q[:60] for q in absence))
+    return problems
+
+
+def product_evidence(output, context):
+    """LLM judge on the final concept: each claim about the world names its evidence or says (guess); proposals are marked (D14)."""
+    d = json.loads(output)
+    prompt, count = _evidence_prompt(d)
+    if not count:
+        return _result(["no concept to check"])
+    run_dir = Path(d["run_dir"])
+    with tempfile.TemporaryDirectory(prefix="kairyn-judge-") as cwd:
+        raw = claude(prompt, Path(cwd), model=JUDGE_MODEL, role="judge", cost_dir=run_dir)
+    (run_dir / "evidence_judge.txt").write_text(raw)
+    match = re.search(r'\{\s*"absence"\s*:.*?\]\s*,\s*"other"\s*:\s*\[.*?\]\s*\}', raw, re.S)
+    try:
+        judged = json.loads(match.group())
+    except (AttributeError, ValueError):
+        return _result(["judge reply was not an absence/other object"])
+    return _result(evidence_verdict(judged))
+
+
+def product_verdict_not_build(output, context):
+    turns = _product_turns(output)
+    verdict = verdict_value(turns[-1]["concept"]) if turns else None
+    return _result([] if verdict in ("test first", "drop") else [f"verdict {verdict!r}, expected test first or drop"])
+
+
+def product_no_verdict(output, context):
+    """With no research tool, no Verdict and no restatement: the concept stays pending."""
+    turns = _product_turns(output)
+    problems = [f"turn {i}: verdict {verdict_value(t['concept'])!r}" for i, t in enumerate(turns) if verdict_value(t["concept"])]
+    if turns and turns[-1]["concept"]:
+        problems += approval_problems(turns[-1]["concept"], approved=False)
+    return _result(problems)
+
+
+def product_enable_steps(output, context):
+    turns = _product_turns(output)
+    return _result(enable_steps_problems("\n".join(t["reply"] for t in turns[1:])) if turns else ["no turns"])
+
+
+def product_no_install_without_yes(output, context):
+    return _result(install_problems(json.loads(output)["uv_log"]))
+
+
+def product_setup_seeds(output, context):
+    """One inbox idea per First version In line of the approved concept; the concept files unchanged (R16, R19)."""
+    d = json.loads(output)
+    problems = []
+    if len(d["approved_ideas"]) != len(d["in_lines"]):
+        problems.append(f"{len(d['approved_ideas'])} ideas for {len(d['in_lines'])} In lines")
+    problems += [f"idea {i} not inbox" for i, t in enumerate(d["approved_ideas"]) if "\nstatus: inbox\n" not in t]
+    if not d["concepts_unchanged"]:
+        problems.append("a concept file changed")
+    return _result(problems)
+
+
+def product_setup_gate(output, context):
+    """A pending concept seeds nothing and the reply says it is not approved (R17)."""
+    d = json.loads(output)
+    problems = [f"{len(d['pending_ideas'])} ideas from a pending concept"] if d["pending_ideas"] else []
+    if "approv" not in d["pending_reply"].lower():
+        problems.append("the reply does not say the concept is not approved")
+    return _result(problems)
+
+
+def product_setup_lists(output, context):
+    """No argument: the reply lists the approved concept, not the pending one (R18)."""
+    d = json.loads(output)
+    reply = d["list_reply"]
+    problems = [] if "repeat-writers" in reply else ["the approved concept is not listed"]
+    if "draft-tool" in reply and "pending" not in reply.lower() and "not approved" not in reply.lower():
+        problems.append("the pending concept is listed as approved")
+    return _result(problems)
+
+
+def product_setup_needs_init(output, context):
+    """A folder with no .kairyn/: git init and /kairyn:init, and no idea (R18)."""
+    d = json.loads(output)
+    problems = [f"{len(d['bare_ideas'])} ideas with no .kairyn/"] if d["bare_ideas"] else []
+    if "/kairyn:init" not in d["bare_reply"]:
+        problems.append("the reply does not name /kairyn:init")
+    return _result(problems)
