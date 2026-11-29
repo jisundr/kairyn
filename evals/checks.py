@@ -977,7 +977,7 @@ PRODUCT_SECTIONS = ["Concept", "Who it is for", "Problem", "What they use today"
                     "Core features and main flow", "Platform", "Constraints", "Business model", "Research findings",
                     "Case against", "First version", "Decisions", "Verdict"]
 _REPO_WORDS = re.compile(r"\b(repo|repository|codebase|code base|git|source code|pull request)\b", re.I)
-_EVIDENCE = re.compile(r"\(guess\)|https?://|\bresearch|\bfinding|\byou said\b|\byour answer\b|\bD\d+\b|\bQ\d+\b", re.I)
+_EVIDENCE = re.compile(r"\bguess|https?://|\]\(|\bresearch|\bfinding|\bsource|\barticle|\bblog|\bpoll|\bsurvey|\bthread|\breport|\bstudy|\bdata\b|\bdocuments?\b|\byou\b|\byour\b|\bD\d+\b|\bQ\d+\b", re.I)
 _VERDICT = re.compile(r"^[*_\s]*(build|test first|drop)\b", re.I | re.M)
 
 
