@@ -49,6 +49,8 @@ Evals are **not** in CI: they need credentials and cost tokens. Run them locally
 
 One logical change per commit, message in the imperative. Commits made with Claude Code end with a `Co-Authored-By` trailer, and PR descriptions end with the Claude Code attribution line.
 
+A clone without `scripts/merge_learnings.py --install` gets a conflict on `learnings.md`: keep both sides' new lines, and drop the lines a retro removed.
+
 ## Feature branches and reverts
 
 A large change merges in slices into one feature branch, then one pull request takes it to `main`. Every merge is a merge commit, never a squash. Then one `git revert -m 1 <merge>` undoes a slice or the whole feature.
