@@ -147,3 +147,141 @@ def test_plugin_registers_the_stop_hook():
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text())["hooks"]
     commands = [h["command"] for group in hooks["Stop"] for h in group["hooks"]]
     assert any("scripts/tasklist.py\" hook" in c and "CLAUDE_PROJECT_DIR" in c for c in commands)
+
+
+# --- T2: the waits item, slice items, the worktree copy, +N more, bad files ---------------------
+
+DESIGN = """---
+task: t
+stage: design
+summary: "s"
+---
+
+# Design: T
+
+## Tasks
+- T1: tracer bullet: the first part. Files: `a.py`. Done: `true` exits 0.
+- T2: the second part. Files: `b.py`. after: T1. Done: `true` exits 0.
+- T3: the third part. Files: `c.py`. after: T1, T2. Done: `true` exits 0.
+
+## Test plan
+| Criterion | Task | Test |
+|---|---|---|
+
+Approval: {approval}
+"""
+
+BUILD = """# Build
+
+| Task | Test commit | Red exit | Feat commit | Green exit |
+|---|---|---|---|---|
+| T1 | aaa1111 | 1 | bbb2222 | 0 |
+| T2 | ccc3333 | 1 |  |  |
+"""
+
+
+def by_key(items):
+    return {i["key"]: i for i in items}
+
+
+def write(repo, name, files):
+    folder = repo / "docs" / "tasks" / name
+    for file, text in files.items():
+        (folder / file).write_text(text)
+
+
+def test_a_blocked_task_names_the_file_that_waits(tmp_path):
+    import tasklist
+    repo = kairyn_repo(tmp_path, {"2026-11-29-a": state(status="blocked")})
+    write(repo, "2026-11-29-a", {"CONCEPT.md": "Approval: Jo, 2026-11-29T07:00:00Z, \"Yes\"\n",
+                                 "DESIGN.md": DESIGN.format(approval="pending")})
+    items = by_key(tasklist.items(repo))
+    assert [items[f"stage:{s}"]["status"] for s in ("grill", "requirements", "design")] == \
+        ["completed", "completed", "in_progress"]
+    assert items["waits"]["status"] == "in_progress"
+    assert "DESIGN.md" in items["waits"]["subject"] and items["waits"]["subject"].startswith("kairyn ")
+    assert "CONCEPT.md" not in items["waits"]["subject"]
+
+
+def test_a_blocked_task_with_no_pending_file_names_the_last_log_line(tmp_path):
+    import tasklist
+    reason = "Blocked: gh pr create failed because the branch has no commits " + "x" * 100
+    repo = kairyn_repo(tmp_path, {"2026-11-29-a": state(stage="build", status="blocked",
+                                                         done=("grill", "requirements", "design"),
+                                                         log=f"- 2026-11-29T08:00:00Z [build] {reason}")})
+    waits = by_key(tasklist.items(repo))["waits"]
+    assert "gh pr create failed" in waits["subject"]
+    assert len(waits["subject"]) <= len("kairyn waits on you: ") + 80
+
+
+def test_no_waits_item_while_the_task_runs(tmp_path):
+    import tasklist
+    repo = kairyn_repo(tmp_path, {"2026-11-29-a": state()})
+    assert "waits" not in by_key(tasklist.items(repo))
+
+
+def test_slice_items_from_design_and_build(tmp_path):
+    import tasklist
+    repo = kairyn_repo(tmp_path, {"2026-11-29-a": state(stage="build", done=("grill", "requirements", "design"))})
+    write(repo, "2026-11-29-a", {"DESIGN.md": DESIGN.format(approval="Jo, 2026-11-29T07:00:00Z, \"Yes\""),
+                                 "BUILD.md": BUILD})
+    items = by_key(tasklist.items(repo))
+    t1, t2, t3 = items["slice:T1"], items["slice:T2"], items["slice:T3"]
+    assert t1["status"] == "completed" and t1["subject"].startswith("kairyn T1")
+    assert t2["status"] == "in_progress" and "red" in t2["subject"]
+    assert t3["status"] == "pending" and "red" not in t3["subject"]
+    assert t1["blocked_by"] == [] and t2["blocked_by"] == ["slice:T1"]
+    assert t3["blocked_by"] == ["slice:T1", "slice:T2"]
+
+
+def git(*args):
+    subprocess.run(["git", *args], check=True, capture_output=True)
+
+
+def test_the_afk_worktree_copy_wins(tmp_path):
+    import tasklist
+    repo = kairyn_repo(tmp_path, {"2026-11-29-a": state(stage="design")})
+    git("init", "-q", "-b", "main", str(repo))
+    common = Path(subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"],
+                                 capture_output=True, text=True, check=True).stdout.strip())
+    live = common / "kairyn" / "worktrees" / "2026-11-29-a" / "docs" / "tasks" / "2026-11-29-a"
+    live.mkdir(parents=True)
+    (live / "STATE.md").write_text(state(stage="build", done=("grill", "requirements", "design")))
+    items = by_key(tasklist.items(repo))
+    assert items["stage:design"]["status"] == "completed" and items["stage:build"]["status"] == "in_progress"
+
+
+def test_other_open_tasks_give_one_more_item(tmp_path):
+    import tasklist
+    repo = kairyn_repo(tmp_path, {
+        "2026-11-29-a": state(updated="2026-11-29T09:00:00Z"),
+        "2026-11-29-b": state(updated="2026-11-29T08:00:00Z"),
+        "2026-11-29-c": state(updated="2026-11-29T07:00:00Z"),
+    })
+    more = by_key(tasklist.items(repo))["more"]
+    assert more["status"] == "pending" and "+2 more open kairyn tasks" in more["subject"]
+    one = kairyn_repo(tmp_path / "one", {"2026-11-29-a": state()})
+    assert "more" not in by_key(tasklist.items(one))
+
+
+def test_bad_files_give_fewer_items_and_no_traceback(tmp_path):
+    repo = kairyn_repo(tmp_path, {"2026-11-29-good": state(updated="2026-11-29T08:00:00Z"),
+                                  "2026-11-29-broken": "no front matter here\n"})
+    write(repo, "2026-11-29-good", {"DESIGN.md": "---\nbroken", "BUILD.md": "| T1 | not a row"})
+    (repo / "docs" / "tasks" / "2026-11-29-bin").mkdir()
+    (repo / "docs" / "tasks" / "2026-11-29-bin" / "STATE.md").write_bytes(b"\xff\xfe\x00")
+    result = hook(repo, stop_event())
+    assert "Traceback" not in result.stderr
+    reason = decision(result)["reason"]
+    assert 'create "kairyn design"' in reason and "kairyn T1" not in reason
+
+
+def test_the_hook_ends_in_under_one_second_on_twenty_tasks(tmp_path):
+    import time
+    tasks = {f"2026-11-{i:02d}-t{i}": state(updated=f"2026-11-{i:02d}T08:00:00Z") for i in range(1, 21)}
+    repo = kairyn_repo(tmp_path, tasks)
+    for name in tasks:
+        write(repo, name, {"DESIGN.md": DESIGN.format(approval="pending"), "BUILD.md": BUILD})
+    start = time.monotonic()
+    assert decision(hook(repo, stop_event()))["decision"] == "block"
+    assert time.monotonic() - start < 1.0
