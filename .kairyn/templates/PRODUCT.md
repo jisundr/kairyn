@@ -29,7 +29,7 @@ summary: "<at most 160 characters>"
 - <point>. <answer>
 
 ## First version
-- In: <title>: <problem>. One line, one idea.
+- In: <title>: <problem>. <finding or (guess)>. One line, one idea.
 - Out: <left out>
 - Success: <metric>
 
