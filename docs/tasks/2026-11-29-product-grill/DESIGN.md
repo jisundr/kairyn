@@ -23,7 +23,7 @@ Option A. A script makes each write that must always work: the new file, the res
 - T4: Eval first: scenario `product_setup`. Then the `product-setup` skill: with a link, it saves the Artifact text to a file; it runs `product.py ideas`, then `backlog.py capture` once per line. Files: `evals/promptfoo/product.yaml`, `evals/promptfoo/provider.py`, `evals/promptfoo/asserts.py`, `plugin/skills/product-setup/SKILL.md` (new). after: T3. Done: `uv run pytest && claude plugin validate plugin` exits 0.
 - T5: Version 0.22.0, `release_hashes.py --write`, the harness docs. Files: `plugin/.claude-plugin/plugin.json`, `plugin/release-hashes.json`, `.harness/workflows/running-stages.md`, `README.md`. after: T4. Done: `uv run pytest` exits 0.
 
-Earlier stages changed `CONCEPT.md`, `REQUIREMENTS.md`, `STATE.md`, `.kairyn/learnings.md` and the idea file.
+Earlier stages changed `CONCEPT.md`, `REQUIREMENTS.md`, `STATE.md`, `.kairyn/learnings.md` and the idea file `docs/backlog/20261129053006-product-grill.md`. The build also changed `evals/checks.py` and `tests/test_product_checks.py` (eval checks and their tests, T3, T4), and this repo's own `.kairyn/` (upgrade to 0.22.0, T1, T3). Added at review.
 
 ## Test plan
 | Criterion | Task | Test |

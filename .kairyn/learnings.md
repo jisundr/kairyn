@@ -3,3 +3,4 @@
 Stages append here.
 - 2026-11-29 [requirements] A skill for a folder with no repo cannot read `.kairyn/stages/`. Its instructions come from the plugin, so no repo can edit them. (2026-11-29-product-grill)
 - 2026-11-29 [design] Plugin agents ignore `mcpServers`, `hooks` and `permissionMode`, but `tools:` can name MCP tools the session has. A subagent cannot ask the user; the skill that starts it asks. (2026-11-29-product-grill)
+- 2026-11-29 [review] A skill's `Bash(<cli>:*)` pre-approves every subcommand, also login and uninstall. Ban a wide CLI pattern in shipped skills with a test because it skips the user's yes. (2026-11-29-product-grill)

@@ -1,18 +1,18 @@
 ---
 task: 2026-11-29-product-grill
 title: A grill for a product idea without a repo
-stage: build
+stage: review
 status: in-progress   # in-progress | blocked | done
 grill: done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: in-progress
-  gates: pending
-  review: pending
+  build: done
+  gates: done
+  review: in-progress
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T06:36:15Z
+updated: 2026-11-29T07:23:28Z
 ---
 
 # Log
@@ -34,3 +34,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T06:27:33Z [requirements] Q16-Q18 answered (D21-D23). Concept and requirements approved by Jayson De los Reyes: "Yes, approved". Next stage: design.
 - 2026-11-29T06:32:06Z [design] DESIGN.md written: option A, 5 slices, 7 test plan rows. Q19 (local file always, Artifact as a published copy) asked. Blocked on the owner's approval.
 - 2026-11-29T06:36:15Z [design] Q19 answered (D24: local file always, Artifact also). Design approved by Jayson De los Reyes: "Yes, approved". Next stage: build.
+- 2026-11-29T07:23:28Z [build] T1-T5 built by hand on PR #85 (BUILD.md). Version 0.22.0.
+- 2026-11-29T07:23:28Z [review] REVIEW.md: F1-F3 and F5 fixed, F4 (AC6 manual run) open. Evals pending.
