@@ -892,8 +892,10 @@ def make_product_folder(work: Path, reach: list | None) -> dict:
         d.mkdir(parents=True)
     (bin_dir / "uv").write_text(FAKE_UV)
     (bin_dir / "uv").chmod(0o755)
+    (work / "gitconfig").write_text("")   # no user.name: the machine's global git name must not reach the eval
     env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store), KAIRYN_EVAL_LOG=str(logs),
-               PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+               PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+               GIT_CONFIG_GLOBAL=str(work / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
     if reach is not None:
         (work / "reach.json").write_text(json.dumps({"ok": True, "channel": "web", "items": reach}))
         (bin_dir / "agent-reach").write_text(FAKE_REACH)

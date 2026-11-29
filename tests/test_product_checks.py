@@ -176,3 +176,12 @@ def test_evidence_judge_rubric_keeps_the_failing_cases():
     assert "- I accept" in prompt and "https://x.test" in prompt
     assert "<decision>" not in prompt and "product: <slug>" not in prompt and "Approval:" not in prompt.split("The concept, without")[1]
     assert not asserts.product_evidence('{"turns": [{"reply": "No questions.", "concept": ""}], "run_dir": "/tmp"}', {})["pass"]
+
+
+def test_product_eval_folder_hides_the_global_git_name(tmp_path):
+    """Smoke 5: the grill took the machine's git user.name as the approver. The eval folder has none."""
+    import subprocess
+    from runner import make_product_folder
+    setup = make_product_folder(tmp_path, None)
+    out = subprocess.run(["git", "config", "user.name"], cwd=setup["folder"], env=setup["env"], capture_output=True, text=True)
+    assert out.stdout.strip() == ""
