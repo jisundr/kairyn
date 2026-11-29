@@ -3,7 +3,7 @@ task: 2026-11-29-product-grill
 title: A grill for a product idea without a repo
 stage: grill
 status: blocked   # in-progress | blocked | done
-grill: in-progress
+grill: done
 stages:
   grill: in-progress
   requirements: pending   # pending | in-progress | done
@@ -12,7 +12,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-29T05:38:01Z
-updated: 2026-11-29T05:46:09Z
+updated: 2026-11-29T05:49:41Z
 ---
 
 # Log
@@ -22,3 +22,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T05:38:01Z [grill] Task created from idea [product-grill](../../backlog/20261129053006-product-grill.md). Round 1 asked (Q1-Q3). Blocked on the owner's answers.
 - 2026-11-29T05:41:17Z [grill] Round 1 answered: D1 own skill, D2 feeds a later repo setup, D3 shipped for any user, D4 real use plus eval. Round 2 asked (Q4-Q6).
 - 2026-11-29T05:46:09Z [grill] Round 2 answered: D5 problem confirmed, D6 Artifact as the store, D7 only an approved concept seeds the backlog. Round 3 asked (Q7-Q9).
+- 2026-11-29T05:49:41Z [grill] Round 3 answered: D8 Artifact or ~/.claude/kairyn/products/<slug>.md, D9 approval line in the concept, D10 two no-repo evals. No branch open. Concept restated; grill: done. Blocked on the owner's approval.
