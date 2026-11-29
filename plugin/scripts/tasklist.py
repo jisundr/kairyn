@@ -2,6 +2,8 @@
 """The open kairyn task as items for Claude Code's task list, and the hook that keeps the list up to date.
 
     python3 tasklist.py hook --root <repo>    # Stop hook: the hook JSON on stdin
+    python3 tasklist.py setup --root <repo>   # /kairyn:tasks: turn the task tools on for this repo, for you
+    python3 tasklist.py hint --root <repo>    # SessionStart: one line for the user when the tools are off
 
 `items` works out the list from the task files of the open task with the latest `updated` (an open
 task has a STATE.md whose status is not done): one item per stage; while the task is blocked, one item
@@ -16,6 +18,11 @@ When they differ, it prints {"decision": "block", "reason": ...}: Claude makes t
 reason, then ends its turn. A new or cleared session has no record, so it gets the whole list. No block:
 no .kairyn/, CLAUDE_CODE_ENABLE_TODO_TOOLS is not 1 (the task tools are off), KAIRYN_MILESTONES=off
 (afk.py sessions), stop_hook_active, or the same items. A hook never fails the turn: errors exit 0.
+
+`setup` adds CLAUDE_CODE_ENABLE_TODO_TOOLS=1 under `env` in .claude/settings.local.json, keeps the other
+keys, and prints `ADDED: .claude/settings.local.json`. If the user ($CLAUDE_CONFIG_DIR or ~/.claude),
+project or local settings already set the variable, it changes no file and prints `SET: <file>`.
+`hint` prints {"systemMessage": ...} naming /kairyn:tasks when .kairyn/ exists and the variable is not 1.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 """
@@ -210,13 +217,60 @@ def hook(root: Path, raw: str) -> str | None:
     return json.dumps({"decision": "block", "reason": "\n".join([head, *todo])})
 
 
+VAR = "CLAUDE_CODE_ENABLE_TODO_TOOLS"
+LOCAL = Path(".claude") / "settings.local.json"
+
+
+def settings_files(root: Path) -> list:
+    config = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+    user = Path(config).expanduser() if config else Path.home() / ".claude"
+    return [user / "settings.json", root / ".claude" / "settings.json", root / LOCAL]
+
+
+def load(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} is not a JSON object")
+    return data
+
+
+def setup(root: Path) -> str:
+    for path in settings_files(root):
+        env = load(path).get("env")
+        if isinstance(env, dict) and VAR in env:
+            shown = path.relative_to(root) if root in path.parents else path
+            return f"SET: {shown} sets {VAR}={env[VAR]}; no file changed"
+    path = root / LOCAL
+    data = load(path)
+    env = data.get("env") if isinstance(data.get("env"), dict) else {}
+    data["env"] = {**env, VAR: "1"}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write.write_text(path, json.dumps(data, indent=2) + "\n")
+    return f"ADDED: {LOCAL.as_posix()} sets {VAR}=1. Start a new session to turn the task tools on."
+
+
+def hint(root: Path) -> str | None:
+    if not (root / ".kairyn").is_dir() or os.environ.get(VAR) == "1":
+        return None
+    return json.dumps({"systemMessage": "kairyn: run /kairyn:tasks to show the open kairyn task in the task list."})
+
+
 def main(argv: list) -> int:
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
+    if argv[:1] == ["setup"]:
+        try:
+            print(setup(root))
+        except (OSError, ValueError) as e:
+            print(f"FAIL: {e}")
+            return 1
+        return 0
     try:
-        if argv[:1] == ["hook"]:
-            out = hook(root, sys.stdin.read())
-            if out:
-                print(out)
+        out = hook(root, sys.stdin.read()) if argv[:1] == ["hook"] else hint(root) if argv[:1] == ["hint"] else None
+        if out:
+            print(out)
     except Exception:   # a hook never fails the turn
         pass
     return 0
