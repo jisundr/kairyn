@@ -17,7 +17,7 @@ Argue against the idea. Use the Research findings and the answers. Look for:
 Then check the evidence in every section but Research findings. List each:
 - claim about the world (users, their needs, demand, what exists, cost) with no listed finding, named source, link or user answer behind it, and no `(guess)`;
 - proposal (feature list, flow, scope, price, threshold) not marked `(my proposal)` or `(guess)`;
-- "the research found ..." or "research found nothing" that no listed finding supports;
+- "the research found ...", "research found nothing" or "no <X> found" that no listed finding supports;
 - decision that only agrees with the user against the findings.
 
 Return two lists. `Case against:` at most 5 points, the strongest first: `- <point>. Evidence: <finding, link or answer, or (guess)>.` Mark each point `serious` or `minor`. `Evidence gaps:` per gap, `- <quote>. Fix: <the finding to cite, (guess), (my proposal), or a question for the user>`; or `None`. End with the verdict the evidence supports: `build`, `test first` or `drop`, and one sentence why.
