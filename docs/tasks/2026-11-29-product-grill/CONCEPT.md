@@ -27,9 +27,7 @@ Not confirmed yet.
 - Q4: Is the reworded problem correct?
 - Q5: Where does the product grill run, and where does it write the product concept?
 - Q6: How does the product concept set up a kairyn repo later?
-- Where the product grill runs and where it writes the product concept, when no repo and no `.kairyn/` exist.
 - Does it make a task folder and `STATE.md`, and does it end with an approval?
-- How does the product concept become backlog ideas or a new repo?
 - Which eval proves it (evals before instructions).
 
 Approval: pending
