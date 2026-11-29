@@ -7,7 +7,7 @@ summary: "Grill of the status-checklist idea: show the owner what a kairyn task 
 # Concept: Show a live checklist of task status
 
 ## Concept
-Not confirmed yet. The owner reopened where the checklist shows (D10). Round 4 asks what is still open.
+kairyn shows the progress of the open task that changed last in the Claude Code task list, so the owner does not ask for status. The list has each stage done, current or waiting, the approval that waits on the owner, and in a build each slice with red or green. At each turn end, a Stop hook runs a kairyn script that works out the list from the task files and gives Claude the exact task calls when the shown list is out of date; a new or cleared session gets the whole list. During `/kairyn:build`, a watcher wakes the session only when a stage or slice changes. An opt-in `/kairyn:tasks` adds `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` to `.claude/settings.local.json` only, and a session start hint names it when the setting is missing.
 
 ## Decisions
 - D1: The problem: the owner asks the agent for status again and again to see what a kairyn task is doing. `STATE.md` has the stage, what is done and what waits on the owner, but nothing shows it while they work. We know it improved when the owner sees the current status as a checklist without asking. (user accepted)
@@ -20,7 +20,9 @@ Not confirmed yet. The owner reopened where the checklist shows (D10). Round 4 a
 - D8: Withdrawn by D10. It was about the status line setup.
 - D9: Withdrawn by D10. It was about the status line setup.
 - D10: The checklist shows in the Claude Code task list (the task tools, `Ctrl+T`), not in the status line. kairyn writes no `statusLine` entry and ships no `/kairyn:statusline`. (user)
-- Round 4 asks Q10 (how the list stays in sync), Q11 (how the task tools turn on) and Q12 (updates during a build).
+- D11: A Stop hook runs a kairyn script. The script works out the list from the task files and compares it with what it last gave this session. When they differ, it gives Claude the exact task calls. A new or cleared session gets the whole list. (user accepted)
+- D12: An opt-in `/kairyn:tasks` adds `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` under `env` in `.claude/settings.local.json` and changes nothing else. A session start hint names the command when the setting is missing. (user accepted)
+- D13: During a background `/kairyn:build`, a watcher with the Monitor tool wakes the session only when a stage or a slice changes. (user accepted)
 
 ## Terms
 | Term | Meaning |
@@ -30,7 +32,6 @@ Not confirmed yet. The owner reopened where the checklist shows (D10). Round 4 a
 | milestones | The existing `milestones.py` log that a first mate session streams (ADR 0017). |
 
 ## Open branches
-- How the list stays in sync (Q10), how the task tools turn on (Q11), updates during a build (Q12): asked in round 4.
-- During `/kairyn:build`, `afk.py` writes `STATE.md` in a worktree on `kairyn/<task>`. The sync must read that copy.
+- None for the grill. During `/kairyn:build`, the live `STATE.md` is in the build worktree: for design.
 
 Approval: pending

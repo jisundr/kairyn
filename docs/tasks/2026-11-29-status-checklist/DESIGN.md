@@ -1,43 +1,44 @@
 ---
 task: 2026-11-29-status-checklist
 stage: design
-summary: "Option A: one script statusline.py prints the checklist; setup writes an inline launcher that finds the newest kairyn install. 4 slices."
+summary: "Option A: tasklist.py works out the task list; a Stop hook blocks once with the exact task calls; /kairyn:tasks; a build watcher. 4 slices."
 ---
 
 # Design: Show a live checklist of task status
 
 ## Approach
-Option A. A new `plugin/scripts/statusline.py` reads the status line JSON on stdin and prints the rows (R1-R8). `statusline.py setup` writes the entry (R9-R11), and a new `/kairyn:statusline` command runs it.
-- Path (K1): the docs list no `statusLine` row for `${CLAUDE_PLUGIN_ROOT}`. An install is in `cache/<marketplace>/kairyn/<version>/`, and an update deletes the old folder after 14 days. So the entry is a short `python3 -c` launcher. At each run it takes the newest version folder under `cache/<marketplace>/kairyn/` that has no `.orphaned_at`, and runs its `statusline.py`. With no version folders (a `--plugin-dir` install), it runs the path from setup time. `claude-hud` uses the same scan.
-- Width (K2): Claude Code sets `COLUMNS`. Each row is cut to `COLUMNS - 4` with `…`. Marks are one character: `✓` done or green, `▶` current, `·` waiting, `✗` red.
-- Worktree (R2): `git -C <project_dir> rev-parse --git-common-dir`, then `<common>/kairyn/worktrees/<task>/docs/tasks/<task>/`, the path `afk.py` uses (`Run.wt`). If git fails, the script reads the home copy.
-- Root: `workspace.project_dir` from stdin, else the current folder.
+Option A. A new `plugin/scripts/tasklist.py` works out the items from the task files (R1-R6, R10). Its `hook` command runs as a Stop hook (R7-R9). It records the items it gave in `.session/tasklist/<session_id>.json`, through `milestones.session_dir`, so git ignores it. When the items differ, it prints `{"decision": "block", "reason": ...}`. The reason lists creates in order, with `blockedBy` from the ids the creates return, and updates by subject. Each subject starts with `kairyn `, so the model finds an item with `TaskList`.
+- Worktree (R2): `git -C <root> rev-parse --git-common-dir`, then `<common>/kairyn/worktrees/<task>/docs/tasks/<task>/`, the path in `afk.py` `Run.wt`. If git fails, it reads the home copy.
+- afk sessions (R9): `afk.py` already sets `KAIRYN_MILESTONES=off` for its sessions, so `afk.py` does not change.
+- Hint (R13): `tasklist.py hint` runs at SessionStart and prints `{"systemMessage": ...}`, which the user sees and Claude does not.
+- Watcher (R14): `tasklist.py watch <task>` reads the items every 5 seconds. It prints one line when a stage or slice item changes, and ends when `status` is not `in-progress`.
 
 ## Options
 | Option | What | Cost | Risk |
 |---|---|---|---|
-| A (smallest thing) | One script; setup writes an inline launcher that scans the cache | 4 slices | The cache layout is from the docs, not a contract; tests use fake cache folders |
-| B | Setup writes the full path of this version's script | 3 slices | The path breaks 14 days after an upgrade, and R10 blocks a rewrite |
-| C | Setup copies a launcher to `${CLAUDE_PLUGIN_DATA}`, as `claude-hud` does | 4 slices | R11 forbids a write outside `.claude/settings.local.json` |
+| A (smallest thing) | A Stop hook blocks once with the exact calls | 4 slices | The model can skip a call (K1); the eval measures it |
+| B | A UserPromptSubmit hook adds the calls as context | 4 slices | The list moves only when the owner types, not at turn end or on a watcher wake |
+| C | The script writes the task files under `~/.claude/tasks/` | 3 slices | The file format and a live refresh are not documented |
 
 ## Tasks
-- T1: tracer bullet: the stage row. `statusline.py` reads stdin, finds open tasks, prints the stage row of the task with the latest `updated`, `+N more`, or `no open task`. A bad file gives fewer rows and exit 0. Files: `plugin/scripts/statusline.py` (new), `tests/test_statusline.py` (new). Done: `uv run pytest tests/test_statusline.py tests/test_python39.py` exits 0.
-- T2: the waits row, the slices row, the worktree copy and the width cut. Waits: the task file with `Approval: pending
-- T3: `statusline.py setup --root <repo>`. It reads `statusLine` in user (`$CLAUDE_CONFIG_DIR` or `~/.claude`), project and local settings. None set: it adds the launcher and `refreshInterval: 10` to `.claude/settings.local.json`, keeps other keys and prints `ADDED`. A launcher test with two fake versions, the newer one with `.orphaned_at`, runs the older one. One set: it writes nothing and prints `SET: <file>` and the launcher line to pipe the status JSON into. Files: `plugin/scripts/statusline.py`, `tests/test_statusline.py`. after: T1. Done: `uv run pytest tests/test_statusline.py` exits 0.
-- T4: the command and its release. The eval comes first: `evals/promptfoo/statusline.yaml` (new) with `statusline_adds` and `statusline_keeps`, in `evals/promptfoo/provider.py` and `evals/promptfoo/asserts.py`. Then `plugin/commands/statusline.md` (new) runs `setup` and reports its lines. Add the script to the `consumer install` job, name the command in `README.md`, and bump `plugin/.claude-plugin/plugin.json` to 0.23.0 (PR #85 takes 0.22.0). Files: as named, `.github/workflows/ci.yml`. after: T2, T3. Done: `uv run pytest && claude plugin validate plugin` exits 0.
+- T1: tracer bullet: stage items through the Stop hook. `tasklist.py` gives stage items for the open task with the latest `updated`. `hook` blocks once with the calls, records them per session, and does not block on the same items, `stop_hook_active` or `KAIRYN_MILESTONES=off`. A Stop entry in `hooks.json`. Tests use `tests/fixtures/hooks/stop.json`. Files: `plugin/scripts/tasklist.py` (new), `tests/test_tasklist.py` (new), `plugin/hooks/hooks.json`. Done: `uv run pytest tests/test_tasklist.py tests/test_python39.py` exits 0.
+- T2: the waits item, slice items, the worktree copy, `+N more`, bad files and the 1 second test. Slices: `T<n>` and `after:` from `DESIGN.md` `## Tasks`, exits from the `BUILD.md` table. Files: `plugin/scripts/tasklist.py`, `tests/test_tasklist.py`. after: T1. Done: `uv run pytest tests/test_tasklist.py` exits 0.
+- T3: `/kairyn:tasks` and the hint. The eval comes first: `evals/promptfoo/tasks.yaml` (new) with `tasks_adds`, `tasks_keeps` and `tasklist_sync`, in `evals/promptfoo/provider.py` and `evals/promptfoo/asserts.py`. `tasklist_sync` runs a session with the tools on and checks that its task calls match the script's items. Then `tasklist.py setup` and `hint`, `plugin/commands/tasks.md` (new), and a SessionStart entry in `hooks.json`. Files: as named, `plugin/scripts/tasklist.py`, `tests/test_tasklist.py`, `plugin/hooks/hooks.json`. after: T1. Done: `uv run pytest` exits 0.
+- T4: the build watcher and the release. `tasklist.py watch`. One line in `plugin/skills/build/SKILL.md` starts it with Monitor, and `allowed-tools` adds `Monitor`. Name `/kairyn:tasks` in `README.md`. Add the script to the `consumer install` job in `.github/workflows/ci.yml`. Bump `plugin/.claude-plugin/plugin.json` to 0.23.0 (PR #85 takes 0.22.0). Files: as named, `plugin/scripts/tasklist.py`, `tests/test_tasklist.py`. after: T2, T3. Done: `uv run pytest && claude plugin validate plugin` exits 0.
 
 ## Test plan
 | Criterion | Task | Test |
 |---|---|---|
-| AC1 newer task, `+1 more`, `no open task` | T1 | `tests/test_statusline.py`, fixture task folders |
-| AC2 worktree copy wins | T2 | `tests/test_statusline.py`, a git repo with `<common>/kairyn/worktrees/<task>/` |
-| AC3 blocked design: stage row and `DESIGN.md` named | T2 | `tests/test_statusline.py` |
-| AC4 T1 green, T2 red, T3 waiting | T2 | `tests/test_statusline.py` |
-| AC5 broken `STATE.md` exits 0, no traceback | T1 | `tests/test_statusline.py` |
-| AC6 setup adds or keeps; one line when set | T3, T4 | `tests/test_statusline.py` with a fake `CLAUDE_CONFIG_DIR`; then `/run-evals statusline` |
-| AC7 under 1 second on 20 task folders | T2 | `tests/test_statusline.py`, timed |
-| AC8 plain `python3` 3.9 and 3.13 | T1, T4 | `tests/test_python39.py`; the `consumer install` CI job |
-
-Reopened: D10 in `CONCEPT.md` drops the status line. This file is rewritten after round 4.
+| AC1 newer task and `+1 more`; no open task gives no items | T1, T2 | `tests/test_tasklist.py` |
+| AC2 worktree copy wins | T2 | `tests/test_tasklist.py`, a git repo with `<common>/kairyn/worktrees/<task>/` |
+| AC3 blocked design names `DESIGN.md` | T2 | `tests/test_tasklist.py` |
+| AC4 T1 completed, T2 red, T3 pending blocked | T2 | `tests/test_tasklist.py` |
+| AC5 block once; no block on same, active or `off`; new session creates all | T1 | `tests/test_tasklist.py` on `stop.json` |
+| AC6 broken `STATE.md` exits 0 | T2 | `tests/test_tasklist.py` |
+| AC7 `/kairyn:tasks` adds or keeps | T3 | `tests/test_tasklist.py`; `/run-evals tasks` (`tasks_adds`, `tasks_keeps`) |
+| AC8 hint only with `.kairyn/` and no variable | T3 | `tests/test_tasklist.py` |
+| AC9 watcher lines and end | T4 | `tests/test_tasklist.py` |
+| AC10 a session applies the calls | T3 | `/run-evals tasks` (`tasklist_sync`) |
+| AC11 under 1 second, `python3` 3.9 | T2, T4 | `tests/test_tasklist.py` timed; `tests/test_python39.py`; `consumer install` |
 
 Approval: pending
