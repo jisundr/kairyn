@@ -1,4 +1,5 @@
 """product.py: the scripted half of the product grill (T1 new and check, T2 approve, list and ideas)."""
+import json
 import re
 import subprocess
 import sys
@@ -200,3 +201,37 @@ def test_ideas_refuses_a_pending_concept(store):
     assert result.returncode == 1
     assert result.stdout.startswith("FAIL:")
     assert "approv" in result.stdout
+
+
+# Review of run 20261129T112659Z: with `ls` denied, the setup skill skipped its .kairyn/ check and captured
+# ideas into a folder with no kairyn. The script makes the check, so it always runs.
+def test_ideas_refuses_a_folder_with_no_kairyn(store, tmp_path):
+    path = ready(store)
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    result = run(store, "ideas", str(path), "--root", str(bare))
+    assert result.returncode == 1
+    assert result.stdout.startswith("FAIL:")
+    assert "git init" in result.stdout and "/kairyn:init" in result.stdout
+    assert not (bare / "docs").exists()
+
+
+def test_ideas_runs_in_a_kairyn_repo(store, tmp_path):
+    path = ready(store)
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    repo = tmp_path / "repo"
+    (repo / ".kairyn").mkdir(parents=True)
+    result = run(store, "ideas", str(path), "--root", str(repo))
+    assert result.returncode == 0, result.stdout
+    assert len(json.loads(result.stdout)) == 2
+
+
+def test_ideas_checks_the_current_folder_by_default(store, tmp_path):
+    path = ready(store)
+    run(store, "approve", str(path), "--name", "Ada", "--words", "yes")
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    env = {"KAIRYN_PRODUCTS_DIR": str(store), "PATH": "/usr/bin:/bin", "HOME": str(store.parent)}
+    result = subprocess.run([sys.executable, str(PRODUCT), "ideas", str(path)], capture_output=True, text=True, env=env, cwd=bare)
+    assert result.returncode == 1 and "/kairyn:init" in result.stdout
