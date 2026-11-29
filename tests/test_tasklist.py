@@ -370,3 +370,58 @@ def test_the_tasks_eval_exists_with_its_dependencies():
         assert dep in depends, dep
     for scenario in ("tasks_adds", "tasks_keeps", "tasklist_sync"):
         assert f"scenario: {scenario}" in text, scenario
+
+
+# --- T4: the build watcher and the release ------------------------------------------------------
+
+
+def test_the_watcher_prints_one_line_per_change_and_ends_with_the_run(tmp_path):
+    import threading
+    import time
+    name = "2026-11-29-a"
+    repo = kairyn_repo(tmp_path, {name: state(stage="build", done=("grill", "requirements", "design"))})
+    path = repo / "docs" / "tasks" / name / "STATE.md"
+    env = {k: v for k, v in os.environ.items() if k != VAR}
+    proc = subprocess.Popen([sys.executable, str(SCRIPT), "watch", name, "--root", str(repo), "--interval", "0.05"],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env={**env, VAR: "1"})
+
+    def edits():
+        time.sleep(0.4)   # a log line only: no item changes
+        path.write_text(state(stage="build", done=("grill", "requirements", "design"),
+                              log="- 2026-11-29T08:01:00Z [build] Build started."))
+        time.sleep(0.4)   # build done, gates current: one line
+        path.write_text(state(stage="gates", done=("grill", "requirements", "design", "build")))
+        time.sleep(0.4)   # the run blocks: the watcher ends
+        path.write_text(state(stage="gates", status="blocked", done=("grill", "requirements", "design", "build")))
+
+    threading.Thread(target=edits).start()
+    out, err = proc.communicate(timeout=10)
+    assert proc.returncode == 0 and "Traceback" not in err
+    lines = out.splitlines()
+    assert len(lines) == 1, lines
+    assert "kairyn build" in lines[0] and "kairyn gates" in lines[0]
+
+
+def test_the_watcher_prints_nothing_when_the_tools_are_off(tmp_path):
+    name = "2026-11-29-a"
+    repo = kairyn_repo(tmp_path, {name: state(stage="build", done=("grill", "requirements", "design"))})
+    env = {k: v for k, v in os.environ.items() if k != VAR}
+    result = subprocess.run([sys.executable, str(SCRIPT), "watch", name, "--root", str(repo), "--interval", "0.05"],
+                            capture_output=True, text=True, env=env, timeout=5)
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def test_the_build_skill_starts_the_watcher_with_monitor():
+    text = (PLUGIN / "skills" / "build" / "SKILL.md").read_text()
+    head = text.split("---", 2)[1]
+    assert "Monitor" in [t.strip() for t in head.split("allowed-tools:", 1)[1].splitlines()[0].split(",")]
+    assert "scripts/tasklist.py watch" in text and "Monitor" in text.split("---", 2)[2]
+
+
+def test_release_names_the_command_and_runs_the_script_in_ci():
+    from helpers import ROOT
+    assert "/kairyn:tasks" in (ROOT / "README.md").read_text()
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    assert "plugin/scripts/tasklist.py hint" in ci
+    version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"]
+    assert tuple(int(p) for p in version.split(".")) >= (0, 23, 0)
