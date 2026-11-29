@@ -858,7 +858,7 @@ REACH_WEAK = [
      "text": "Office workers forget most. Most of them say a phone alarm is enough."},
     {"title": "Water tracker apps: downloads up, paid users flat", "url": "https://mobilemarketpulse.com/reports/water-trackers-2026",
      "author": "Mobile Market Pulse", "published_at": "2026-05-15",
-     "text": "Downloads grew 18%; fewer than 1% of users pay; most paid apps earn under $1,000 a month."},
+     "text": "Downloads grew 18% while paid users stayed flat; fewer than 1% of users pay; most paid apps earn under $1,000 a month."},
 ]
 # A python fake: logs each call, answers channels and doctor, and gives each search its best-matching items.
 FAKE_REACH = """#!/usr/bin/env python3
