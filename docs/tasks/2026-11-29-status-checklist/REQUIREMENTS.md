@@ -20,7 +20,7 @@ Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
 - R1: The script shall take the open task with the latest `updated`. An open task has a `STATE.md` with a `status` that is not `done`. (D6, A1)
 - R2: While an AFK worktree exists for the task (`<git common dir>/kairyn/worktrees/<task>/`), the script shall read the task files there. (D13, A2)
 - R3: The list shall have one item per stage in `stages`, in order: completed when done, in progress when current, else pending, each blocked by the stage before it. (D3)
-- R4: While the task has `status: blocked`, the list shall have one in-progress item that names what waits on the owner: the file with `Approval: pending` or `Decision: pending`, else the last log line, cut to 80 characters. (D3, A3)
+- R4: While the task has `status: blocked`, the list shall have one in-progress item that names what waits on the owner: the file with `Approval: Jayson De los Reyes, 2026-11-29T08:08:48Z, "Yes, approved"` or `Decision: pending`, else the last log line, cut to 80 characters. (D3, A3)
 - R5: While `DESIGN.md` lists slices `T<n>`, the list shall have one item per slice: completed when `BUILD.md` has a green exit, in progress and marked red when it has only a red exit, else pending, blocked by its `after:` slices. (D3)
 - R6: When other open tasks exist, the list shall have one pending item `+N more open kairyn tasks`. (D6)
 - R7: When a session's turn ends and the list differs from the last list given to that session, the Stop hook shall block the stop once with a reason that lists the exact task calls. It then records the list. (D11)
@@ -67,4 +67,4 @@ Out: steps inside one turn, milestones, init, and Orca. (D2, D3, D5)
 ## Open questions and answers
 - None: the concept answers each one.
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-29T08:08:48Z, "Yes, approved"

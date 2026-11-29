@@ -41,4 +41,4 @@ Option A. A new `plugin/scripts/tasklist.py` works out the items from the task f
 | AC10 a session applies the calls | T3 | `/run-evals tasks` (`tasklist_sync`) |
 | AC11 under 1 second, `python3` 3.9 | T2, T4 | `tests/test_tasklist.py` timed; `tests/test_python39.py`; `consumer install` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-29T08:08:48Z, "Yes, approved"
