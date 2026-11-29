@@ -18,3 +18,4 @@ Stages append here.
 - 2026-11-28 [close] Name in DESIGN.md each non-code file the earlier stages change, such as the idea file grill edits, or a fix round reverts it as unplanned.
 - 2026-11-29 [grill] A plugin cannot set the Claude Code status line: only user, project or local settings can. A hook shows the user only a one-off message, never a list that stays on screen.
 - 2026-11-29 [requirements] During `/kairyn:build`, the live `STATE.md` is in `<git common dir>/kairyn/worktrees/<task>/`, not in the home checkout. A reader of task state must look there first.
+- 2026-11-29 [design] A plugin install path has its version in it, and an update deletes the old folder 14 days later. A setting outside the plugin that runs a plugin script must find the newest install at run time.

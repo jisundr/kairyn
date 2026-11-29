@@ -2,17 +2,17 @@
 task: 2026-11-29-status-checklist
 title: "Show a live checklist of task status through hooks"
 stage: design
-status: in-progress
+status: blocked
 grill: done
 stages:
   grill: done
   requirements: done
-  design: pending
+  design: done
   build: pending
   gates: pending
   review: pending
 created: 2026-11-29T07:18:34Z
-updated: 2026-11-29T07:48:09Z
+updated: 2026-11-29T07:50:52Z
 ---
 
 # Log
@@ -26,3 +26,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-29T07:33:47Z [grill] Owner approved the concept: "Yes, approved". Next stage: requirements.
 - 2026-11-29T07:34:42Z [requirements] REQUIREMENTS.md written: R1-R11, A1-A8, K1-K3. Waiting for owner approval.
 - 2026-11-29T07:48:09Z [requirements] Owner approved: "Yes, approved" (with A1-A5). Next stage: design.
+- 2026-11-29T07:50:52Z [design] DESIGN.md written: option A (statusline.py, an inline launcher that scans the plugin cache, /kairyn:statusline), slices T1-T4. Waiting for owner approval.
