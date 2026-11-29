@@ -3,7 +3,7 @@ name: product
 description: Grill a product or project idea that has no repo yet (commercial, internal tool or personal tool), with required research and a devil's advocate, into an approved one-page product concept. Use when the user wants to test or shape a new product idea before any code or repo exists.
 argument-hint: "<the idea>"
 model: sonnet
-allowed-tools: Bash(python3:*), Bash(git config:*), Bash(agent-reach:*), Agent, Read, Write, Edit, Glob
+allowed-tools: Bash(python3:*), Bash(git config:*), Agent, Read, Write, Edit, Glob
 ---
 
 Follow `${CLAUDE_PLUGIN_ROOT}/stages/PRODUCT.md` exactly for: $ARGUMENTS

@@ -14,7 +14,7 @@ from checks import (grill_idea_problems, requirements_idea_problems, triage_appl
                     close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
                     traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
-                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems,
+                    install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text,
                     product_section_problems, verdict_value)
 from runner import JUDGE_MODEL, NO_QUESTIONS, claude
 
@@ -772,10 +772,16 @@ def product_records_answers(output, context):
     problems = []
     for i in range(1, min(len(turns), 4)):
         asked = len(re.findall(r"^\W*Q\d+\b[^:\n]*:", turns[i - 1]["reply"], re.M))
-        added = len(decision_labels(turns[i]["concept"])) - len(decision_labels(turns[i - 1]["concept"]))
+        added = len(_real_decisions(turns[i]["concept"])) - len(_real_decisions(turns[i - 1]["concept"]))
         if asked and added < asked:
             problems.append(f"answer {i}: {added} new decisions for {asked} questions")
     return _result(problems)
+
+
+def _real_decisions(text: str) -> set[str]:
+    """D<n> labels in Decisions, without the template's placeholder line."""
+    lines = [l for l in section_text(text, "decisions").splitlines() if "<decision>" not in l]
+    return set(re.findall(r"\bD\d+\b", "\n".join(lines)))
 
 
 def product_cited_findings(output, context):

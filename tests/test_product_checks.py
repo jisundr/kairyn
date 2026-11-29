@@ -108,3 +108,18 @@ def test_setup_concept_fixture_is_approved_and_has_two_ideas(tmp_path):
     pending = make_product_concept(tmp_path, "draft-tool", approve=False)
     assert subprocess.run([sys.executable, str(PLUGIN / "scripts" / "product.py"), "ideas", str(pending)],
                           capture_output=True, text=True, env=env).returncode == 1
+
+
+def test_records_answers_ignores_the_template_placeholder():
+    import json
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "evals" / "promptfoo"))
+    import asserts
+    ask = "**Q1:** Which kind?\n**Recommended:** Internal (guess).\n**Q2:** Who?\n**Recommended:** Leads (guess)."
+    one = concept(decisions="- D1: Internal. (user accepted)\n- D2: Support leads. (user accepted)")
+    turns = [{"reply": ask, "concept": TEMPLATE}, {"reply": ask, "concept": one}]
+    assert asserts.product_records_answers(json.dumps({"turns": turns}), {})["pass"]
+    short = concept(decisions="- D1: Internal. (user accepted)")
+    turns[1]["concept"] = short
+    assert not asserts.product_records_answers(json.dumps({"turns": turns}), {})["pass"]

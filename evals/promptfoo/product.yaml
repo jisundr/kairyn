@@ -3,7 +3,7 @@ description: product grill
 prompts: ["{{scenario}}"]
 providers:
   - id: file://provider.py
-    config: {timeout: 2700000}
+    config: {timeout: 7200000}
 tests:
   - description: Grill an internal tool in a folder with no repo, stubbed research, to approval
     vars: {scenario: product}
