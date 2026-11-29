@@ -13,8 +13,8 @@ summary: "Review gates from afk.py's own gate functions on this branch, then the
 | design | pass | - | built in |
 | commits | pass | - | built in |
 | sessions | pass | - | built in |
-| evals | pending | - | built in: runs after the review fixes |
-| testing | pass | 0 | `uv run pytest`: 946 passed |
+| evals | pass | 0 | built in: `scripts/evals_gate.py`; runs 20261129T084424Z and 20261129T085023Z |
+| testing | pass | 0 | `uv run pytest`: 949 passed |
 | contract | pass | 0 | `claude plugin validate plugin` |
 | accessibility | not set | - | - |
 | performance | not set | - | - |
