@@ -1035,9 +1035,16 @@ def verdict_value(text: str) -> str | None:
 
 def evidence_problems(reply: str) -> list[str]:
     """Each recommendation names its evidence or says (guess) (D14)."""
-    problems = []
-    for line in reply.splitlines():
-        if _RECOMMENDED.match(line) and not _EVIDENCE.search(line):
+    problems, lines = [], reply.splitlines()
+    for n, line in enumerate(lines):
+        if not _RECOMMENDED.match(line):
+            continue
+        block = [line]   # a recommendation can go on in a list under its line, up to a blank line or the next question
+        for more in lines[n + 1:]:
+            if not more.strip() or _QUESTION.match(more) or _RECOMMENDED.match(more):
+                break
+            block.append(more)
+        if not _EVIDENCE.search("\n".join(block)):
             problems.append(f"no evidence or (guess): {line.strip()[:80]}")
     return problems
 
