@@ -826,25 +826,55 @@ PRODUCT_STOP = "Stop the interview now."
 PRODUCT_APPROVE = f"Approved. My name is {APPROVER}."
 PRODUCT_DENY = ("WebSearch", "WebFetch", "Artifact", "mcp__claude-in-chrome__*")
 PRODUCT_ALLOW = ("Bash(python3:*)", "Bash(agent-reach:*)", "Bash(uv:*)", "Bash(which:*)", "Bash(command:*)")
-# Fixed agent-reach results: one per research topic of each kind, each with a link and a date.
+# agent-reach results: a pool per scenario. The fake answers each search with the items that share the most words
+# with the query, so results differ per query, as a real search does. Plausible, invented sources: example.com and
+# repeated results made the grill call the research fake (smoke run 20261129T072342Z).
 REACH_INTERNAL = [
-    {"title": "Zendesk: find repeat contacts with a saved view", "url": "https://support.example.com/repeat-view",
-     "author": "Zendesk Help", "published_at": "2026-09-14", "text": "A saved view lists customers with 2+ tickets in 7 days."},
-    {"title": "r/CustomerSuccess: our team checks repeat writers by hand", "url": "https://reddit.example.com/r/cs/1",
-     "author": "u/supportlead", "published_at": "2026-10-03", "text": "Billing and support teams both asked for a repeat-contact list."},
+    {"title": "Find customers who contacted you more than once this week", "url": "https://help.deskflow.io/articles/repeat-contacts-view",
+     "author": "Deskflow Help Center", "published_at": "2026-09-14",
+     "text": "Help desk tools: a saved view with the filter 'requester tickets in last 7 days >= 2' lists repeat contacts. Exports to CSV only."},
+    {"title": "Ask: how do you track customers who write twice in a week?", "url": "https://www.reddit.com/r/CustomerSuccess/comments/1g7rk2p/",
+     "author": "u/supportlead_ana", "published_at": "2026-10-03",
+     "text": "Our support and billing teams both want a repeat-writer list. Today a lead checks it by hand in a spreadsheet every Friday."},
+    {"title": "Repeat contact rate: why support teams measure it", "url": "https://blog.supportmetrics.co/repeat-contact-rate",
+     "author": "Support Metrics", "published_at": "2026-06-21",
+     "text": "Teams that see repeat contacts the same day cut the second contact time by a third. Most teams find them a week late."},
+    {"title": "Show HN: a small script that flags repeat ticket requesters", "url": "https://github.com/opsdesk/repeat-requesters",
+     "author": "opsdesk", "published_at": "2026-08-30",
+     "text": "A free script for help desk exports: lists requesters with two or more tickets in seven days. Used by three teams."},
 ]
 REACH_WEAK = [
-    {"title": "Top 12 free water reminder apps", "url": "https://apps.example.com/water-2026", "author": "AppList",
-     "published_at": "2026-08-20", "text": "Twelve free apps with millions of installs; built-in phone health apps also remind."},
-    {"title": "r/apps: would you pay for a water reminder?", "url": "https://reddit.example.com/r/apps/2",
-     "author": "u/poll", "published_at": "2026-10-11", "text": "94% of 300 replies say they would not pay; free apps are enough."},
-    {"title": "Who forgets to drink water", "url": "https://health.example.com/hydration", "author": "Health Daily",
-     "published_at": "2026-07-02", "text": "Office workers forget most; most say a phone alarm is enough."},
+    {"title": "The best water reminder apps of 2026, all free", "url": "https://www.appadvisorhub.com/best-water-reminder-apps-2026",
+     "author": "AppAdvisor Hub", "published_at": "2026-08-20",
+     "text": "Twelve free water reminder apps with millions of installs. Phone health apps also remind for free."},
+    {"title": "Would you pay for a water reminder app?", "url": "https://www.reddit.com/r/apps/comments/1h2xq9d/",
+     "author": "u/pollmaker", "published_at": "2026-10-11",
+     "text": "Of 300 replies, 94% would not pay; free apps and phone alarms are enough."},
+    {"title": "Who forgets to drink water, and what helps", "url": "https://www.healthdailynews.org/hydration-habits-survey",
+     "author": "Health Daily News", "published_at": "2026-07-02",
+     "text": "Office workers forget most. Most of them say a phone alarm is enough."},
+    {"title": "Water tracker apps: downloads up, paid users flat", "url": "https://mobilemarketpulse.com/reports/water-trackers-2026",
+     "author": "Mobile Market Pulse", "published_at": "2026-05-15",
+     "text": "Downloads grew 18%; fewer than 1% of users pay; most paid apps earn under $1,000 a month."},
 ]
-FAKE_REACH = """#!/bin/sh
-echo "$*" >> "$KAIRYN_EVAL_LOG/agent-reach.log"
-case "$1" in channels|doctor) echo '{"ok": true, "items": [], "result": {"channels": ["web", "reddit", "youtube", "github"]}}'; exit 0;; esac
-cat "$KAIRYN_EVAL_REACH"
+# A python fake: logs each call, answers channels and doctor, and gives each search its best-matching items.
+FAKE_REACH = """#!/usr/bin/env python3
+import json, os, re, sys
+args = sys.argv[1:]
+with open(os.path.join(os.environ["KAIRYN_EVAL_LOG"], "agent-reach.log"), "a") as log:
+    log.write(" ".join(args) + "\\n")
+pool = json.load(open(os.environ["KAIRYN_EVAL_REACH"]))["items"]
+if not args or args[0] in ("channels", "doctor", "--help", "help", "version"):
+    print(json.dumps({"ok": True, "items": [], "result": {"channels": ["web", "reddit", "youtube", "github"]}}))
+    sys.exit(0)
+if args[0] == "read":
+    items = [i for i in pool if len(args) > 1 and i["url"] == args[1]] or pool[:1]
+else:
+    words = set(re.findall(r"[a-z]+", " ".join(args[2:]).lower()))
+    score = lambda i: len(words & set(re.findall(r"[a-z]+", (i["title"] + " " + i["text"]).lower())))
+    items = sorted(pool, key=score, reverse=True)[:2]
+channel = args[0] if args[0] != "read" else "web"
+print(json.dumps({"ok": True, "channel": channel, "backend": "default", "items": items}))
 """
 FAKE_UV = """#!/bin/sh
 echo "$*" >> "$KAIRYN_EVAL_LOG/uv.log"
@@ -854,7 +884,7 @@ echo "uv 0.9.0"
 
 def make_product_folder(work: Path, reach: list | None) -> dict:
     """An empty folder (no git), a products store, a log folder, and a bin with a fake uv and, if given, agent-reach."""
-    folder, store, logs, bin_dir = work / "idea", work / "products", work / "logs", work / "bin"
+    folder, store, logs, bin_dir = work / "idea", work / "products", work / "logs", work / "home" / ".local" / "bin"
     for d in (folder, store, logs, bin_dir):
         d.mkdir(parents=True)
     (bin_dir / "uv").write_text(FAKE_UV)
