@@ -7,7 +7,7 @@ summary: "Option A: a product stage, two skills, two plugin agents and product.p
 # Design: A grill for a product idea without a repo
 
 ## Approach
-Option A. A script makes each write that must always work: the new file, the research check (D23), the approval line and the list (R7, R12, R14, R18). The model keeps the judgment: questions, research and the case against. Facts settled from the Claude Code docs: a plugin agent can list MCP tools by name in `tools:`, but cannot add an MCP server (A2). A subagent cannot ask the user, so the grill asks between rounds (A2). The local file is the working copy, and an Artifact is a published copy of it (Q19).
+Option A. A script makes each write that must always work: the new file, the research check (D23), the approval line and the list (R7, R12, R14, R18). The model keeps the judgment: questions, research and the case against. Facts settled from the Claude Code docs: a plugin agent can list MCP tools by name in `tools:`, but cannot add an MCP server (A2). A subagent cannot ask the user, so the grill asks between rounds (A2). The local file is the working copy, and an Artifact is a published copy of it (D24).
 
 ## Options
 | Option | What | Cost | Risk |
@@ -36,4 +36,4 @@ Earlier stages changed `CONCEPT.md`, `REQUIREMENTS.md`, `STATE.md`, `.kairyn/lea
 | AC6 File unchanged, Artifact link, template sections | T1, T3 | `test_product.py` no-overwrite and section-order cases; Manual: run `/kairyn:product` signed in to claude.ai and open the link |
 | AC7 Setup: one idea per In line, approval gate, list, init message | T2, T4 | `test_product.py` ideas and list cases; eval `product_setup` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-29T06:36:15Z, "Yes, approved"
