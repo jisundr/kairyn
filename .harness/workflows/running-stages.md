@@ -11,7 +11,7 @@ Stage instructions are in `.kairyn/stages/`, one file per stage, in `order`. The
 
 ## Run one
 
-Run its skill: `/kairyn:requirements add a dry-run flag`, `/kairyn:design <task folder>`, `/kairyn:grill <topic>` or `/kairyn:model-routing <task folder>`. Or ask Claude to follow `.kairyn/stages/<STAGE>.md` for your request. That route works for stages you add.
+Run its skill: `/kairyn:requirements add a dry-run flag`, `/kairyn:design <task folder>`, `/kairyn:grill <topic>` or `/kairyn:model-routing <task folder>`. Or ask Claude to follow `.kairyn/stages/<STAGE>.md` for your request. That route works for stages you add. `/kairyn:product <idea>` needs no repo: it reads `PRODUCT.md` from the plugin and writes `~/Documents/kairyn/products/<slug>.md`, not a task folder.
 
 Each skill names a cheaper model in its `model:` front matter. The model applies to the turn the skill runs. Your next reply, for example an approval or a grill answer, runs on the session model. Set a cheaper session model with `/model` for long stages.
 
