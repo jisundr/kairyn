@@ -100,3 +100,87 @@ def test_collect_hashes_only_the_marked_block_of_claude_block_md(tmp_path):
     block = "<!-- kairyn:start -->\nx\n<!-- harness-docs:start -->\n| index |\n<!-- harness-docs:end -->\n<!-- kairyn:end -->\n"
     commit(tmp_path, {"plugin/harness/CLAUDE.block.md": "before\n" + block}, "0.1.0")
     assert collect(tmp_path)["0.1.0"][BLOCK] == [sha256(comparable_block(block).encode())]
+
+
+# --- the gate: a released entry never changes ----------------------------------
+# Released means merged to main: every version in the file at the merge base with
+# origin/main is released. Only a version new on the branch can change (D4).
+
+from release_hashes import base_hashes, released_changes  # noqa: E402
+
+H1, H2, H3 = "1" * 64, "2" * 64, "3" * 64
+STAGE = ".kairyn/stages/X.md"
+
+
+def test_released_changes_finds_an_added_hash():
+    base = {"0.1.0": {STAGE: [H1]}}
+    assert released_changes(base, {"0.1.0": {STAGE: [H1, H2]}}) == [f"0.1.0: {STAGE} hash added {H2}"]
+
+
+def test_released_changes_finds_a_removed_hash_and_an_added_path():
+    base = {"0.1.0": {STAGE: [H1, H2]}}
+    current = {"0.1.0": {STAGE: [H1], ".harness/README.md": [H3]}}
+    assert released_changes(base, current) == [
+        "0.1.0: .harness/README.md path added",
+        f"0.1.0: {STAGE} hash removed {H2}",
+    ]
+
+
+def test_released_changes_finds_a_removed_path_and_a_removed_version():
+    base = {"0.1.0": {STAGE: [H1], ".harness/README.md": [H2]}, "0.2.0": {STAGE: [H3]}}
+    current = {"0.1.0": {STAGE: [H1]}}
+    assert released_changes(base, current) == [
+        "0.1.0: .harness/README.md path removed",
+        "0.2.0: entry removed",
+    ]
+
+
+def test_released_changes_ignores_a_new_version():
+    base = {"0.1.0": {STAGE: [H1]}}
+    assert released_changes(base, {"0.1.0": {STAGE: [H1]}, "0.2.0": {STAGE: [H2, H3]}}) == []
+
+
+def _write_hashes(repo, data, message):
+    (repo / "plugin").mkdir(exist_ok=True)
+    (repo / "plugin" / "release-hashes.json").write_text(json.dumps(data))
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", message)
+
+
+def test_base_hashes_reads_the_merge_base(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    _write_hashes(tmp_path, {"0.1.0": {STAGE: [H1]}}, "release 0.1.0")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "main")
+    git(tmp_path, "checkout", "-q", "-b", "feature")
+    _write_hashes(tmp_path, {"0.1.0": {STAGE: [H1, H2]}, "0.2.0": {STAGE: [H3]}}, "regenerate")
+    base = base_hashes(tmp_path)
+    assert base == {"0.1.0": {STAGE: [H1]}}
+    current = json.loads((tmp_path / "plugin" / "release-hashes.json").read_text())
+    assert released_changes(base, current) == [f"0.1.0: {STAGE} hash added {H2}"]
+
+
+def test_base_hashes_is_none_without_the_ref(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    _write_hashes(tmp_path, {"0.1.0": {STAGE: [H1]}}, "release 0.1.0")
+    assert base_hashes(tmp_path) is None
+    assert base_hashes(tmp_path, ref="origin/nope") is None
+
+
+def test_base_hashes_is_none_when_the_merge_base_has_no_file(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "README").write_text("x\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "first")
+    git(tmp_path, "update-ref", "refs/remotes/origin/main", "main")
+    _write_hashes(tmp_path, {"0.1.0": {STAGE: [H1]}}, "add hashes")
+    assert base_hashes(tmp_path) is None
+
+
+def test_no_released_entry_changed():
+    """Fails when a regenerate changed a version that main already has. Restore it:
+    take that version's entry from `git show origin/main:plugin/release-hashes.json`."""
+    base = base_hashes(ROOT)
+    if base is None:
+        pytest.skip("no origin/main or no merge base with it (shallow clone?): cannot find the released entries")
+    changes = released_changes(base, load())
+    assert changes == [], "released entries changed; restore them from origin/main:\n" + "\n".join(changes)
