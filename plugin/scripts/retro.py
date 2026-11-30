@@ -7,7 +7,8 @@
 All take --root (default: the current directory). Budgets come from .harness/budgets.yml,
 then the built-in budgets for files kairyn installs, as in budgets.py.
 fits answers whether a learning can move into <home>:
-    KAIRYN-OWNED  an upgrade replaces the file, so the learning becomes a backlog idea
+    KAIRYN-OWNED  an upgrade replaces the file, or .harness/pinned.txt lists it (a test pins it
+                  to its shipped copy), so the learning becomes a backlog idea
     MISSING       no such file
     OVER <n>      the home goes <n> tokens over its budget, so the learning becomes a backlog idea
     FITS          the home stays within its budget (or has none)
@@ -24,6 +25,7 @@ from budgets import Budget, budget_for, estimate_tokens, load_config, with_fallb
 from kairyn_files import owner_of
 
 LEARNINGS = ".kairyn/learnings.md"
+PINNED = ".harness/pinned.txt"
 
 
 def repo_budgets(root: Path) -> list[Budget]:
@@ -39,8 +41,17 @@ def learnings_size(root: Path) -> tuple[int, int]:
     return used, budget.max_tokens if budget else 0
 
 
+def pinned_files(root: Path) -> list[str]:
+    """The repo paths .harness/pinned.txt lists: one per line, # for comments. [] with no file."""
+    path = root / PINNED
+    if not path.is_file():
+        return []
+    lines = (line.strip() for line in path.read_text().splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
 def fits(root: Path, home: str, text: str) -> str:
-    if owner_of(home) == "plugin":
+    if owner_of(home) == "plugin" or home in pinned_files(root):
         return "KAIRYN-OWNED"
     path = root / home
     if not path.is_file():
