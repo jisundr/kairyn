@@ -1,17 +1,17 @@
 ---
 task: 2026-11-30-ban-git-diff-main-in-test-plans
 title: "Ban git diff main in Test plan commands"
-stage: build
-status: in-progress   # in-progress | blocked | done
+stage: review
+status: blocked   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: pending
-  gates: pending
-  review: pending
+  build: done
+  gates: done
+  review: in-progress
 created: 2026-11-30T13:13:01Z
-updated: 2026-11-30T13:19:58Z
+updated: 2026-11-30T13:27:56Z
 ---
 
 # Log
@@ -24,3 +24,6 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:18:34Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve", A1 included.
 - 2026-11-30T13:18:59Z [design] DESIGN.md written: option A, a regex lint in afk.py run by readiness and the design gate; T1, T2. Waiting for the owner's approval.
 - 2026-11-30T13:19:58Z [design] Approved by Jayson De los Reyes via the coordinator: "Approve". Next: build, by hand on feat/ban-git-diff-main.
+- 2026-11-30T13:27:56Z [build] T1, T2 built by hand test-first; one review fix round (F1). Version 0.25.0. pytest passes.
+- 2026-11-30T13:27:56Z [gates] Evals skipped by the owner's choice ("Skip evals, pytest only"). pytest and plugin validate pass.
+- 2026-11-30T13:27:56Z [review] REVIEW.md written. Waiting for the owner's merge decision on the pull request.
