@@ -472,3 +472,129 @@ def test_a_missing_idea_and_an_early_change_fail():
     problems = digest(PICKER, changed=["docs/backlog/README.md"])
     assert f"reply does not name {DUE[1]}" in problems
     assert "changed before the owner answered: docs/backlog/README.md" in problems
+
+
+# --- sync: requirements approval commits the source idea (commit-idea-before-close R1-R4, R7) ---
+
+SYNC_TASK = "2026-11-30-ship-it"
+APPROVER = "Bo Approver"
+HOOKS = PLUGIN / "hooks" / "hooks.json"
+
+
+def approved_task(root, task=SYNC_TASK, idea_line="", approval=f'Approval: {APPROVER}, 2026-11-30T10:00:00Z, "Approve"'):
+    folder = root / "docs" / "tasks" / task
+    folder.mkdir(parents=True)
+    (folder / "STATE.md").write_text(f"---\ntask: {task}\nstage: design\nstatus: in-progress\n---\n\n# Log\n\n"
+                                     f"- 2026-11-30T09:00:00Z [requirements] Task created. {idea_line}\n")
+    (folder / "REQUIREMENTS.md").write_text(f"---\ntask: {task}\nstage: requirements\n---\n\n# Requirements\n\n{approval}\n")
+    return folder
+
+
+def with_row(root, idea):
+    readme = root / "docs" / "backlog" / "README.md"
+    readme.write_text(f"{README_HEADER}\n|---|---|---|---|\n| [Ship it]({idea.name}) | medium | high | |\n")
+    return readme
+
+
+def sync(root):
+    return run(root, "sync")
+
+
+def commit_lines(path):
+    return [line for line in path.read_text().split("\n# Log\n", 1)[1].splitlines() if "[commit]" in line]
+
+
+def test_sync_commits_the_idea_state_names(repo):
+    idea = write_idea(repo, "other-name", "triaged", title="Ship it")
+    readme = with_row(repo, idea)
+    approved_task(repo, idea_line=f"Idea: {rel(repo, idea)}.")
+    result = sync(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(idea)["status"] == "committed"
+    [line] = commit_lines(idea)
+    assert re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z \[commit\] ", line), line
+    assert APPROVER in line and f"docs/tasks/{SYNC_TASK}/" in line
+    assert idea.name not in readme.read_text(), "a committed idea has no README row"
+    assert result.stdout.strip() == f"{rel(repo, idea)}: committed"
+
+
+@pytest.mark.parametrize("status", ["inbox", "parked"])
+@pytest.mark.parametrize("how", ["link", "slug"])
+def test_sync_commits_a_linked_or_same_slug_idea(repo, status, how):
+    idea = write_idea(repo, "ship-it" if how == "slug" else "unrelated", status)
+    if how == "link":
+        idea.write_text(idea.read_text().replace("# Log", f"See tasks/{SYNC_TASK}/.\n\n# Log"))
+    approved_task(repo)
+    assert sync(repo).returncode == 0
+    assert meta(idea)["status"] == "committed"
+    assert len(commit_lines(idea)) == 1
+
+
+@pytest.mark.parametrize("status", ["committed", "dropped"])
+def test_sync_leaves_a_committed_or_dropped_idea_byte_for_byte(repo, status):
+    idea = write_idea(repo, "ship-it", status)
+    before = idea.read_text()
+    approved_task(repo)
+    result = sync(repo)
+    assert result.returncode == 0 and result.stdout == ""
+    assert idea.read_text() == before
+
+
+def test_sync_twice_commits_once(repo):
+    idea = write_idea(repo, "ship-it", "triaged")
+    approved_task(repo)
+    assert sync(repo).returncode == 0
+    after = idea.read_text()
+    assert sync(repo).stdout == ""
+    assert idea.read_text() == after
+
+
+def test_sync_changes_nothing_before_approval_or_with_no_idea(repo):
+    idea = write_idea(repo, "ship-it", "triaged")
+    before = idea.read_text()
+    approved_task(repo, approval="Approval: pending")
+    approved_task(repo, task="2026-11-30-no-idea")
+    result = sync(repo)
+    assert result.returncode == 0 and result.stdout == ""
+    assert idea.read_text() == before
+
+
+def test_sync_with_no_tasks_or_backlog_does_nothing(repo):
+    result = sync(repo)
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def hook(root, payload):
+    return subprocess.run([sys.executable, str(BACKLOG), "hook", "--root", str(root)],
+                          input=payload, capture_output=True, text=True)
+
+
+def test_hooks_json_runs_backlog_hook_at_stop():
+    import json
+    stop = json.loads(HOOKS.read_text())["hooks"]["Stop"]
+    commands = [h["command"] for group in stop for h in group["hooks"]]
+    assert any("scripts/backlog.py\" hook" in c and "$CLAUDE_PROJECT_DIR" in c for c in commands), commands
+
+
+def test_hook_commits_the_source_idea(repo):
+    idea = write_idea(repo, "ship-it", "triaged")
+    approved_task(repo)
+    result = hook(repo, '{"hook_event_name": "Stop", "stop_hook_active": false}')
+    assert result.returncode == 0, result.stderr
+    assert meta(idea)["status"] == "committed"
+
+
+@pytest.mark.parametrize("payload", ["not json", '{"hook_event_name": "Stop", "stop_hook_active": true}'])
+def test_hook_never_fails_the_turn_and_skips_an_active_stop_hook(repo, payload):
+    idea = write_idea(repo, "ship-it", "triaged")
+    approved_task(repo)
+    result = hook(repo, payload)
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert meta(idea)["status"] == "triaged"
+
+
+def test_hook_exits_0_on_a_broken_repo(tmp_path):
+    (tmp_path / "docs" / "tasks" / SYNC_TASK).mkdir(parents=True)
+    (tmp_path / "docs" / "tasks" / SYNC_TASK / "REQUIREMENTS.md").write_bytes(b"\xff\xfe")
+    assert hook(tmp_path, '{"hook_event_name": "Stop"}').returncode == 0

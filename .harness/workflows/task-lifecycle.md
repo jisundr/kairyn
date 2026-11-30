@@ -16,9 +16,9 @@ docs/tasks/<YYYY-MM-DD>-<slug>/
 └── DESIGN.md           output of the design stage
 ```
 
-Stage outputs are files, not chat, so later stages (which run in a fresh context) can read them, a person can review them in git, and the repo keeps a history.
+Stage outputs are files, not chat, so later stages (in a fresh context) and people in git can read them.
 
-Each output starts with front matter: `task` (folder name), `stage` and a one-line `summary`. Identity only: task state stays in `STATE.md`, so the two cannot drift. `checks.output_header_problems` enforces it in the requirements eval.
+Each output starts with front matter: `task` (folder name), `stage` and a one-line `summary`. Identity only: task state stays in `STATE.md`. `checks.output_header_problems` enforces it in the requirements eval.
 
 ## STATE.md
 
@@ -29,7 +29,7 @@ Front matter is the source of truth. Read it, not the log, to find where a task 
 | `task`, `title` | Folder name and a human title |
 | `stage` | Current stage |
 | `status` | `in-progress`, `blocked` or `done` |
-| `stages` | Map of each stage to `pending`, `in-progress` or `done` |
+| `stages` | Each stage: `pending`, `in-progress` or `done` |
 | `created`, `updated` | UTC timestamps |
 
 The body is a `# Log`, newest entry last, one bullet per event (older logs: plain lines):
@@ -64,4 +64,4 @@ The requirements eval rejects timestamps that are unparseable, look like placeho
 
 ## Close a task
 
-After a task's change merges, `/kairyn:close <task>` runs `CLOSE.md`. A task merged by hand, not by `/kairyn:review approve`, needs `close.py record-merge` first: it reads the merged pull request through `gh` (`--pr <n>`, else the last `PR #<n>` in `STATE.md`, else its branch) and writes `status: done` and a `Decision:` line. Close writes an ADR in `docs/adr/` per load-bearing decision, a `## Unreleased` line in `CHANGELOG.md` and learnings. Then `close.py` deletes the task folder and its closed backlog files. With no git, it first copies them to `.kairyn/archive/`. If `learnings.md` is past half its budget, it prints `RETRO:` and the stage runs `RETRO.md`. `/kairyn:release <version>` moves `## Unreleased` to the version and tags it locally; you push. Here, run `plugin/scripts/close.py`, not the (maybe older) installed one.
+After a task's change merges, `/kairyn:close <task>` runs `CLOSE.md`. A task merged by hand, not by `/kairyn:review approve`, needs `close.py record-merge` first: it reads the merged pull request through `gh` (`--pr <n>`, else the last `PR #<n>` in `STATE.md`, else its branch) and writes `status: done` and a `Decision:` line. Close writes an ADR in `docs/adr/` per load-bearing decision, a `## Unreleased` line in `CHANGELOG.md` and learnings. Then `close.py` deletes the task folder and its closed backlog files, but keeps an uncommitted idea of the task (`UNCOMMITTED:`); the `Stop` hook commits it at requirements approval. With no git, it first copies them to `.kairyn/archive/`. If `learnings.md` is past half its budget, it prints `RETRO:` and the stage runs `RETRO.md`. `/kairyn:release <version>` moves `## Unreleased` to the version and tags it locally; you push. Here, run `plugin/scripts/close.py`, not the installed one.

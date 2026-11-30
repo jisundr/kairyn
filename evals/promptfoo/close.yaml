@@ -1,4 +1,4 @@
-# depends: plugin/skills/close/SKILL.md, plugin/stages/CLOSE.md, plugin/stages/_template.md, plugin/scripts/close.py, plugin/scripts/retro.py, plugin/stages/RETRO.md, plugin/templates/RETRO.md, plugin/skills/retro/SKILL.md, plugin/scripts/init.sh
+# depends: plugin/skills/close/SKILL.md, plugin/stages/CLOSE.md, plugin/stages/_template.md, plugin/scripts/close.py, plugin/scripts/retro.py, plugin/scripts/backlog.py, plugin/scripts/atomic_write.py, plugin/stages/RETRO.md, plugin/templates/RETRO.md, plugin/skills/retro/SKILL.md, plugin/scripts/init.sh
 description: close stage
 prompts: ["{{scenario}}"]
 providers:
