@@ -22,6 +22,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history and origin/main: tests/test_release_hashes.py compares the
+          # released entries with the merge base, and skips without it.
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync --locked
       # Evals are excluded by default (-m 'not eval'): they call real claude and cost tokens.
