@@ -7,20 +7,20 @@ load: on-demand
 
 # AFK run
 
-After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` in a worktree on `kairyn/<task>`, no user turns. Exit codes decide each step, not what the agent says.
+After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` in a worktree on `kairyn/<task>`, no user turns. Exit codes, not the agent's words, decide each step.
 
 ## Set up `.kairyn/afk.yml` first
 - `gates:` in order, security last. Exit 0 passes. An empty command is `not set`: never a pass. The `testing` gate needs a command.
 - `checks:` an optional AI check per gate, for what no command can judge. It runs after its gate command passes.
-- `limits:` cost caps per stage and run, and minutes per stage.
-- `approval:` glob patterns for high-risk paths, such as `**/migrations/**`.
-- `escape_hatches:` regex patterns for added lines that turn off a check, such as `# noqa`.
+- `limits:` cost and time caps.
+- `approval:` globs for high-risk paths (`**/migrations/**`).
+- `escape_hatches:` regexes for added lines that turn off a check (`# noqa`).
 
 ## What the run does
 1. Readiness: `testing` has a command (`security` too, for a security need); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main` (use `origin/main`).
 2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails; then a code part on Sonnet makes a `feat(T<n>)` commit where it passes.
 3. A read-only reviewer (Opus) reads the diff and the flags (edited tests, escape hatches); one fix round (Sonnet).
-4. Push and one pull request, given an `origin` remote and `gh`.
+4. With `origin` and `gh`: push, and one pull request into origin's default branch. The task branch and the diff start there.
 5. Gates, then a `REVIEW.md` session. `REVIEW.md` goes on the pull request.
 
 ## Review gates
