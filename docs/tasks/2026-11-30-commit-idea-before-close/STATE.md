@@ -1,8 +1,8 @@
 ---
 task: 2026-11-30-commit-idea-before-close
 title: "Close keeps an idea that was never committed"
-stage: design
-status: blocked   # in-progress | blocked | done
+stage: build
+status: in-progress   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-30T13:13:09Z
-updated: 2026-11-30T13:19:05Z
+updated: 2026-11-30T13:20:14Z
 ---
 
 # Log
@@ -23,3 +23,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:14:04Z [requirements] Requirements R1-R7 written. Waiting for owner approval.
 - 2026-11-30T13:18:41Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve".
 - 2026-11-30T13:19:05Z [design] Option A: Stop hook runs backlog.py sync; close.py warns UNCOMMITTED. Waiting for owner approval.
+- 2026-11-30T13:20:14Z [design] Approved by Jayson De los Reyes via the coordinator: "Approve".
