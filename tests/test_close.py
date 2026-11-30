@@ -302,6 +302,7 @@ def test_close_deletes_a_committed_idea_named_by_slug(repo):
     assert f"DELETED docs/backlog/{SLUG_IDEA}" in r.stdout
     assert SLUG_IDEA not in (b / "README.md").read_text()
     assert "UNLINKED" not in r.stdout
+    assert "UNCOMMITTED" not in r.stdout
 
 
 def test_close_prints_unlinked_for_a_plain_task_name(repo):
@@ -335,3 +336,37 @@ def test_close_keeps_a_dropped_idea_named_by_a_live_slug(repo):
     run(repo, "close", TASK, "--entry", "x")
     assert (b / "20260109090000-other.md").exists()
     assert not (b / "20260109090000-gone.md").exists()
+
+
+# --- an idea of the task that was never committed (commit-idea-before-close R5, R6) ---
+
+@pytest.mark.parametrize("status", ["triaged", "inbox", "parked"])
+def test_close_keeps_and_warns_on_an_uncommitted_slug_idea(repo, status):
+    b = repo / "docs" / "backlog"
+    (b / SLUG_IDEA).write_text(backlog(status))
+    r = run(repo, "close", TASK, "--entry", "x")
+    assert r.returncode == 0, r.stdout
+    assert (b / SLUG_IDEA).exists()
+    [line] = [l for l in r.stdout.splitlines() if l.startswith("UNCOMMITTED:")]
+    assert f"docs/backlog/{SLUG_IDEA}" in line and TASK in line and f"status {status}" in line, line
+    assert "not deleted" in line
+
+
+def test_close_warns_on_an_uncommitted_idea_state_names(repo):
+    b = repo / "docs" / "backlog"
+    (b / "20260101000000-named.md").write_text(backlog("triaged"))
+    state = repo / "docs" / "tasks" / TASK / "STATE.md"
+    state.write_text(state.read_text() + "\n- 2026-01-05T09:00:00Z [requirements] Task created. Idea: docs/backlog/20260101000000-named.md.\n")
+    r = run(repo, "close", TASK, "--entry", "x")
+    assert (b / "20260101000000-named.md").exists()
+    assert any(l.startswith("UNCOMMITTED: docs/backlog/20260101000000-named.md") for l in r.stdout.splitlines()), r.stdout
+
+
+def test_close_prints_no_uncommitted_for_unrelated_ideas(repo):
+    r = run(repo, "close", TASK, "--entry", "x")
+    assert "UNCOMMITTED" not in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize("stages", [PLUGIN / "stages", PLUGIN.parent / ".kairyn" / "stages"])
+def test_close_stage_reports_uncommitted_lines(stages):
+    assert "`UNCOMMITTED:`" in (stages / "CLOSE.md").read_text()
