@@ -137,3 +137,10 @@ def test_new_markdown_has_its_own_budget(path):
     rel = path.relative_to(ROOT).as_posix()
     patterns = [b.pattern for b in load_budgets(ROOT / ".harness" / "budgets.yml")]
     assert rel in patterns
+
+
+def test_ci_tests_job_checks_out_full_history():
+    """test_release_hashes.py's gate needs origin/main and its merge base, else it skips in CI."""
+    text = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    job = text.split("\n  tests:\n", 1)[1].split("\n  consumer-python:\n", 1)[0]
+    assert "fetch-depth: 0" in job
