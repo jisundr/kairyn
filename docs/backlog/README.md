@@ -10,7 +10,6 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 |---|---|---|---|
 | [backlog.py decide does not check the current status](20261128124832-decide-checks-status.md) | low | medium | |
 | [Triage asks a permission prompt for the owner's decisions](20261128124832-triage-permission-prompt.md) | low | medium | |
-| [Gate changes to a released entry of release-hashes.json](20261129091633-gate-released-release-hashes.md) | low | medium | script only (a test) |
 | [Close keeps an idea that was never committed](20261129091633-commit-idea-before-close.md) | low | medium | script only |
 | [Script the approval write so it replaces only the last pending line](20261129091633-approval-write-replaces-last-line.md) | medium | medium | needs evals (_approval.md) |
 | [Product grill hardening: evidence labels, eval PATH, the three kinds](20261129120217-product-grill-hardening.md) | medium | medium | needs evals |
