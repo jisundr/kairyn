@@ -335,6 +335,7 @@ class Run:
         self.rounds = []
         self.run_cost, self.stage_cost, self.stage_name, self.stage_start = 0.0, 0.0, "", 0.0
         self.last_failed = "none"
+        self.defaults = {}   # repo root: origin's default branch, fetched in this run
 
     @property
     def folder(self) -> Path:
@@ -610,6 +611,27 @@ class Run:
 
     def gates_where(self) -> str:
         return f"repo {self.front('repo')} in .kairyn/afk.yml" if self.repo_entry is not None else ".kairyn/afk.yml"
+
+    def origin_default(self, root: Path) -> str | None:
+        """The default branch of `root`'s origin, fetched fresh once per run (R1-R5). None: no origin remote."""
+        if not self.has_remote(root):
+            return None
+        key = str(root.resolve())
+        if key not in self.defaults:
+            name = f"repo {root.name}: cannot read the default branch of origin"
+            try:
+                out = git(root, "ls-remote", "--symref", "origin", "HEAD")
+            except subprocess.CalledProcessError as e:
+                raise Blocked(f"{name}: {' '.join((e.stderr or '').split())[-200:]}")
+            m = re.search(r"^ref: refs/heads/(\S+)\tHEAD$", out, re.M)
+            if not m:
+                raise Blocked(f"{name}: origin names no HEAD branch")
+            try:
+                git(root, "fetch", "-q", "origin", m.group(1))
+            except subprocess.CalledProcessError as e:
+                raise Blocked(f"{name}: {' '.join((e.stderr or '').split())[-200:]}")
+            self.defaults[key] = m.group(1)
+        return self.defaults[key]
 
     def base(self) -> str:
         """The commit the code branch starts from: with the code repo HEAD (A2 for a child repo)."""
@@ -969,7 +991,7 @@ class Run:
                 if not gh:
                     self.update("build", f"{prefix}Pushed {self.branch}. No gh: no pull request.")
                 elif not self.pr_exists(gh, root):
-                    base = git(root, "symbolic-ref", "--short", "HEAD")
+                    base = self.origin_default(root)
                     title = re.search(r"^title:\s*(.+)$", self.state(), re.M)
                     result = subprocess.run([gh, "pr", "create", "--base", base, "--head", self.branch, "--title",
                                              title.group(1) if title else self.task, "--body-file",
