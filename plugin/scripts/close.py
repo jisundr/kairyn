@@ -15,7 +15,9 @@ approval line. close deletes:
   - docs/backlog files with `status: dropped` that link no task folder that still exists
 and removes their rows from docs/backlog/README.md. An idea links a task when it has `tasks/<task>/`,
 or when its file slug (`<YYYYMMDDHHMMSS>-<slug>.md`) is the task slug. A committed idea that names the
-task in plain text but does not link it is kept: close prints `UNLINKED: <file> names <task> ...`. Git history keeps every deleted file. In a repo
+task in plain text but does not link it is kept: close prints `UNLINKED: <file> names <task> ...`.
+An inbox, triaged or parked idea of the task (named in its STATE.md, linked, or with its slug) is kept:
+close prints `UNCOMMITTED: <file> belongs to <task> but has status <status>; not deleted ...`. Git history keeps every deleted file. In a repo
 with no git, close first copies each one to .kairyn/archive/ (tasks/<task>/, backlog/<file>).
 Its last line is `RETRO: learnings.md <used>/<budget>` when learnings.md is past half its
 budget (retro.py): the close stage then runs the retro stage.
@@ -39,6 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import atomic_write
+from backlog import task_ideas
 from retro import learnings_size
 
 CHANGELOG = "CHANGELOG.md"
@@ -272,6 +275,7 @@ def cmd_close(root: Path, task: str, entry: str) -> int:
     log.write_text(add_entry(log.read_text() if log.is_file() else "", line))
     print(f"WROTE {CHANGELOG}")
     gone, unlinked = backlog_ideas(root, task)
+    uncommitted = [(p, status_of(p)) for p in task_ideas(root, task) if status_of(p) in ("inbox", "triaged", "parked")]
     index = root / "docs" / "backlog" / "README.md"
     if gone and index.is_file():
         old = index.read_text()
@@ -295,6 +299,9 @@ def cmd_close(root: Path, task: str, entry: str) -> int:
         print(f"LINK: {rel} still links {target}")
     for path in unlinked:
         print(f"UNLINKED: {path.relative_to(root).as_posix()} names {task} but does not link it; not deleted")
+    for path, status in uncommitted:
+        print(f"UNCOMMITTED: {path.relative_to(root).as_posix()} belongs to {task} but has status {status}; "
+              "not deleted. Commit or delete it by hand")
     used, budget = learnings_size(root)
     if budget and used * 2 > budget:
         print(f"RETRO: learnings.md {used}/{budget}")
