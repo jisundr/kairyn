@@ -304,11 +304,11 @@ def common_dir(root: Path) -> Path:
     return common if common.is_absolute() else (root / common).resolve()
 
 
-def add_worktree(root: Path, wt: Path, branch: str) -> None:
-    """Reuse the worktree at `wt`, or add it on `branch`: the branch if it exists, else a new one at HEAD.
-    A branch checked out in another checkout blocks: git refuses a second worktree on it."""
+def add_worktree(root: Path, wt: Path, branch: str, start=lambda: "HEAD") -> bool:
+    """Reuse the worktree at `wt`, or add it on `branch`: the branch if it exists, else a new one at `start()`
+    (R9, R10). True: a new branch. A branch checked out in another checkout blocks: git refuses a second worktree on it."""
     if wt.is_dir():
-        return
+        return False
     listed = git(root, "worktree", "list", "--porcelain").split("\n\n")
     other = next((w.splitlines()[0][len("worktree "):] for w in listed
                   if f"branch refs/heads/{branch}" in w.splitlines()), None)
@@ -317,11 +317,12 @@ def add_worktree(root: Path, wt: Path, branch: str) -> None:
     wt.parent.mkdir(parents=True, exist_ok=True)
     exists = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", branch],
                             capture_output=True).returncode == 0
-    args = [str(wt), branch] if exists else ["-b", branch, str(wt)]
+    args = [str(wt), branch] if exists else ["--no-track", "-b", branch, str(wt), start()]
     try:
         git(root, "worktree", "add", "-q", *args)
     except subprocess.CalledProcessError as e:
         raise Blocked(f"git worktree add {branch} failed: {' '.join((e.stderr or '').split())[-200:]}")
+    return not exists
 
 
 class Run:
@@ -335,6 +336,7 @@ class Run:
         self.rounds = []
         self.run_cost, self.stage_cost, self.stage_name, self.stage_start = 0.0, 0.0, "", 0.0
         self.last_failed = "none"
+        self.defaults = {}   # repo root: origin's default branch, fetched in this run
 
     @property
     def folder(self) -> Path:
@@ -352,12 +354,13 @@ class Run:
                                f"{self.branch}:docs/tasks/{self.task}"], capture_output=True).returncode == 0
 
     def ensure_worktree(self) -> None:
-        """Add the worktree. A task folder that only the main checkout has (not committed) is copied in and
-        committed on the task branch, so the worktree has STATE.md."""
-        add_worktree(self.root, self.wt, self.branch)
+        """Add the worktree. A task folder that only the main checkout has (not committed, or not on origin) is
+        copied in and committed on the task branch, so the worktree has STATE.md. A new branch takes the main
+        checkout's task folder: origin's copy can lack an approval the checkout has (R9)."""
+        new = add_worktree(self.root, self.wt, self.branch, lambda: self.start(self.root))
         source = self.root / "docs" / "tasks" / self.task
-        if not self.folder.is_dir() and source.is_dir():
-            shutil.copytree(source, self.folder)
+        if source.is_dir() and (new or not self.folder.is_dir()):
+            shutil.copytree(source, self.folder, dirs_exist_ok=True)
             self.commit(f"kairyn({self.task}): task folder")
         if not (self.folder / "STATE.md").is_file():
             raise Blocked(f"no STATE.md in docs/tasks/{self.task}/ on {self.branch}")
@@ -409,7 +412,7 @@ class Run:
         self.code_root, self.repo_entry, self.repo_name = target, entry, name
         # R5: the code goes on a kairyn/<task> branch and worktree of the child repo, made if absent.
         self.code = common_dir(target) / "kairyn" / "worktrees" / self.task
-        add_worktree(target, self.code, self.branch)
+        add_worktree(target, self.code, self.branch, lambda: self.start(target))
 
     def commit(self, message: str) -> None:
         git(self.wt, "add", "-A", f"docs/tasks/{self.task}")
@@ -611,9 +614,39 @@ class Run:
     def gates_where(self) -> str:
         return f"repo {self.front('repo')} in .kairyn/afk.yml" if self.repo_entry is not None else ".kairyn/afk.yml"
 
+    def origin_default(self, root: Path) -> str | None:
+        """The default branch of `root`'s origin, fetched fresh once per run (R1-R5). None: no origin remote."""
+        if not self.has_remote(root):
+            return None
+        key = str(root.resolve())
+        if key not in self.defaults:
+            name = f"repo {root.name}: cannot read the default branch of origin"
+            try:
+                out = git(root, "ls-remote", "--symref", "origin", "HEAD")
+            except subprocess.CalledProcessError as e:
+                raise Blocked(f"{name}: {' '.join((e.stderr or '').split())[-200:]}")
+            m = re.search(r"^ref: refs/heads/(\S+)\tHEAD$", out, re.M)
+            if not m:
+                raise Blocked(f"{name}: origin names no HEAD branch")
+            try:
+                # An explicit refspec: a repo with a narrow remote.origin.fetch still gets origin/<name>.
+                git(root, "fetch", "-q", "origin", f"+refs/heads/{m.group(1)}:refs/remotes/origin/{m.group(1)}")
+            except subprocess.CalledProcessError as e:
+                raise Blocked(f"{name}: {' '.join((e.stderr or '').split())[-200:]}")
+            self.defaults[key] = m.group(1)
+        return self.defaults[key]
+
+    def start(self, root: Path) -> str:
+        """Where a new task branch starts: origin's default branch, else the checkout HEAD (R9, R10)."""
+        default = self.origin_default(root)
+        return f"refs/remotes/origin/{default}" if default else "HEAD"
+
     def base(self) -> str:
-        """The commit the code branch starts from: with the code repo HEAD (A2 for a child repo)."""
-        return git(self.code, "merge-base", "HEAD", git(self.code_root, "rev-parse", "HEAD"))
+        """The commit the code branch starts from: its merge base with origin's default branch (R2, R6), or
+        with the code repo HEAD when the repo has no origin (R7)."""
+        default = self.origin_default(self.code_root)
+        other = f"refs/remotes/origin/{default}" if default else git(self.code_root, "rev-parse", "HEAD")
+        return git(self.code, "merge-base", "HEAD", other)
 
     def flags(self) -> list:
         """Lines for BUILD.md: test files that a later commit edits, and added lines that match an escape hatch."""
@@ -969,7 +1002,7 @@ class Run:
                 if not gh:
                     self.update("build", f"{prefix}Pushed {self.branch}. No gh: no pull request.")
                 elif not self.pr_exists(gh, root):
-                    base = git(root, "symbolic-ref", "--short", "HEAD")
+                    base = self.origin_default(root)
                     title = re.search(r"^title:\s*(.+)$", self.state(), re.M)
                     result = subprocess.run([gh, "pr", "create", "--base", base, "--head", self.branch, "--title",
                                              title.group(1) if title else self.task, "--body-file",

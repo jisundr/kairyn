@@ -10,7 +10,6 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 |---|---|---|---|
 | [backlog.py decide does not check the current status](20261128124832-decide-checks-status.md) | low | medium | |
 | [Triage asks a permission prompt for the owner's decisions](20261128124832-triage-permission-prompt.md) | low | medium | |
-| [afk.py opens the pull request against the checkout's branch](20261129091633-afk-pr-base-from-checkout.md) | low | medium | script only; also covers the review diff base (merged afk-home-checkout-on-main) |
 | [Gate changes to a released entry of release-hashes.json](20261129091633-gate-released-release-hashes.md) | low | medium | script only (a test) |
 | [Close keeps an idea that was never committed](20261129091633-commit-idea-before-close.md) | low | medium | script only |
 | [retro.py fits says FITS for a pinned stage file](20261129091633-retro-fits-misses-pinned-stages.md) | low | medium | script only |

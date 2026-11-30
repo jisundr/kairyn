@@ -12,15 +12,15 @@ After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` on `kairyn/<
 ## Set up `.kairyn/afk.yml` first
 - `gates:` in order, security last. Exit 0 passes. An empty command is `not set`: never a pass. The `testing` gate needs a command.
 - `checks:` an optional AI check per gate, for what no command can judge.
-- `limits:` cost caps per stage and run, minutes per stage.
-- `approval:` glob patterns for high-risk paths, such as `**/migrations/**`.
-- `escape_hatches:` regexes for added lines that turn off a check, such as `# noqa`.
+- `limits:` cost and minute caps.
+- `approval:` globs for high-risk paths (`**/migrations/**`).
+- `escape_hatches:` regexes for added lines that turn off a check (`# noqa`).
 
 ## What the run does
 1. Readiness: `testing` has a command, set gates pass on the base, nothing uncommitted.
 2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails, then a code part on Sonnet makes a `feat(T<n>)` where it passes.
 3. A read-only reviewer (Opus) reads the diff and flags; one fix round (Sonnet).
-4. Push and a pull request, with `origin` and `gh`.
+4. Push and a pull request into origin's default branch. The task branch starts there and the diff uses it.
 5. Review gates, gates, then a `REVIEW.md` session on the pull request.
 
 ## Review gates
@@ -31,7 +31,7 @@ Before `gates:`, afk.py checks the commits after the base:
 - `evals`: runs `evals: command:` (env `KAIRYN_BASE`) when a changed file matches `evals: paths:`, or any with none.
 
 ## Code in a child repo
-Tasks stay in the home repo, code goes to a child: list it under `repos:` with `path:` and `gates:`. Design writes `repo: <name>` in `STATE.md`.
+Tasks stay home, code goes to a child: list it under `repos:` with `path:` and `gates:`. Design writes `repo: <name>` in `STATE.md`.
 - Sessions, done commands and gates run in a `kairyn/<task>` checkout of the child repo.
 - Each repo gets a pull request. Approve merges the child, then the home.
 
