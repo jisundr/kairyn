@@ -8,3 +8,4 @@ Stages append here.
 - 2026-11-30 [requirements] No script runs at a design approval: it happens in chat. The first scripted point after it is the readiness step of afk.py. (2026-11-30-ban-git-diff-main-in-test-plans)
 - 2026-11-30 [build] A repo harness doc at its budget takes a new rule only with cuts elsewhere: plan the cut words in design. (2026-11-30-ban-git-diff-main-in-test-plans)
 - 2026-11-30 [build] afk.py reads origin's default branch with `git ls-remote --symref origin HEAD`. A test bare remote needs `git symbolic-ref HEAD refs/heads/main`, or the lookup blocks. (2026-11-30-afk-pr-base-from-checkout)
+- 2026-11-30 [review] `retro.py fits` reads `.harness/pinned.txt`: a new file a test pins to `plugin/` goes on that list, or a retro can move a learning into it. (2026-11-30-retro-fits-misses-pinned-stages)

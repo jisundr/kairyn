@@ -1,17 +1,17 @@
 ---
 task: 2026-11-30-retro-fits-misses-pinned-stages
 title: "retro.py fits says FITS for a pinned stage file"
-stage: build
-status: in-progress   # in-progress | blocked | done
+stage: review
+status: blocked   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: in-progress
-  gates: pending
+  build: done
+  gates: done
   review: pending
 created: 2026-11-30T13:13:08Z
-updated: 2026-11-30T13:17:05Z
+updated: 2026-11-30T13:34:58Z
 ---
 
 # Log
@@ -24,3 +24,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:15:13Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve".
 - 2026-11-30T13:15:13Z [design] Option A: .harness/pinned.txt read by retro.py and the test. T1-T3. Waiting for owner approval.
 - 2026-11-30T13:17:05Z [design] Approved by Jayson De los Reyes via the coordinator: "Approve".
+- 2026-11-30T13:34:58Z [build] T1-T3 built by hand test-first (no afk.py, $5 cap). 995 passed.
+- 2026-11-30T13:34:58Z [review] REVIEW.md: each criterion has a test; evals skipped by the coordinator. Waiting for the owner's merge decision.
