@@ -32,4 +32,4 @@ Option A. `scripts/release_hashes.py` gets two functions. `released_changes(base
 | AC7 In CI the gate test runs, not skips | T2 | Manual: the PR's `tests` job logs show 0 skipped (today the two shallow-clone skips also go away) |
 | AC8 The gate test takes less than 2 s | T1 | `uv run pytest tests/test_release_hashes.py --durations=5` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-30T13:19:54Z, "Approve" (via the coordinator)
