@@ -19,3 +19,4 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 | [Product grill hardening: evidence labels, eval PATH, the three kinds](20261129120217-product-grill-hardening.md) | medium | medium | needs evals |
 | [The multi-turn grill eval must accept an early restatement](20261129091633-grill-eval-accepts-early-restatement.md) | low | medium | needs an eval run (evals/ only) |
 | [Run budgets.py before an eval](20261129091633-budgets-before-eval.md) | low | low | dev repo only; no plugin change |
+| [Anti-larp mode: no faked understanding or faked results](20261130112720-anti-larp-mode.md) | high | medium | not yet grilled; the owner grills it before anything is built |

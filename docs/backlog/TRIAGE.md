@@ -10,6 +10,8 @@ approval-handoff (effort high; spike answered; owner, 2026-11-25): shipped in #4
 
 The earlier batches shipped: the `_approval.md` slice of split-design-stage, atomic-state-md, the afk.py fixes in #31, the gates and lint rules in #30. ship-review-gates (effort medium): its first slice (`design` and `commits` built into afk.py) is in #45, its second (`sessions`) in #47, its third (`evals`) in #61; closed.
 
+anti-larp-mode (effort high, impact medium; owner via the coordinator, 2026-11-30): kept, not yet grilled and not Next. The owner grills it with `/kairyn:grill` before anything is built; its open questions are in the idea file.
+
 ## Parked
 
 Reviewed by 2027-02-23: release-stage, parallel-slices, pir-stage (needs release-stage), hedge-words-in-backticks, shared-harness-docs, required-checks-app-id, grill-reads-private-notes, several-child-repos, ops-task-close (needs backlog-stage), rerecord-hook-fixtures, grill-reads-other-repo-sessions (with grill-reads-private-notes), headless-chrome-min-width, phone-width-browser-test, more-sessions-cost-more.
