@@ -36,4 +36,4 @@ Source idea (A1): the idea the `Idea: docs/backlog/<file>` line in `STATE.md` na
 | AC7 the write is a plugin/scripts script run by a hook | T2 | `test_backlog.py`: hooks.json Stop runs `backlog.py hook`; hook JSON on stdin commits the idea; bad stdin exits 0 |
 | AC8 uv run pytest passes | T4 | `uv run pytest` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-30T13:20:14Z, "Approve"
