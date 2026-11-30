@@ -70,3 +70,42 @@ def test_no_base_override():
     assert "base" not in help_text.lower()
     template = (AFK.parent.parent / "templates" / "afk.yml").read_text()
     assert not re.search(r"^\s*base\w*:", template, re.M)
+
+
+# --- T2: the diff base and the fetch --------------------------------------------------------
+
+
+def test_diff_base_is_origin_default_not_a_stale_checkout(repo, tmp_path):
+    """The task branch has merged work that the home checkout lacks: the review does not read it as the task's."""
+    remote = with_remote(repo)
+    merged = clone_and_push(remote, tmp_path, "merged.py")
+    git(repo, "fetch", "-q", "origin")
+    git(repo, "branch", f"kairyn/{TASK}", merged)   # the home checkout stays one commit behind origin/main
+    assert run(repo, "run", TASK).returncode == 0
+    diff = reviewer_calls(repo)[0].split("Diff:", 1)[1]
+    assert "check_t1.py" in diff and "merged.py" not in diff
+
+
+def test_base_fetches_the_default_branch(repo, tmp_path):
+    """origin/main in the home repo is stale: the run fetches it before it takes the diff base."""
+    remote = with_remote(repo)
+    old = git(repo, "rev-parse", "HEAD").strip()
+    late = clone_and_push(remote, tmp_path, "late.py")
+    git(repo, "fetch", "-q", "origin", f"main:kairyn/{TASK}")
+    git(repo, "update-ref", "refs/remotes/origin/main", old)   # the last fetch the home repo saw
+    assert run(repo, "run", TASK).returncode == 0
+    assert git(repo, "rev-parse", "origin/main").strip() == late
+    diff = reviewer_calls(repo)[0].split("Diff:", 1)[1]
+    assert "check_t1.py" in diff and "late.py" not in diff
+
+
+def test_failed_lookup_blocks_and_names_the_repo(repo, tmp_path):
+    with_remote(repo)
+    git(repo, "branch", f"kairyn/{TASK}")   # the task branch exists, so the lookup first runs for the diff base
+    git(repo, "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    result = run(repo, "run", TASK)
+    state = task_file(repo, "STATE.md")
+    assert front(state, "status") == "blocked"
+    lines = re.findall(r"^- .*Blocked: repo repo: cannot read the default branch of origin.*$", state, re.M)
+    assert len(lines) == 1, state
+    assert "BLOCKED" in result.stdout
