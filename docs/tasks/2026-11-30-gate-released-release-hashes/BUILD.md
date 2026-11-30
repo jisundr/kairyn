@@ -10,7 +10,7 @@ Built by hand on `feat/gate-released-release-hashes`, not by `afk.py`. Each exit
 
 | Task | Test commit | Red exit | Feat commit | Green exit |
 |---|---|---|---|---|
-| T1 | 921481a | 2 (import error: no `base_hashes`) | 1544cd2 | 0 |
-| T2 | a34bfc4 | 1 (`fetch-depth: 0` missing) | 3dd7405 | 0 |
+| T1 | 726b57a | 2 (import error: no `base_hashes`) | a3535a6 | 0 |
+| T2 | 05a7ca2 | 1 (`fetch-depth: 0` missing) | a2e47e2 | 0 |
 
-Fix round: f72df60 moves the new import into the existing `release_hashes` import line, so the change adds no `# noqa` line of its own.
+Fix round: 61b3ac8 moves the new import into the existing `release_hashes` import line, so the change adds no `# noqa` line of its own.
