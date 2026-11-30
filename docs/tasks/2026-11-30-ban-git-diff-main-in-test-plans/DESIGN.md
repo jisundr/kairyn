@@ -39,4 +39,4 @@ A3 named `_slices.md`. Option A does not edit it: the readiness message tells th
 | AC6 the design gate fails when a bare main row is added after build | T2 | `tests/test_afk_bare_main.py::test_design_gate_fails_a_bare_main_test_plan` |
 | AC7 `uv run pytest` passes | T2 | `uv run pytest` |
 
-Approval: pending
+Approval: Jayson De los Reyes (via the coordinator), 2026-11-30T13:19:58Z, "Approve"

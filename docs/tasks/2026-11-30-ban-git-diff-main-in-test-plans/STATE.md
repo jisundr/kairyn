@@ -1,8 +1,8 @@
 ---
 task: 2026-11-30-ban-git-diff-main-in-test-plans
 title: "Ban git diff main in Test plan commands"
-stage: design
-status: blocked   # in-progress | blocked | done
+stage: build
+status: in-progress   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-11-30T13:13:01Z
-updated: 2026-11-30T13:18:59Z
+updated: 2026-11-30T13:19:58Z
 ---
 
 # Log
@@ -23,3 +23,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:14:15Z [requirements] REQUIREMENTS.md written: R1-R7, A1 places the check at /kairyn:build readiness and the design gate. Waiting for the owner's approval.
 - 2026-11-30T13:18:34Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve", A1 included.
 - 2026-11-30T13:18:59Z [design] DESIGN.md written: option A, a regex lint in afk.py run by readiness and the design gate; T1, T2. Waiting for the owner's approval.
+- 2026-11-30T13:19:58Z [design] Approved by Jayson De los Reyes via the coordinator: "Approve". Next: build, by hand on feat/ban-git-diff-main.
