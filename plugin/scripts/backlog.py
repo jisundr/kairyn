@@ -8,6 +8,8 @@
     python3 backlog.py decide <idea file> keep|park|renew|drop --reason <why> \\
         [--by <YYYY-MM-DD>] [--effort <level> --impact <level>]
     python3 backlog.py commit <idea file>
+    python3 backlog.py sync
+    python3 backlog.py hook                 # Stop hook: the hook JSON on stdin
 
 All take --root (default: the current directory). capture writes
 docs/backlog/<UTC YYYYMMDDHHMMSS>-<slug>.md with status inbox, and creates the folder and its
@@ -23,6 +25,13 @@ decide records the owner's decision (git config user.name): status, review_by (p
 commit starts a task from a triaged idea: docs/tasks/<UTC date>-<slug>/STATE.md from
 .kairyn/templates/STATE.md, status committed, a [commit] log line, and no README.md row. It prints
 the grill and requirements commands. A refused commit prints one FAIL: line and changes nothing.
+
+sync commits the source ideas of each task whose REQUIREMENTS.md has an approval line: an inbox, triaged
+or parked idea gets status committed, a [commit] log line that names the approver and the task, and no
+README.md row. A source idea is the idea the task's STATE.md names (`Idea: docs/backlog/<file>`), an idea
+that links `tasks/<task>/`, or the idea whose file slug is the task slug. Committed and dropped ideas stay
+as they are. It prints one line per idea it commits. hook runs sync from the Stop hook, skips an active
+Stop hook, and never fails the turn: errors exit 0.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 """
@@ -289,6 +298,67 @@ def commit(root: Path, file: str) -> int:
     return 0
 
 
+APPROVED = re.compile(r'^Approval: (?!pending\s*$)(.+?), \d{4}-\d\d-\d\dT[\d:]+Z, ".+"\s*$', re.M)
+TASK_LINK = re.compile(r"tasks/(\d{4}-\d\d-\d\d-[\w-]+)/")
+UNCOMMITTED = ("inbox", "triaged", "parked")
+
+
+def slug_of(name: str) -> str:
+    """The slug of an idea file stem (`<14 digits>-<slug>`) or a task name (`YYYY-MM-DD-<slug>`)."""
+    return re.sub(r"^(?:\d{14}|\d{4}-\d\d-\d\d)-", "", name)
+
+
+def task_ideas(root: Path, task: str) -> list[Path]:
+    """The source ideas of a task: named in its STATE.md, linking tasks/<task>/, or with the task slug."""
+    state = root / "docs" / "tasks" / task / "STATE.md"
+    named = set(re.findall(rf"{BACKLOG}/([^\s/]+\.md)", state.read_text(encoding="utf-8"))) if state.is_file() else set()
+    out = []
+    for path in sorted((root / BACKLOG).glob("*.md")):
+        if path.name == "README.md":
+            continue
+        text = path.read_text(encoding="utf-8")
+        if path.name in named or task in TASK_LINK.findall(text) or \
+                (slug_of(path.stem) == slug_of(task) and slug_of(path.stem) != path.stem):
+            out.append(path)
+    return out
+
+
+def sync(root: Path) -> int:
+    tasks = root / "docs" / "tasks"
+    for req in sorted(tasks.glob("*/REQUIREMENTS.md")) if tasks.is_dir() else []:
+        approved = APPROVED.search(req.read_text(encoding="utf-8"))
+        if not approved:
+            continue
+        task = req.parent.name
+        for path in task_ideas(root, task):
+            parts = split_idea(path.read_text(encoding="utf-8"))
+            if not parts or field(parts[0], "status") not in UNCOMMITTED:
+                continue
+            meta, body = parts
+            stamp = f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"
+            set_field(meta, "status", "committed")
+            body = add_log(body, f"{stamp} [commit] Committed by {approved.group(1).strip()} at requirements "
+                                 f"approval. Task docs/tasks/{task}/. Status committed.")
+            readme = root / BACKLOG / "README.md"
+            before = readme.read_text(encoding="utf-8") if readme.is_file() else ""
+            after = index_text(before, path.name, "", "", "", keep=False)
+            atomic_write.write_text(path, "\n".join(["---", *meta, "---", body]))
+            if after != before:
+                atomic_write.write_text(readme, after)
+            print(f"{path.relative_to(root).as_posix()}: committed")
+    return 0
+
+
+def hook(root: Path, raw: str) -> int:
+    try:
+        event = json.loads(raw)
+        if isinstance(event, dict) and not event.get("stop_hook_active"):
+            sync(root)
+    except Exception as err:  # a hook never fails the user's turn
+        print(f"backlog: {err}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -312,8 +382,14 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("commit")
     m.add_argument("--root", type=Path, default=Path("."))
     m.add_argument("file")
+    sub.add_parser("sync").add_argument("--root", type=Path, default=Path("."))
+    sub.add_parser("hook").add_argument("--root", type=Path, default=Path("."))
     a = ap.parse_args(argv)
     root = a.root.resolve()
+    if a.cmd == "sync":
+        return sync(root)
+    if a.cmd == "hook":
+        return hook(root, sys.stdin.read())
     if a.cmd == "digest":
         return digest(root)
     if a.cmd == "commit":
