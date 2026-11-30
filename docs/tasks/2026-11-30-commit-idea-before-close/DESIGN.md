@@ -24,6 +24,8 @@ Source idea (A1): the idea the `Idea: docs/backlog/<file>` line in `STATE.md` na
 - T3: `close.py close` prints `UNCOMMITTED: <file> belongs to <task> but has status <status>; not deleted. Commit or delete it by hand` for each matching idea that is not `committed` or `dropped` (same match as T1). It deletes nothing new. `CLOSE.md` step 6 adds "each `UNCOMMITTED:` an idea to commit or delete by hand" (plugin and `.kairyn/` copies). Files: `plugin/scripts/close.py`, `plugin/stages/CLOSE.md`, `.kairyn/stages/CLOSE.md`, `tests/test_close.py`. after: T1. Done: `uv run pytest tests/test_close.py` exits 0.
 - T4: Version bump (0.24.x, the next free one on rebase), `release_hashes.py --write`, `upgrade.py --root .`, the `backlog` stage Output line names sync, and the harness docs (`harness_docs.py --write`). Files: `plugin/.claude-plugin/plugin.json`, `plugin/release-hashes.json`, `plugin/stages/BACKLOG.md`, `.kairyn/stages/BACKLOG.md`, `.kairyn/manifest.json`. after: T2, T3. Done: `uv run pytest` exits 0.
 
+The build also changed `.harness/workflows/task-lifecycle.md` and `plugin/harness/.harness/workflows/task-lifecycle.md` (T4, the workflow doc), `evals/promptfoo/close.yaml` (close.py now imports backlog.py), and this repo's own `.kairyn/` (`manifest.json`, `.base/`, upgrade to 0.24.1, T4). `BACKLOG.md` did not change: it is at its budget, and the `backlog.py` docstring names sync. Added at review.
+
 ## Test plan
 | Criterion | Task | Test |
 |---|---|---|
