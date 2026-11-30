@@ -109,3 +109,32 @@ def test_failed_lookup_blocks_and_names_the_repo(repo, tmp_path):
     lines = re.findall(r"^- .*Blocked: repo repo: cannot read the default branch of origin.*$", state, re.M)
     assert len(lines) == 1, state
     assert "BLOCKED" in result.stdout
+
+
+# --- T3: a new task branch ------------------------------------------------------------------
+
+
+def test_new_task_branch_starts_at_origin_default(repo):
+    with_remote(repo)
+    side = side_branch(repo)
+    assert run_gh(repo, "run", TASK).returncode == 0
+    branch = f"kairyn/{TASK}"
+    assert not is_ancestor(repo, side, branch), "the side commit is not in the task branch"
+    assert is_ancestor(repo, "origin/main", branch)
+    assert not (worktree(repo) / "side.py").exists()
+
+
+def test_new_task_branch_without_origin_starts_at_head(repo):
+    side = side_branch(repo)
+    assert run(repo, "run", TASK).returncode == 0
+    assert is_ancestor(repo, side, f"kairyn/{TASK}")
+
+
+def test_new_task_branch_takes_the_checkout_task_folder(repo):
+    """origin's task folder can lack an approval that the home checkout has: the new branch takes the checkout's."""
+    with_remote(repo)
+    state = repo / "docs" / "tasks" / TASK / "STATE.md"
+    state.write_text(state.read_text().replace("title: Feature", "title: Feature approved locally"))
+    git(repo, "commit", "-qam", "approve locally, not pushed")
+    assert run_gh(repo, "run", TASK).returncode == 0
+    assert "title: Feature approved locally" in task_file(repo, "STATE.md")

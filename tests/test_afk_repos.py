@@ -419,3 +419,16 @@ def test_child_bases_come_from_the_child_origin(repo, tmp_path):
     creates = [(c, a) for c, a in gh_cwd_calls(repo) if a.startswith("pr create")]
     child_creates = [a for c, a in creates if c == child.resolve()]
     assert len(child_creates) == 1 and child_creates[0].startswith(f"pr create --base main --head kairyn/{TASK}")
+
+
+def test_child_task_branch_starts_at_the_child_origin(repo, tmp_path):
+    """R6, R9: a new child task branch starts at the child origin's default branch, not the child checkout."""
+    child, _, _ = two_repos(repo, tmp_path)
+    git(child, "checkout", "-q", "-b", "other")
+    (child / "other.py").write_text("OTHER = 1\n")
+    git(child, "add", "-A")
+    git(child, "commit", "-q", "-m", "other work")
+    other = git(child, "rev-parse", "HEAD").strip()
+    assert base.run_gh(repo, "run", TASK).returncode == 0
+    ancestor = subprocess.run(["git", "-C", str(child), "merge-base", "--is-ancestor", other, f"kairyn/{TASK}"])
+    assert ancestor.returncode != 0, "the child checkout's commit is not in the child task branch"
