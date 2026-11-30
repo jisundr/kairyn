@@ -16,6 +16,7 @@ Today afk.py takes the pull request base and the review diff base from the home 
 - D4: afk.py looks up the default branch name. It does not hardcode `main`. (user)
 - D5: The branch of the home checkout has no effect on either base. (user)
 - D6: No flag or afk.yml key overrides the base. (user)
+- D7: A new task branch starts at `origin/<default>`, fetched fresh. With no origin, it starts at the home checkout HEAD. (user, at requirements approval)
 
 ## Terms
 | Term | Meaning |
