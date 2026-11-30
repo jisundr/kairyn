@@ -138,3 +138,13 @@ def test_new_task_branch_takes_the_checkout_task_folder(repo):
     git(repo, "commit", "-qam", "approve locally, not pushed")
     assert run_gh(repo, "run", TASK).returncode == 0
     assert "title: Feature approved locally" in task_file(repo, "STATE.md")
+
+
+def test_fetch_updates_origin_default_with_a_narrow_refspec(repo, tmp_path):
+    """Review: a repo that fetches only other branches still gets a fresh origin/main."""
+    remote = with_remote(repo)
+    git(repo, "config", "remote.origin.fetch", "+refs/heads/nothing:refs/remotes/origin/nothing")
+    git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+    late = clone_and_push(remote, tmp_path, "late.py")
+    assert run_gh(repo, "run", TASK).returncode == 0
+    assert git(repo, "rev-parse", "refs/remotes/origin/main").strip() == late

@@ -629,7 +629,8 @@ class Run:
             if not m:
                 raise Blocked(f"{name}: origin names no HEAD branch")
             try:
-                git(root, "fetch", "-q", "origin", m.group(1))
+                # An explicit refspec: a repo with a narrow remote.origin.fetch still gets origin/<name>.
+                git(root, "fetch", "-q", "origin", f"+refs/heads/{m.group(1)}:refs/remotes/origin/{m.group(1)}")
             except subprocess.CalledProcessError as e:
                 raise Blocked(f"{name}: {' '.join((e.stderr or '').split())[-200:]}")
             self.defaults[key] = m.group(1)
