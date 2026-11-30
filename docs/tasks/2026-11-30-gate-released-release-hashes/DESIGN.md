@@ -18,7 +18,7 @@ Option A. `scripts/release_hashes.py` gets two functions. `released_changes(base
 
 ## Tasks
 - T1: Tracer bullet. `released_changes` and `base_hashes` in `scripts/release_hashes.py`; unit tests with a temporary git repo that has a `main` branch and a feature branch; the gate test on this repo. Files: `scripts/release_hashes.py`, `tests/test_release_hashes.py`. Done: `uv run pytest tests/test_release_hashes.py` exits 0.
-- T2: CI and docs. Add `fetch-depth: 0` to the `tests` job in `.github/workflows/ci.yml`. Say in `.harness/workflows/pull-request.md` that a test fails when a released entry changes, and that you restore the entry from `origin/main`. Run `uv run python plugin/scripts/harness_docs.py --write`. Files: `.github/workflows/ci.yml`, `.harness/workflows/pull-request.md`. after: T1. Done: `uv run pytest && python3 plugin/scripts/budgets.py --root .` exits 0.
+- T2: CI and docs. Add `fetch-depth: 0` to the `tests` job in `.github/workflows/ci.yml`. Say in `.harness/workflows/pull-request.md` that a test fails when a released entry changes, and that you restore the entry from `origin/main`. Run `uv run python plugin/scripts/harness_docs.py --write`. Files: `.github/workflows/ci.yml`, `.harness/workflows/pull-request.md`, `tests/test_github_files.py` (a test that the `tests` job has `fetch-depth: 0`). after: T1. Done: `uv run pytest && python3 plugin/scripts/budgets.py --root .` exits 0.
 
 ## Test plan
 | Criterion | Task | Test |
