@@ -13,7 +13,7 @@ from helpers import PLUGIN, ROOT
 from kairyn_files import BLOCK, comparable_block, installed_files, plugin_version, sha256, shipped_bytes
 
 sys.path.insert(0, str(ROOT / "scripts"))
-from release_hashes import collect, repo_path  # noqa: E402
+from release_hashes import base_hashes, collect, released_changes, repo_path  # noqa: E402
 
 HASHES = PLUGIN / "release-hashes.json"
 
@@ -105,8 +105,6 @@ def test_collect_hashes_only_the_marked_block_of_claude_block_md(tmp_path):
 # --- the gate: a released entry never changes ----------------------------------
 # Released means merged to main: every version in the file at the merge base with
 # origin/main is released. Only a version new on the branch can change (D4).
-
-from release_hashes import base_hashes, released_changes  # noqa: E402
 
 H1, H2, H3 = "1" * 64, "2" * 64, "3" * 64
 STAGE = ".kairyn/stages/X.md"
