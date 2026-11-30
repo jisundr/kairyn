@@ -7,3 +7,4 @@ Stages append here.
 - 2026-11-29 [close] An eval that takes a tool away must also take the user's installed copy off PATH: the product evals found the real `agent-reach` and used its quota. (2026-11-29-product-grill)
 - 2026-11-30 [requirements] No script runs at a design approval: it happens in chat. The first scripted point after it is the readiness step of afk.py. (2026-11-30-ban-git-diff-main-in-test-plans)
 - 2026-11-30 [build] A repo harness doc at its budget takes a new rule only with cuts elsewhere: plan the cut words in design. (2026-11-30-ban-git-diff-main-in-test-plans)
+- 2026-11-30 [build] afk.py reads origin's default branch with `git ls-remote --symref origin HEAD`. A test bare remote needs `git symbolic-ref HEAD refs/heads/main`, or the lookup blocks. (2026-11-30-afk-pr-base-from-checkout)
