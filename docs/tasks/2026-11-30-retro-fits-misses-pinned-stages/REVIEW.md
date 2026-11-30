@@ -17,7 +17,7 @@ summary: "Each criterion has a passing test. Evals skipped by the coordinator: t
 | AC6 `test_python39.py` passes | passes on python 3.9 (23 passed with `test_retro.py`) |
 
 ## Gates
-- `testing`: `uv run pytest`, 1006 passed (after rebase). `contract`: `claude plugin validate plugin`, passed.
+- `testing`: `uv run pytest`, 1040 passed (after rebase onto 0.25.2). `contract`: `claude plugin validate plugin`, passed.
 - `evals`: not run. `scripts/evals_gate.py` asks for retro, close, check, init (they depend on `plugin/scripts/retro.py`) and upgrade (`plugin/release-hashes.json`). Skipped by the coordinator's call, 2026-11-30: the new case fires only when `.harness/pinned.txt` exists, and no eval fixture or consumer repo has it, so the eval paths do not change. CI does not run this gate.
 - accessibility, performance, observability, security: `not set`.
 
