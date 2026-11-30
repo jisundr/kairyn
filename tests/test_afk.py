@@ -574,6 +574,7 @@ GH = ROOT / "tests" / "stubs" / "gh"
 def with_remote(repo):
     remote = repo.parent / "remote.git"
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    git(remote, "symbolic-ref", "HEAD", "refs/heads/main")   # origin's default branch, as GitHub has one
     git(repo, "remote", "add", "origin", str(remote))
     git(repo, "push", "-q", "origin", "main")
     return remote
