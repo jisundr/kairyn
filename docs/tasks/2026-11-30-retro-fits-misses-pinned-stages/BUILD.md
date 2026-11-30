@@ -10,6 +10,6 @@ Built by hand in place of `afk.py`, to stay under the $5 cap (coordinator). Same
 
 | Task | Test commit | Red exit | Feat commit | Green exit |
 |---|---|---|---|---|
-| T1 | d6ea89a | 1 (2 failed) | 819f354 | 0 (23 passed) |
-| T2 | 2c1f217 | 1 (2 failed) | 0e709eb | 0 |
-| T3 | none: release step, no test | n/a | 3518a80 | 0 (`uv run pytest`: 995 passed; `claude plugin validate plugin`: passed) |
+| T1 | 66c99f0 | 1 (2 failed) | 012d261 | 0 (23 passed) |
+| T2 | c1a1e70 | 1 (2 failed) | d634017 | 0 |
+| T3 | none: release step, no test | n/a | 80596a7 | 0 (`uv run pytest`: 1006 passed after rebase onto 0.25.0; `claude plugin validate plugin`: passed) |
