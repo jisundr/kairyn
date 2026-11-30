@@ -70,11 +70,23 @@ def test_this_repo_takes_the_design_split_at_0_21_4_or_later():
 
     from helpers import PLUGIN
     from kairyn_files import plugin_version
+    from retro import pinned_files
 
     assert tuple(int(p) for p in plugin_version(PLUGIN).split(".")) >= (0, 21, 4)
     manifest = json.loads((ROOT / ".kairyn" / "manifest.json").read_text())
-    for name in ("DESIGN.md", "_slices.md"):
-        local = ROOT / ".kairyn" / "stages" / name
-        assert local.is_file(), name
-        assert local.read_text() == (PLUGIN / "stages" / name).read_text(), name
-        assert f".kairyn/stages/{name}" in manifest["files"], name
+    pinned = pinned_files(ROOT)
+    assert pinned, ".harness/pinned.txt lists no file"
+    for path in pinned:
+        local = ROOT / path
+        assert local.is_file(), path
+        assert local.read_text() == (PLUGIN / "stages" / local.name).read_text(), path
+        assert path in manifest["files"], path
+
+
+def test_fits_says_kairyn_owned_for_each_pinned_file():
+    """A retro must not move a learning into a file a test pins to its shipped copy."""
+    from retro import fits, pinned_files
+
+    assert pinned_files(ROOT), ".harness/pinned.txt lists no file"
+    for path in pinned_files(ROOT):
+        assert fits(ROOT, path, "a learning") == "KAIRYN-OWNED", path
