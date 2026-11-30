@@ -1,0 +1,4 @@
+# Files in this repo that must match their shipped copy in plugin/stages/.
+# tests/test_dev_harness.py checks each one; retro.py fits says KAIRYN-OWNED for each.
+.kairyn/stages/DESIGN.md
+.kairyn/stages/_slices.md
