@@ -53,4 +53,4 @@ Out: tags, releases or `/kairyn:release`.
 ## Open questions and answers
 - Q1: What is a version's release reference? The grill said the `v<version>` tag, but no tags exist. Options: (A) the tag, skip versions with no tag; (B) released means merged to main: every entry in the file at the merge base with `origin/main` is released; (C) the tag when one exists, else main. Recommended: B. A: B, "Merged to main (recommended)" (Jayson De los Reyes, via the coordinator, 2026-11-30). See D4.
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-30T13:18:54Z, "Approve as is" (via the coordinator)

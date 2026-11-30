@@ -1,17 +1,17 @@
 ---
 task: 2026-11-30-gate-released-release-hashes
 title: "Gate changes to a released entry of release-hashes.json"
-stage: requirements
+stage: design
 status: blocked   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
-  design: pending
+  design: done
   build: pending
   gates: pending
   review: pending
 created: 2026-11-30T13:12:59Z
-updated: 2026-11-30T13:16:39Z
+updated: 2026-11-30T13:18:54Z
 ---
 
 # Log
@@ -23,3 +23,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:13:54Z [requirements] REQUIREMENTS.md written. Q1 open: no release tags exist, so the owner picks the rule for "released". Blocked on Q1 and approval.
 - 2026-11-30T13:16:39Z [grill] Owner changed D1 (D4): released means merged to main; the reference is the file at the merge base with origin/main. "Merged to main (recommended)".
 - 2026-11-30T13:16:39Z [requirements] Q1 answered by D4. Waiting for approval.
+- 2026-11-30T13:18:54Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve as is". K1 stays out of scope.
+- 2026-11-30T13:18:54Z [design] DESIGN.md written: option A (functions in scripts/release_hashes.py, a gate test, fetch-depth 0 in CI). Waiting for approval.
