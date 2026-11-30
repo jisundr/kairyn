@@ -27,7 +27,7 @@ accessibility, performance, observability and security: not set. No gate failed.
 
 ## Findings
 - F1 (fixed): `tests/test_github_files.py` changed but `DESIGN.md` did not name it. T2 now names it.
-- F2 (fixed, f72df60): the first test commit added a second `# noqa: E402` import line. It is now one import line.
+- F2 (fixed, 61b3ac8): the first test commit added a second `# noqa: E402` import line. It is now one import line.
 
 Run AC7: Claude (worker), 2026-11-30T13:35:47Z, "PR #91 CI tests jobs on ubuntu and macos: test_no_released_entry_changed passed, not skipped"
 
