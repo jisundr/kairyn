@@ -634,8 +634,11 @@ class Run:
         return self.defaults[key]
 
     def base(self) -> str:
-        """The commit the code branch starts from: with the code repo HEAD (A2 for a child repo)."""
-        return git(self.code, "merge-base", "HEAD", git(self.code_root, "rev-parse", "HEAD"))
+        """The commit the code branch starts from: its merge base with origin's default branch (R2, R6), or
+        with the code repo HEAD when the repo has no origin (R7)."""
+        default = self.origin_default(self.code_root)
+        other = f"refs/remotes/origin/{default}" if default else git(self.code_root, "rev-parse", "HEAD")
+        return git(self.code, "merge-base", "HEAD", other)
 
     def flags(self) -> list:
         """Lines for BUILD.md: test files that a later commit edits, and added lines that match an escape hatch."""
