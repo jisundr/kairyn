@@ -1,12 +1,17 @@
 """afk.py lint: a DESIGN.md Test plan command must not diff against a bare local `main`
 (task 2026-11-30-ban-git-diff-main-in-test-plans). A stale local main decides such a check."""
 import importlib
+import re
 import sys
 
+import test_afk as base
+import test_afk_review_gates as gates
 from helpers import PLUGIN
+from test_afk import TASK, calls, front, git, run, task_file
 
 sys.path.insert(0, str(PLUGIN / "scripts"))
 afk = importlib.import_module("afk")
+repo = base.repo   # the repo fixture of test_afk.py
 
 
 def plan(*rows):
@@ -53,3 +58,37 @@ def test_problems_read_only_the_test_plan():
 
 def test_problems_no_test_plan():
     assert afk.bare_main_problems("# Design: X\n\n## Tasks\n- T1: `git diff main`.\n") == []
+
+
+# --- T2: readiness and the design review gate ---------------------------------------------------
+
+BARE_ROW = "\n## Test plan\n| Criterion | Task | Test |\n|---|---|---|\n| AC1 x | T1 | `git diff main -- a.py` |\n"
+
+
+def test_readiness_blocks_a_bare_main_test_plan(repo):
+    design = repo / "docs" / "tasks" / TASK / "DESIGN.md"
+    design.write_text(design.read_text() + BARE_ROW)
+    git(repo, "commit", "-qam", "design with a bare main")
+    assert run(repo, "run", TASK).returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("build", "blocked")
+    assert re.search(r"\[build\] Blocked: readiness: DESIGN\.md Test plan: `git diff main` diffs against the "
+                     r"local main.*origin/main.*git merge-base HEAD origin/main", state), state
+    assert calls(repo) == []
+
+
+def test_readiness_passes_an_origin_main_test_plan(repo):
+    design = repo / "docs" / "tasks" / TASK / "DESIGN.md"
+    design.write_text(design.read_text() + BARE_ROW.replace("git diff main", "git diff origin/main"))
+    git(repo, "commit", "-qam", "design with origin/main")
+    assert run(repo, "run", TASK).returncode == 0
+    assert "Test plan" not in task_file(repo, "STATE.md")
+
+
+def test_design_gate_fails_a_bare_main_test_plan(repo):
+    gates.branch(repo, gates.PAIR, plan=BARE_ROW)
+    run(repo, "run", TASK)
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("gates", "blocked")
+    assert re.search(r"\[gates\] Blocked: gate design failed: DESIGN\.md Test plan: `git diff main`", state), state
+    assert "| fail |" in gates.rows(repo)["design"]
