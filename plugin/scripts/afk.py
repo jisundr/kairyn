@@ -33,7 +33,8 @@ is copied to the worktree and committed on kairyn/<task>. A branch checked out e
 Readiness (before the first stage): the `testing` gate has a command, the `security` gate has one when
 REQUIREMENTS.md names a security need, each set gate exits 0 on the base commit, the worktree has no
 tracked changes, and at `stage: build` no DESIGN.md Test plan line diffs against a bare local `main`
-(`git diff main`, `main..`): a stale main decides such a check; use `origin/main` or the merge base. Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
+(`git diff main`, `main..`): a stale main decides such a check; use `origin/main` or the merge base.
+Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
 a cost cap per stage and per run, from each session's `total_cost_usd`, and minutes per stage. A limit
 blocks the run with the limit, the cost so far and the last failed command.
 Approval gates: build stops before a slice marked `(approval)` in DESIGN.md until BUILD.md has
@@ -247,8 +248,8 @@ def manual_criteria(design: str) -> dict:
             re.finditer(r"^\|\s*(AC\d+)\b[^|]*\|[^|]*\|\s*Manual\b.*$", design, re.M | re.I)}
 
 
-_BARE_MAIN = re.compile(r"\bgit\s+diff(?:\s+-\S+)*\s+main(?![\w/.-])"   # git diff [options] main
-                        r"|(?<![\w/.-])main\.\.\.?")                       # main.. or main...
+_BARE_MAIN = re.compile(r"\bgit\s+diff\b[^`|;&\n]*?\smain(?![\w/.-])"   # git diff [args] main, in one command
+                        r"|(?<![\w/.-])main\.\.\.?")                         # main.. or main...
 
 
 def bare_main_problems(design: str) -> list:
