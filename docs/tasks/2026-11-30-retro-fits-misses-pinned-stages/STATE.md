@@ -1,0 +1,23 @@
+---
+task: 2026-11-30-retro-fits-misses-pinned-stages
+title: "retro.py fits says FITS for a pinned stage file"
+stage: requirements
+status: blocked   # in-progress | blocked | done
+stages:
+  grill: done
+  requirements: done   # pending | in-progress | done
+  design: pending
+  build: pending
+  gates: pending
+  review: pending
+created: 2026-11-30T13:13:08Z
+updated: 2026-11-30T13:13:41Z
+---
+
+# Log
+
+Newest entry last. One entry per stage run or notable event.
+
+- 2026-11-30T13:13:08Z [requirements] Task created. Idea: docs/backlog/20261129091633-retro-fits-misses-pinned-stages.md.
+- 2026-11-30T13:13:17Z [grill] Owner answers recorded as D1, D2 (shared pinned list; KAIRYN-OWNED). Concept approved by Jayson De los Reyes via the coordinator.
+- 2026-11-30T13:13:41Z [requirements] R1-R4 written. Waiting for owner approval.
