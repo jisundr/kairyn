@@ -1,0 +1,32 @@
+---
+task: 2026-11-30-gate-released-release-hashes
+stage: review
+summary: "Each criterion has a passing test; one design-file finding fixed; AC7 waits for the pull request's CI."
+---
+
+# Review: Gate changes to a released entry of release-hashes.json
+
+## Criteria
+| Criterion | Evidence |
+|---|---|
+| AC1 A hash added to a released entry fails | `test_released_changes_finds_an_added_hash`, `test_base_hashes_reads_the_merge_base`. By hand: a hash added to 0.21.3 failed `test_no_released_entry_changed` with `0.21.3: .harness/README.md hash added fff...`. |
+| AC2 A path or a whole entry removed fails | `test_released_changes_finds_a_removed_path_and_a_removed_version`, `test_released_changes_finds_a_removed_hash_and_an_added_path` |
+| AC3 The message has the version and the path | The same tests assert the full lines. |
+| AC4 An unreleased version changes freely | `test_released_changes_ignores_a_new_version`; 0.2.0 in `test_base_hashes_reads_the_merge_base` |
+| AC5 A missing ref skips and names it | `test_base_hashes_is_none_without_the_ref`, `test_base_hashes_is_none_when_the_merge_base_has_no_file`; the skip reason names `origin/main` |
+| AC6 The gate runs and passes on this branch | `uv run pytest tests/test_release_hashes.py -rs`: 20 passed, no skip |
+| AC7 The gate runs in CI, not skips | `test_ci_tests_job_checks_out_full_history`; Manual: the pull request's `tests` jobs (see the PR) |
+| AC8 Under 2 s | `--durations=3`: the slowest new test takes 0.12 s; the whole file 1.94 s |
+
+## Gates
+accessibility, performance, observability and security: not set. No gate failed.
+
+## Risky files
+- `.github/workflows/ci.yml`: if `origin/main` is missing after checkout, the gate skips in CI and protects nothing.
+- `scripts/release_hashes.py`: `base_hashes` returns `None` on any git error, so a wrong ref also skips, not fails.
+
+## Findings
+- F1 (fixed): `tests/test_github_files.py` changed but `DESIGN.md` did not name it. T2 now names it.
+- F2 (fixed, 681f2fb): the first test commit added a second `# noqa: E402` import line. It is now one import line.
+
+Decision: pending
