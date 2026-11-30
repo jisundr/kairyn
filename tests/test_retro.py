@@ -74,3 +74,23 @@ def test_missing_home(tmp_path):
 def test_home_with_no_budget_fits(tmp_path):
     write(tmp_path, "CLAUDE.md", "# Repo\n")
     assert run(tmp_path, "fits", "CLAUDE.md", "--add", "rule").stdout.strip() == "FITS"
+
+
+def test_pinned_home_is_kairyn_owned(tmp_path):
+    write(tmp_path, ".harness/pinned.txt", "# files a test pins to plugin/\n\n.kairyn/stages/_slices.md\n")
+    write(tmp_path, ".kairyn/stages/_slices.md", "# Slices\n")
+    assert run(tmp_path, "fits", ".kairyn/stages/_slices.md", "--add", "rule").stdout.strip() == "KAIRYN-OWNED"
+
+
+def test_a_home_not_in_the_pinned_list_still_fits(tmp_path):
+    write(tmp_path, ".harness/pinned.txt", ".kairyn/stages/_slices.md\n")
+    write(tmp_path, ".kairyn/stages/BUILD.md", "# Build\n")
+    assert run(tmp_path, "fits", ".kairyn/stages/BUILD.md", "--add", "rule").stdout.strip() == "FITS"
+
+
+def test_pinned_files_skips_blank_and_comment_lines(tmp_path):
+    from retro import pinned_files
+
+    assert pinned_files(tmp_path) == []
+    write(tmp_path, ".harness/pinned.txt", "# comment\n\n  .kairyn/stages/DESIGN.md  \n.kairyn/stages/_slices.md\n")
+    assert pinned_files(tmp_path) == [".kairyn/stages/DESIGN.md", ".kairyn/stages/_slices.md"]
