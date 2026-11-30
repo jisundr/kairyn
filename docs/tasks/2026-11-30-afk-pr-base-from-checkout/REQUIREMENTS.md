@@ -7,7 +7,7 @@ summary: "afk.py opens the pull request against origin's default branch and diff
 # Requirements: afk.py opens the pull request against the checkout's branch
 
 ## Problem statement
-afk.py takes two bases from the home checkout. `publish` opens the pull request against the branch of the home checkout (afk.py:950). `Run.base()` diffs the task branch from its merge base with the home checkout HEAD (afk.py:599). If the home checkout is on another branch, the pull request targets that branch. If the home checkout is behind main, the review reads merged work as the task's work. Today a person must keep the home checkout on the current main, or fix the pull request by hand.
+afk.py takes two bases from the home checkout. `publish` opens the pull request against the branch of the home checkout (afk.py:950). `Run.base()` diffs the task branch from its merge base with the home checkout HEAD (afk.py:599). If the home checkout is on another branch, the pull request targets that branch. If the home checkout is behind main, the review reads merged work as the task's work.
 
 ## Scope
 In: the pull request base from origin's default branch. (D1)
@@ -62,9 +62,6 @@ State only what a source states. Else: not applicable: <reason>.
 - [ ] `uv run pytest` passes. (R1, R2, R3, R4, R5, R6, R7, R8, R9, R10)
 
 ## Open questions and answers
-- Q1: Which branch is the pull request base? A: origin's default branch, looked up. (Jayson De los Reyes, D1, D4)
-- Q2: Which commit is the diff base? A: the merge base with `origin/<default>`, fetched fresh. (Jayson De los Reyes, D2, D3)
-- Q3: Can a person override the base? A: No. (Jayson De los Reyes, D6)
-- Q4: Where does a new task branch start? A: at `origin/<default>`, fetched fresh. (Jayson De los Reyes, D7)
+- None: `CONCEPT.md` D1 to D7 answer them. (Jayson De los Reyes)
 
 Approval: Jayson De los Reyes, 2026-11-30T13:15:08Z, "Approve, and also start new task branches at origin/<default>" (via the coordinator)
