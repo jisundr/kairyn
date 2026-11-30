@@ -245,6 +245,19 @@ def manual_criteria(design: str) -> dict:
             re.finditer(r"^\|\s*(AC\d+)\b[^|]*\|[^|]*\|\s*Manual\b.*$", design, re.M | re.I)}
 
 
+_BARE_MAIN = re.compile(r"\bgit\s+diff(?:\s+-\S+)*\s+main(?![\w/.-])"   # git diff [options] main
+                        r"|(?<![\w/.-])main\.\.\.?")                       # main.. or main...
+
+
+def bare_main_problems(design: str) -> list:
+    """One problem per `## Test plan` line of DESIGN.md that diffs against a bare local `main`.
+    A stale local main makes such a check pass or fail for reasons outside the change."""
+    section = re.search(r"^## Test plan\s*$(.*?)(?=^## |^Approval:|\Z)", design, re.M | re.S)
+    hits = (_BARE_MAIN.search(line) for line in (section.group(1).splitlines() if section else []))
+    return [f"DESIGN.md Test plan: `{m.group(0)}` diffs against the local main, which can be stale: use "
+            "`origin/main` or the merge base, `git merge-base HEAD origin/main`" for m in hits if m]
+
+
 def has_run_line(text: str, ac: str) -> bool:
     """A `Run AC<n>: <who>, <YYYY-MM-DDTHH:MM:SSZ>, "<what it showed>"` line: all three parts."""
     return bool(re.search(rf'^Run {ac}: [^,\n]*\S[^,\n]*, \d{{4}}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z, "[^"\n]*\S[^"\n]*"\s*$',
