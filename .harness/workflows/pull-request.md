@@ -18,6 +18,7 @@ claude plugin validate plugin       # manifest and component validation
 ```
 
 - If you changed a file that init installs (stages, templates, `plugin/harness/`), run `uv run python scripts/release_hashes.py --write`. A test fails until `plugin/release-hashes.json` has the new hashes. It needs full git history.
+- A released entry (a version already on `main`) never changes. If a regenerate changes one, a test names each version and path. Restore that entry from `git show origin/main:plugin/release-hashes.json`.
 - If you changed anything under `plugin/`, run the evals that depend on it with `/run-evals`. Skipped evals are fine only when the selector says the dependencies are unchanged.
 - Before a release, run everything with `/run-evals --all-evals`.
 - Put the eval summary in the PR description when evals ran. Quote numbers, not "passed".

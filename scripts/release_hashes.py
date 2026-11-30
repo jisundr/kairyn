@@ -11,6 +11,10 @@ Needs the full git history (not a shallow clone).
 Usage (from the repo root):
     python scripts/release_hashes.py           # print the JSON
     python scripts/release_hashes.py --write   # write plugin/release-hashes.json
+
+A released entry never changes. Released means merged to main: each version in the file at
+the merge base with origin/main. tests/test_release_hashes.py fails on a change to one
+(released_changes); a version new on the branch can change.
 """
 import json
 import subprocess
@@ -65,6 +69,34 @@ def collect(root: Path) -> dict:
             if path:
                 found[version][path].add(_hash(path, file.read_bytes()))
     return {v: {p: sorted(h) for p, h in sorted(files.items())} for v, files in sorted(found.items())}
+
+
+def base_hashes(root: Path, ref: str = "origin/main") -> dict | None:
+    """The file at the merge base of HEAD and ref, or None if ref, the merge base or the file is missing."""
+    try:
+        base = _git(root, "merge-base", "HEAD", ref).decode().strip()
+        return json.loads(_git(root, "show", f"{base}:{OUT}"))
+    except subprocess.CalledProcessError:
+        return None
+
+
+def released_changes(base: dict, current: dict) -> list[str]:
+    """One line per difference in a version of base: '<version>: <path> <what>'. New versions are free."""
+    changes = []
+    for version, files in sorted(base.items()):
+        if version not in current:
+            changes.append(f"{version}: entry removed")
+            continue
+        now = current[version]
+        for path in sorted(set(files) | set(now)):
+            if path not in now:
+                changes.append(f"{version}: {path} path removed")
+            elif path not in files:
+                changes.append(f"{version}: {path} path added")
+            else:
+                changes += [f"{version}: {path} hash added {h}" for h in sorted(set(now[path]) - set(files[path]))]
+                changes += [f"{version}: {path} hash removed {h}" for h in sorted(set(files[path]) - set(now[path]))]
+    return changes
 
 
 def main(argv: list[str]) -> int:
