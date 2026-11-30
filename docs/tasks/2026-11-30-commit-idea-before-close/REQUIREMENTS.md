@@ -52,4 +52,4 @@ Out: a change to `backlog.py commit`, triage or capture.
 ## Open questions and answers
 - Q1: Does close delete an uncommitted matching idea? A: No. Close warns and keeps it. (owner, D2)
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-30T13:18:41Z, "Approve"
