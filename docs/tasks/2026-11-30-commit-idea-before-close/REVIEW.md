@@ -1,7 +1,7 @@
 ---
 task: 2026-11-30-commit-idea-before-close
 stage: review
-summary: "All 8 criteria have pytest evidence; close eval 40/40 ($6.28); nine other dependent evals not run by the owner's choice."
+summary: "All 8 criteria have pytest evidence; close eval 40/40 ($6.28); other dependent evals not run by the owner's choice."
 ---
 
 # Review: Close keeps an idea that was never committed
@@ -19,7 +19,7 @@ summary: "All 8 criteria have pytest evidence; close eval 40/40 ($6.28); nine ot
 | AC8 uv run pytest passes | 1013 passed (GATES.md) |
 
 ## Gates
-- evals: `close` ran at 10 runs: 4/4 scenarios 10/10, $6.28 (run 20261130T133046Z). No close scenario has an uncommitted idea; pytest covers that path. Not run by the owner's choice (cost): `idea`, `grill`, `requirements`, `triage`, `product`, `milestones`, `tasks`, `init`, `check`. They depend on `backlog.py`, `hooks.json` or `plugin/scripts/*`, so `scripts/evals_gate.py` stays red for them.
+- evals: `close` ran at 10 runs: 4/4 scenarios 10/10, $6.28 (run 20261130T133046Z). No close scenario has an uncommitted idea; pytest covers that path. Not run by the owner's choice (cost): `build`, `check`, `design`, `gates`, `grill`, `idea`, `init`, `milestones`, `product`, `requirements`, `retro`, `review`, `tasks`, `triage`, `upgrade`. `scripts/evals_gate.py` lists them: they depend on `backlog.py`, `hooks.json`, the shipped `task-lifecycle.md` or `release-hashes.json`.
 - accessibility, performance, observability, security: not set.
 
 ## Risky files
