@@ -47,4 +47,4 @@ Option A. One method `Run.origin_default(root)` answers every base question for 
 | AC10 no remote, new task branch starts at the home checkout HEAD | T3 | `test_afk_base.py::test_new_task_branch_without_origin_starts_at_head` |
 | AC11 `uv run pytest` passes | T4 | `uv run pytest` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-11-30T13:16:51Z, "Approve" (via the coordinator)
