@@ -53,6 +53,6 @@ Out: other stale refs, such as a bare `master` or `develop`. (A2)
 - [ ] `uv run pytest` passes. (R1, R2, R3, R4, R5, R6, R7)
 
 ## Open questions and answers
-- Q1: Where does "checked when the design is approved" run? A: In the readiness step of `/kairyn:build`, and again in the `design` review gate (A1). (requirements, for the owner to confirm)
+- Q1: Where does "checked when the design is approved" run? A: In the readiness step of `/kairyn:build`, and again in the `design` review gate (A1). (Jayson De los Reyes, confirmed with the approval)
 
-Approval: pending
+Approval: Jayson De los Reyes (via the coordinator), 2026-11-30T13:18:34Z, "Approve"
