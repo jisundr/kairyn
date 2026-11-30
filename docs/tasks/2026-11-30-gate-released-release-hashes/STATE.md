@@ -1,17 +1,17 @@
 ---
 task: 2026-11-30-gate-released-release-hashes
 title: "Gate changes to a released entry of release-hashes.json"
-stage: design
-status: blocked   # in-progress | blocked | done
+stage: build
+status: in-progress   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: pending
+  build: in-progress
   gates: pending
   review: pending
 created: 2026-11-30T13:12:59Z
-updated: 2026-11-30T13:18:54Z
+updated: 2026-11-30T13:19:54Z
 ---
 
 # Log
@@ -25,3 +25,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-11-30T13:16:39Z [requirements] Q1 answered by D4. Waiting for approval.
 - 2026-11-30T13:18:54Z [requirements] Approved by Jayson De los Reyes via the coordinator: "Approve as is". K1 stays out of scope.
 - 2026-11-30T13:18:54Z [design] DESIGN.md written: option A (functions in scripts/release_hashes.py, a gate test, fetch-depth 0 in CI). Waiting for approval.
+- 2026-11-30T13:19:54Z [design] Approved by Jayson De los Reyes via the coordinator: "Approve". Next stage build.
