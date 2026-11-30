@@ -18,7 +18,8 @@ slice `T<n>` and per stage, each with a fresh context.
     test file, an added line that matches `escape_hatches:`), and a read-only reviewer session reads
     the diff. Findings get one fix round. If a finding stays or a done command fails, the run blocks.
   - gates: first the built-in review gates, which read the commits after the base: `design` (each changed
-    file and each new hooks.json event is named in DESIGN.md) and `commits` (a feat commit changes no test
+    file and each new hooks.json event is named in DESIGN.md, and no Test plan line diffs against a bare
+    local `main`) and `commits` (a feat commit changes no test
     or fixture; a later commit that changes a test line is a test(...) commit where the testing gate fails),
     `sessions` (each Manual test plan row has a `Run AC<n>:` line) and `evals` (afk.yml `evals: command:`
     runs, with KAIRYN_BASE, when a changed file matches `evals: paths:`; no command is `not set`, with a note).
@@ -30,8 +31,10 @@ A failed check sets `status: blocked` and logs why. Running `run` again sets `st
 resumes at `stage:`, except at the merge decision. A task folder only in the main checkout (not committed)
 is copied to the worktree and committed on kairyn/<task>. A branch checked out elsewhere prints BLOCKED:.
 Readiness (before the first stage): the `testing` gate has a command, the `security` gate has one when
-REQUIREMENTS.md names a security need, each set gate exits 0 on the base commit, and the worktree has no
-tracked changes. Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
+REQUIREMENTS.md names a security need, each set gate exits 0 on the base commit, the worktree has no
+tracked changes, and at `stage: build` no DESIGN.md Test plan line diffs against a bare local `main`
+(`git diff main`, `main..`): a stale main decides such a check; use `origin/main` or the merge base.
+Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
 a cost cap per stage and per run, from each session's `total_cost_usd`, and minutes per stage. A limit
 blocks the run with the limit, the cost so far and the last failed command.
 Approval gates: build stops before a slice marked `(approval)` in DESIGN.md until BUILD.md has
@@ -243,6 +246,19 @@ def manual_criteria(design: str) -> dict:
     """{AC<n>: row} for each test plan row whose Test column starts with `Manual`: a person runs it."""
     return {m.group(1): m.group(0).strip() for m in
             re.finditer(r"^\|\s*(AC\d+)\b[^|]*\|[^|]*\|\s*Manual\b.*$", design, re.M | re.I)}
+
+
+_BARE_MAIN = re.compile(r"\bgit\s+diff\b[^`|;&\n]*?\smain(?![\w/.-])"   # git diff [args] main, in one command
+                        r"|(?<![\w/.-])main\.\.\.?")                         # main.. or main...
+
+
+def bare_main_problems(design: str) -> list:
+    """One problem per `## Test plan` line of DESIGN.md that diffs against a bare local `main`.
+    A stale local main makes such a check pass or fail for reasons outside the change."""
+    section = re.search(r"^## Test plan\s*$(.*?)(?=^## |^Approval:|\Z)", design, re.M | re.S)
+    hits = (_BARE_MAIN.search(line) for line in (section.group(1).splitlines() if section else []))
+    return [f"DESIGN.md Test plan: `{m.group(0)}` diffs against the local main, which can be stale: use "
+            "`origin/main` or the merge base, `git merge-base HEAD origin/main`" for m in hits if m]
 
 
 def has_run_line(text: str, ac: str) -> bool:
@@ -515,6 +531,7 @@ class Run:
         text = (self.folder / "DESIGN.md").read_text() if (self.folder / "DESIGN.md").is_file() else ""
         base, changed = self.base(), self.changed_files()
         problems = [f"`{p}` changed, but DESIGN.md does not name it" for p in changed if not design_names(text, p)]
+        problems += bare_main_problems(text)
         for path in (p for p in changed if p.endswith("hooks.json")):
             def events(rev: str) -> set:
                 raw = subprocess.run(["git", "-C", str(self.code), "show", f"{rev}:{path}"],
@@ -853,6 +870,10 @@ class Run:
         names = ", ".join(names)
         if names:
             raise Blocked(f"readiness: the worktree has changes: {names}")
+        design = self.folder / "DESIGN.md"
+        bare = bare_main_problems(design.read_text()) if self.front("stage") == "build" and design.is_file() else []
+        if bare:
+            raise Blocked("readiness: " + "; ".join(bare))
         if self.front("stage") != "build" or (self.folder / "BUILD.md").exists():
             return   # gates on the base commit run once, before the first build
         gates, where = self.gate_list(), self.gates_where()
