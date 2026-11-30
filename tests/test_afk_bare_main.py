@@ -31,6 +31,11 @@ def test_problems_git_diff_with_options_before_main():
     assert len(afk.bare_main_problems(plan("`git diff --stat main` shows one file"))) == 1
 
 
+def test_problems_git_diff_main_after_another_argument():
+    for cmd in ("git diff HEAD main", "git diff --name-only HEAD main -- x.py"):
+        assert len(afk.bare_main_problems(plan(f"`{cmd}` is empty"))) == 1, cmd
+
+
 def test_problems_bare_main_ranges():
     for rng in ("main...HEAD", "main..HEAD", "main.."):
         problems = afk.bare_main_problems(plan(f"`git log {rng}` lists the commits"))
