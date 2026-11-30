@@ -309,6 +309,7 @@ def test_t4_readiness_needs_a_clean_child_worktree(repo, tmp_path):
 def child_remote(child):
     remote = child.parent / "ui-remote.git"
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    git(remote, "symbolic-ref", "HEAD", "refs/heads/main")
     git(child, "remote", "add", "origin", str(remote))
     git(child, "push", "-q", "origin", "main")
     return remote
@@ -408,3 +409,13 @@ def test_t5_retry_skips_a_merged_child(repo, tmp_path):
     state = task_file(repo, "STATE.md")
     assert front(state, "status") == "done"
     assert re.search(r"\[review\] repo ui: Already merged\.", state), state
+
+
+def test_child_bases_come_from_the_child_origin(repo, tmp_path):
+    """R6: the child pull request base is the child origin's default branch, whatever the child checkout is on."""
+    child, _, _ = two_repos(repo, tmp_path)
+    git(child, "checkout", "-q", "-b", "other")
+    assert base.run_gh(repo, "run", TASK).returncode == 0
+    creates = [(c, a) for c, a in gh_cwd_calls(repo) if a.startswith("pr create")]
+    child_creates = [a for c, a in creates if c == child.resolve()]
+    assert len(child_creates) == 1 and child_creates[0].startswith(f"pr create --base main --head kairyn/{TASK}")
