@@ -2,7 +2,7 @@
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T08:41:28Z
+updated: 2026-12-06T09:32:56Z
 ---
 
 # Log
@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:37:06Z [build] Blocked: readiness: REQUIREMENTS.md names a security need, but the security gate in .kairyn/afk.yml has no command; set one that runs the task's own check
 - 2026-12-06T08:37:20Z [build] Resumed after a block.
 - 2026-12-06T08:41:28Z [build] Build started.
+- 2026-12-06T09:32:56Z [build] Blocked: the reviewer still objects after the fix round: The last acceptance criterion (R1–R8: "`grill.yaml` at 10 runs passes every gate for under $10 in `summary.md`") still has no evidence after the fix round. BUILD.md and STATE.md quote no run or `summary.md`. No `summary.md` in this worktree or in the main checkout's `evals/results/` names `restates_answers`, so the grill eval at 10 runs was never run. The R4 neutral reply, the R5 approval window and the R7 clean PATH have not been checked in a real `claude` session, and the "under $10" part is unproven.
