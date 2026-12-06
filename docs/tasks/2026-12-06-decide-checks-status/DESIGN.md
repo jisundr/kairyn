@@ -42,4 +42,4 @@ Evals: no eval runs (D4). The evals gate (`scripts/evals_gate.py`) lists each ev
 | AC5 no override flag | T1 | `test_backlog.py`: `decide --help` options are exactly `--root`, `--reason`, `--by`, `--effort`, `--impact` (and `-h`) |
 | AC6 `uv run pytest` passes | T2 | `uv run pytest` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T08:35:29Z, "Design approved by the owner (option A), via the coordinator, 2026-12-06"
