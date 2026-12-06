@@ -10,3 +10,4 @@ Stages append here.
 - 2026-11-30 [build] afk.py reads origin's default branch with `git ls-remote --symref origin HEAD`. A test bare remote needs `git symbolic-ref HEAD refs/heads/main`, or the lookup blocks. (2026-11-30-afk-pr-base-from-checkout)
 - 2026-11-30 [review] `retro.py fits` reads `.harness/pinned.txt`: a new file a test pins to `plugin/` goes on that list, or a retro can move a learning into it. (2026-11-30-retro-fits-misses-pinned-stages)
 - 2026-12-01 [close] A plugin script that imports another adds a dependency to evals: name the imported script in the `# depends:` header of each eval yaml of the importer. (2026-11-30-commit-idea-before-close)
+- 2026-12-06 [review] Workers pipe test output (`| tail`) by habit. The evidence check counts no piped run, so a claim needs the plain command run in the session. (2026-12-06-anti-larp-mode)
