@@ -143,3 +143,57 @@ def test_the_message_comes_from_the_log_when_the_event_has_none(repo, tmp_path):
         {"type": "text", "text": "Done."}]}}) + "\n"
     log.write_text(rows)
     assert "names no command" in reason(run_hook(repo, None, log))
+
+
+# --- T2: run outcomes, "fixed", cd and rtk prefixes -------------------------------------------------
+
+
+def test_a_failed_last_run_blocks_with_its_exit_code(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"), bash("uv run pytest", "1 failed", status=2))
+    text = reason(run_hook(repo, "Tests pass: `uv run pytest`.", log))
+    assert "`uv run pytest`" in text and "exit 2" in text
+
+
+@pytest.mark.parametrize("command", ["uv run pytest | tail -5", "uv run pytest 2>&1 | tail", "uv run pytest || true",
+                                     "uv run pytest; true", "uv run pytest ; :"])
+def test_a_piped_or_masked_run_backs_no_claim(repo, tmp_path, command):
+    log = write_log(tmp_path / "s.jsonl", bash(command, "10 passed"))
+    text = reason(run_hook(repo, f"Tests pass: `{command}`.", log))
+    assert "exit code" in text and "pipe" in text
+
+
+def test_a_quoted_bar_is_no_pipe(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("grep -c 'a|b' notes.txt"))
+    assert output(run_hook(repo, "It works: `grep -c 'a|b' notes.txt`.", log)) is None
+
+
+def test_a_background_run_backs_no_claim(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest", background=True))
+    assert "background" in reason(run_hook(repo, "Tests pass: `uv run pytest`.", log))
+
+
+def test_fixed_needs_a_failed_run_before_the_passing_one(repo, tmp_path):
+    fail_then_pass = write_log(tmp_path / "a.jsonl", bash("uv run pytest", "1 failed", status=1), bash("uv run pytest"))
+    pass_only = write_log(tmp_path / "b.jsonl", bash("uv run pytest"), bash("uv run pytest"))
+    assert output(run_hook(repo, "Fixed: `uv run pytest`.", fail_then_pass)) is None
+    text = reason(run_hook(repo, "Fixed: `uv run pytest`.", pass_only))
+    assert "no failed run" in text and "`uv run pytest`" in text
+
+
+def test_each_command_that_ran_must_back_the_claim(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"), bash("ruff check", "E501", status=1))
+    text = reason(run_hook(repo, "Done: `uv run pytest` and `ruff check` pass, see `app.py`.", log))
+    assert "`ruff check`" in text and "exit 1" in text and "did not run" not in text
+
+
+@pytest.mark.parametrize("named, logged", [
+    ("git status", "rtk git status"),
+    ("rtk git status", "git status"),
+    ("rtk proxy pytest", "pytest"),
+    ("pytest", "rtk proxy pytest"),
+    ("uv run pytest", "cd /repo/sub && uv run pytest"),
+    ("uv run  pytest", "uv run pytest"),
+])
+def test_cd_rtk_and_whitespace_do_not_change_the_match(repo, tmp_path, named, logged):
+    log = write_log(tmp_path / "s.jsonl", bash(logged))
+    assert output(run_hook(repo, f"It works: `{named}`.", log)) is None
