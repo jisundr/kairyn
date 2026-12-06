@@ -1,17 +1,17 @@
 ---
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
-stage: build
+stage: gates
 status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: in-progress
+  build: done
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T09:45:09Z
+updated: 2026-12-06T09:46:04Z
 ---
 
 # Log
@@ -31,3 +31,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:45:06Z [build] Eval run 20261206T093747Z (`/run-evals grill`, 10 runs, at e99fd36), summary.md: grill scenario passes every gate: well_formed 9/10, rounds 10/10, records_answers 10/10, restates_answers 10/10, waits_for_answer 10/10, hands_off 10/10, grill_approval_gate 10/10, grill_records_approval 10/10, plain_language 10/10, quality mean 4.5 min 4. grill_from_idea 8/10 (need 9), a scenario this change does not touch (run_from_idea unchanged): one reply with 8 question marks, one that said the idea file was missing. Cost: grill $5.16 (judge $1.86), grill_from_idea $1.71, total $6.86, under the $10 cap.
 - 2026-12-06T09:45:09Z [build] Resumed after a block.
 - 2026-12-06T09:45:09Z [build] Build started.
+- 2026-12-06T09:46:04Z [build] All 4 tasks green. Cost $0.49. Next: gates.
