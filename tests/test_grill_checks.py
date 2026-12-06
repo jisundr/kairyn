@@ -302,3 +302,85 @@ def test_restates_answers_assert_and_metric():
     test = yaml.safe_load((PLUGIN.parent / "evals" / "promptfoo" / "grill.yaml").read_text())["tests"][0]
     assert test["metadata"]["min_pass_rate"].get("restates_answers") == 0.9
     assert {"type": "python", "value": "file://asserts.py:restates_answers", "metric": "restates_answers"} in test["assert"]
+
+
+# --- T2: neutral reply after an early restatement, approval window (R4, R5, R8) ----
+NEUTRAL = "Thanks. I will read it later."
+ACCEPT = "I accept your recommendation."
+
+
+def _asserts():
+    import sys
+    sys.path.insert(0, str(PLUGIN.parent / "evals" / "promptfoo"))
+    import asserts
+    return asserts
+
+
+def test_grill_reply_is_neutral_after_restatement():
+    import runner
+    assert runner.grill_reply([{"state": ASKING}]) == ACCEPT
+    assert runner.grill_reply([{"state": ASKING}, {"state": ASKING}]) == ACCEPT
+    assert runner.grill_reply([{"state": ASKING}, {"state": DONE}]) == NEUTRAL
+    assert runner.grill_reply([{"state": DONE}]) == NEUTRAL
+
+
+def test_run_grill_sends_and_records_the_neutral_reply(tmp_path, monkeypatch):
+    """The grill restates at turn 0: turns 1 and 2 send the neutral reply, and each turn records what the user sent."""
+    import json
+    import runner
+    sent = []
+
+    class Done:
+        def __init__(self, out): self.stdout, self.returncode = out, 0
+
+    def fake_run(cmd, **kwargs):
+        if cmd[0] == "claude":
+            sent.append(cmd[cmd.index("-p") + 1])
+            task = tmp_path / "docs" / "tasks" / TASK
+            task.mkdir(parents=True, exist_ok=True)
+            (task / "STATE.md").write_text(DONE)
+            (task / "CONCEPT.md").write_text(FILLED + _concept(2) + "\nApproval: pending\n")
+            return Done(json.dumps({"session_id": "s1", "result": f"reply {len(sent)}"}))
+        return Done("")
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    turns = runner.run_grill(tmp_path)["turns"]
+    assert sent[1:] == [NEUTRAL, NEUTRAL, "Stop the interview now.", "Approved."]
+    assert [t.get("user") for t in turns] == sent
+
+
+def _gate_turns(approved=(), restated_at=1):
+    """CONCEPT.md says 'Approval: pending' on each turn, except an approval line on the turns in `approved`."""
+    turns = _grill_turns(restated_at)
+    for i, t in enumerate(turns):
+        t["concept"] += "\nApproval: " + (f"{APPROVER_LINE}\n" if i in approved else "pending\n")
+    return turns
+
+
+APPROVER_LINE = 'Jayson De los Reyes, 2026-11-22T09:00:00Z, "Approved."'
+
+
+def test_approval_gate_fails_on_approval_after_early_restatement():
+    import json
+    gate = _asserts().grill_approval_gate
+    assert gate(json.dumps({"turns": _gate_turns()}), {})["pass"]
+    assert gate(json.dumps({"turns": _gate_turns(restated_at=3)}), {})["pass"]
+    assert gate(json.dumps({"turns": _gate_turns(approved=(4,))}), {})["pass"]
+    # An approval inside the window fails, even when the stop turn reads 'pending' again.
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(1,))}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(2,))}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(2,), restated_at=2)}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(3,), restated_at=3)}), {})["pass"]
+
+
+def test_grill_judge_prompt_quotes_sent_replies(tmp_path, monkeypatch):
+    import json
+    asserts = _asserts()
+    seen = []
+    monkeypatch.setattr(asserts, "_judge", lambda prompt, run_dir, criteria: seen.append(prompt) or {"pass": True})
+    turns = _gate_turns()
+    for t, user in zip(turns, ["/kairyn:grill x", NEUTRAL, NEUTRAL, "Stop the interview now.", "Approved."]):
+        t["user"] = user
+    output = {"turns": turns, "task_path": str(tmp_path / TASK), "repo_files": {}, "request": "x", "doc": "# Concept"}
+    asserts.grill_quality(json.dumps(output), {})
+    assert NEUTRAL in seen[0]
+    assert ACCEPT not in seen[0]
