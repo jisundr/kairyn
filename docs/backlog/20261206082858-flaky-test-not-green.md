@@ -1,6 +1,6 @@
 ---
 title: "A test that passes only on re-run is flaky, not green"
-status: triaged
+status: committed
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: low
@@ -18,3 +18,4 @@ review_by:
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
 2026-12-06T22:30:54Z [triage] Kept: afk.py running the green done command twice is cheap and complements the slice 1 evidence check. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
+2026-12-06T23:47:15Z [commit] Committed by Jayson De los Reyes. Task docs/tasks/2026-12-06-flaky-test-not-green/. Status committed.
