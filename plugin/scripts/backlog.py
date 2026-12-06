@@ -20,7 +20,9 @@ before today (UTC).
 
 decide records the owner's decision (git config user.name): status, review_by (park, renew), a
 [triage] log line and the README.md row, which only a kept idea has. keep needs --effort and
---impact; park and renew need --by. A refused decision prints one FAIL: line and changes nothing.
+--impact; park and renew need --by. The current status decides what is allowed: inbox and triaged allow
+keep, park and drop; parked allows renew, keep and drop; any other status allows no decision. A refused
+decision prints one FAIL: line, naming the status and what it allows, and changes nothing.
 
 commit starts a task from a triaged idea: docs/tasks/<UTC date>-<slug>/STATE.md from
 .kairyn/templates/STATE.md, status committed, a [commit] log line, and no README.md row. It prints
@@ -51,6 +53,8 @@ BACKLOG = "docs/backlog"
 LEVELS = ("low", "medium", "high")
 DECISIONS = {"keep": ("triaged", "Kept"), "park": ("parked", "Parked"),
              "renew": ("parked", "Park renewed"), "drop": ("dropped", "Dropped")}
+ALLOWED = {"inbox": ("keep", "park", "drop"), "triaged": ("keep", "park", "drop"),
+           "parked": ("renew", "keep", "drop")}  # any other status allows no decision
 TABLE = "| Idea | Effort | Impact | Notes |"
 README = """# Backlog
 
@@ -216,14 +220,20 @@ def decide(root: Path, a: argparse.Namespace) -> int:
         return fail(f"{a.file} is not an idea file in {BACKLOG}/")
     if not reason:
         return fail("--reason is empty")
-    if a.decision in ("park", "renew") and not a.by:
-        return fail(f"{a.decision} needs --by, the owner's review date")
-    if a.decision == "keep" and not (a.effort and a.impact):
-        return fail("keep needs --effort and --impact, as the owner confirms them")
     parts = split_idea(path.read_text(encoding="utf-8"))
     if not parts:
         return fail(f"{a.file} has no front matter")
     meta, body = parts
+    current = field(meta, "status")
+    allowed = ALLOWED.get(current, ())
+    if a.decision not in allowed:
+        has = f"has status '{current}'" if current else "has no status"
+        allows = f"{', '.join(allowed[:-1])} or {allowed[-1]}" if allowed else "no decision"
+        return fail(f"{path.relative_to(root).as_posix()} {has}; it allows {allows}")
+    if a.decision in ("park", "renew") and not a.by:
+        return fail(f"{a.decision} needs --by, the owner's review date")
+    if a.decision == "keep" and not (a.effort and a.impact):
+        return fail("keep needs --effort and --impact, as the owner confirms them")
     status, verb = DECISIONS[a.decision]
     set_field(meta, "status", status)
     note = f"{verb}: {reason}. Status {status}."
