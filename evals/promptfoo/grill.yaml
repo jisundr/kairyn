@@ -4,6 +4,7 @@ prompts: ["{{scenario}}"]
 providers:
   - id: file://provider.py
     config: {timeout: 1800000}
+# restates_answers passes an early restatement; after it the runner sends GRILL_NEUTRAL, not an accept.
 tests:
   - description: Grill a vague, solution-first request over four turns, stop, then approve the concept
     vars: {scenario: grill}

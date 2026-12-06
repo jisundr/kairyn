@@ -12,6 +12,7 @@ load: on-demand
 | Result | Same every time | A pass rate over N runs |
 | Cost | Under a second, free | Minutes and tokens per eval |
 | Runs | Always | Only when dependencies changed |
+| Command | `uv run pytest` | `/run-evals` |
 
 ## Tests
 
@@ -32,8 +33,6 @@ Each eval's gates live in its `evals/promptfoo/<name>.yaml`, the only source: `m
 
 Judge gate: criterion scores average at least 4, none below 3. Plain language: at most 1.0 ASD-STE100 violations per 100 words.
 
-`grill`: `restates_answers` passes an early restatement; the runner then replies "Thanks. I will read it later." (`GRILL_NEUTRAL`).
-
 ### Running only what changed
 
 Each config starts with a header naming the plugin files it exercises:
@@ -53,11 +52,11 @@ The selector skips an eval when their hash equals the one saved at its last pass
 
 `/run-evals` forks into `.claude/agents/eval-runner.md` (no Edit or Write), runs `evals/run.py` detached (`evals/bg.py`) and returns failures, evidence, cost.
 
-A hash is saved only when every metric passed at 10 runs.
+A hash is saved only when every metric passed at 10 runs. List every plugin file an eval uses in `# depends:`.
 
 ### Evidence and summary
 
-Each run saves `<name>.json`, evidence and `summary.md` to `evals/results/<run-id>/`.
+Each run saves `<name>.json`, evidence and `summary.md` to `evals/results/<run-id>/`. Read them before you claim a result.
 
 `summary.md` ends with cost per scenario and a total, from each run's `cost.jsonl` (`total_cost_usd`, an estimate). A session records its last turn only: on `--resume` the value is cumulative.
 
