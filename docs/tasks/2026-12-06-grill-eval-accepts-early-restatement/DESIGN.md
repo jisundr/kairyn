@@ -7,7 +7,7 @@ summary: "Option A: a pure restatement check, a reactive scripted reply and a cl
 # Design: The multi-turn grill eval must accept an early restatement
 
 ## Approach
-Option A. It keeps the 5 scripted turns, so the turn indexes stay fixed (stop at turn 3). Pure functions in `evals/checks.py` and `evals/runner.py` hold each rule, so pytest proves each one with no `claude` call. No file in `plugin/` changes (D2).
+Option A. It keeps the 5 scripted turns, so the turn indexes stay fixed (stop at turn 3). Pure functions in `evals/checks.py` and `evals/runner.py` hold each rule, so pytest proves each one with no `claude` call. No file in `plugin/` changes (D2). The idea commit sets the idea to committed in `docs/backlog/`.
 
 ## Options
 | Option | What | Cost | Risk |
