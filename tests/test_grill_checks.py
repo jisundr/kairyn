@@ -1,5 +1,6 @@
 """Pure checks for the grill stage (evals/checks.py)."""
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from helpers import PLUGIN
 
@@ -384,3 +385,65 @@ def test_grill_judge_prompt_quotes_sent_replies(tmp_path, monkeypatch):
     asserts.grill_quality(json.dumps(output), {})
     assert NEUTRAL in seen[0]
     assert ACCEPT not in seen[0]
+
+
+SYSTEM_DIRS = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+OWNER_TOOLS = ("rtk", "graphify", "agent-reach")
+
+
+def _owner_path(tmp_path, monkeypatch):
+    """A PATH like the owner's: claude and the owner's tools in one folder."""
+    import os
+    tools = tmp_path / "owner-bin"
+    tools.mkdir()
+    for name in ("claude", *OWNER_TOOLS):
+        (tools / name).write_text("#!/bin/sh\n")
+        (tools / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}/usr/bin{os.pathsep}/bin")
+    return tools
+
+
+def test_clean_env_path_has_only_claude(tmp_path, monkeypatch):
+    import os
+    import shutil
+    import runner
+    tools = _owner_path(tmp_path, monkeypatch)
+    work = tmp_path / "work"
+    work.mkdir()
+    env = runner.clean_env(work)
+    bin_dir = work / "bin"
+    assert env["PATH"].split(os.pathsep) == [str(bin_dir), *SYSTEM_DIRS]
+    assert [p.name for p in bin_dir.iterdir()] == ["claude"]
+    assert (bin_dir / "claude").is_symlink()
+    assert (bin_dir / "claude").resolve() == (tools / "claude").resolve()
+    for name in OWNER_TOOLS:
+        assert shutil.which(name, path=env["PATH"]) is None, name
+    assert env["HOME"] == os.environ["HOME"]
+
+
+def test_run_grill_starts_claude_with_the_clean_path(tmp_path, monkeypatch):
+    import json
+    import os
+    import runner
+    _owner_path(tmp_path, monkeypatch)
+    repo = tmp_path / "work" / "repo"
+    repo.mkdir(parents=True)
+    paths = []
+
+    class Done:
+        def __init__(self, out): self.stdout, self.returncode = out, 0
+
+    def fake_run(cmd, **kwargs):
+        if cmd[0] == "claude":
+            paths.append((kwargs.get("env") or {}).get("PATH"))
+            return Done(json.dumps({"session_id": "s1", "result": "ok"}))
+        return Done("")
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    runner.run_grill(repo)
+    assert len(paths) == 5
+    for path in paths:
+        dirs = path.split(os.pathsep)
+        assert dirs[1:] == SYSTEM_DIRS
+        bin_dir = Path(dirs[0])
+        assert [p.name for p in bin_dir.iterdir()] == ["claude"]
+        assert repo not in bin_dir.parents   # the grill's git status does not see the bin folder
