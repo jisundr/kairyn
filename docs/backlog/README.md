@@ -14,7 +14,6 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 | [AFK runs with skipped permissions only in a sandbox](20261206082857-afk-sandbox-check.md) | medium | high | afk.py and afk.yml; script tests |
 | [AFK sessions pin the effort level and record the model ID](20261206082858-pin-effort-and-model-id.md) | low | medium | one re-baseline eval run, shared with clean-eval-env |
 | [A human can review the tests before the code is written](20261206082858-review-tests-before-code.md) | medium | high | opt-in; reuses the (approval) stop |
-| [A script flags vague words in acceptance criteria](20261206082858-vague-criteria-check.md) | low | medium | script check; hedge-words-in-backticks is parked |
 | [Every eval runs with a clean PATH and no user settings](20261206085742-clean-eval-env.md) | low | medium | dev repo only; extends runner.clean_env (#102); overlaps product-grill-hardening (eval PATH) |
 
 Rechecked 2026-12-06 against knowledge-base `e997294` (from `be5dbfa`): captured ten inbox ideas, afk-sandbox-check to vague-criteria-check. The next sync starts from `e997294`.
