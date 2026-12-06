@@ -117,7 +117,7 @@ def _text(content) -> str:
 
 
 def read_log(path: str):
-    """(runs in log order, the last assistant text) from a session log."""
+    """(runs in log order, the last assistant text, the count of JSON rows read) from a session log."""
     uses, results, last = {}, {}, ""
     order, rows = [], 0
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -169,7 +169,7 @@ def problem(claim: Claim, runs: list):
     if not any(matches.values()):
         names = ", ".join(f"`{c}`" for c in claim.commands)
         return f"{names} did not run in this session: run it, then claim the result"
-    fixed = bool(re.search(r"\bfixed\b", claim.sentence, re.I))
+    fixed = bool(re.search(r"\bfixed\b", SPAN.sub(" ", claim.sentence), re.I))
     missing = []
     for command, found in matches.items():
         if not found:
