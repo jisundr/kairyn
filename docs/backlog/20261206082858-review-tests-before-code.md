@@ -1,6 +1,6 @@
 ---
 title: "A human can review the tests before the code is written"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: medium
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact high proposed by the AI.
+2026-12-06T22:30:54Z [triage] Kept: an opt-in stop after the test commits can reuse the existing approval slice stop and approve command. Status triaged. Effort medium, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

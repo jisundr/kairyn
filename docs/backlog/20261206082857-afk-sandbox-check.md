@@ -1,6 +1,6 @@
 ---
 title: "AFK runs with skipped permissions only in a sandbox"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: medium
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:57Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact high proposed by the AI.
+2026-12-06T22:30:54Z [triage] Kept: afk.py runs bypassPermissions on the host with no sandbox or credentials check, a real safety gap. Status triaged. Effort medium, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
