@@ -322,6 +322,68 @@ def test_decide_refuses_a_missing_idea(repo):
     assert result.stdout.startswith("FAIL:")
 
 
+# --- decide checks the current status (2026-12-06-decide-checks-status; AC1-AC5) ---------
+
+ALLOWED_PAIRS = [("inbox", "keep", "triaged"), ("inbox", "park", "parked"), ("inbox", "drop", "dropped"),
+                 ("triaged", "keep", "triaged"), ("triaged", "park", "parked"), ("triaged", "drop", "dropped"),
+                 ("parked", "renew", "parked"), ("parked", "keep", "triaged"), ("parked", "drop", "dropped")]
+REFUSED_PAIRS = [("parked", "park")] + [(s, d) for s in ("committed", "dropped") for d in ("keep", "park", "drop")] \
+    + [(s, "renew") for s in ("inbox", "triaged", "committed", "dropped")]
+ALLOWS = {"parked": "it allows renew, keep or drop", "committed": "it allows no decision",
+          "dropped": "it allows no decision", "inbox": "it allows keep, park or drop",
+          "triaged": "it allows keep, park or drop"}
+
+
+def decision_flags(decision):
+    """Every flag the decision needs, so only the status can refuse it."""
+    by = (today() + timedelta(days=30)).isoformat()
+    return {"keep": ("--effort", "low", "--impact", "high"), "park": ("--by", by),
+            "renew": ("--by", by), "drop": ()}[decision] + ("--reason", "Owner said so")
+
+
+@pytest.mark.parametrize("status,decision,after", ALLOWED_PAIRS)
+def test_decide_allows_a_decision_the_status_allows(repo, status, decision, after):
+    idea = write_idea(repo, f"{status}-{decision}", status, review_by="2026-11-01" if status == "parked" else "")
+    result = decide(repo, idea, decision, *decision_flags(decision))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(idea)["status"] == after
+
+
+@pytest.mark.parametrize("status,decision", REFUSED_PAIRS)
+def test_decide_refuses_a_decision_the_status_does_not_allow(repo, status, decision):
+    idea = write_idea(repo, f"{status}-{decision}", status, review_by="2026-11-01" if status == "parked" else "")
+    readme = repo / "docs" / "backlog" / "README.md"
+    readme.write_text("# Backlog\n\n" + README_HEADER + "\n|---|---|---|---|\n")
+    before = (idea.read_bytes(), readme.read_bytes())
+    result = decide(repo, idea, decision, *decision_flags(decision))
+    assert result.returncode == 1
+    [line] = result.stdout.splitlines()
+    assert line.startswith("FAIL:") and not result.stderr, result.stdout + result.stderr
+    assert rel(repo, idea) in line and f"status '{status}'" in line and ALLOWS[status] in line, line
+    assert (idea.read_bytes(), readme.read_bytes()) == before
+
+
+def test_decide_refuses_on_status_before_asking_for_flags(repo):
+    idea = write_idea(repo, "closed", "committed")
+    result = decide(repo, idea, "keep", "--reason", "Reopen")
+    assert result.returncode == 1
+    assert "status 'committed'" in result.stdout, result.stdout
+
+
+def test_decide_refuses_an_idea_with_no_status(repo):
+    idea = write_idea(repo, "blank", "")
+    result = decide(repo, idea, "drop", "--reason", "x")
+    assert result.returncode == 1
+    assert "has no status" in result.stdout and "it allows no decision" in result.stdout, result.stdout
+
+
+def test_decide_has_no_override_flag():
+    result = subprocess.run([sys.executable, str(BACKLOG), "decide", "--help"], capture_output=True, text=True)
+    assert result.returncode == 0
+    flags = set(re.findall(r"(?<![\w-])(--?[a-z][\w-]*)", result.stdout))
+    assert flags == {"-h", "--help", "--root", "--reason", "--by", "--effort", "--impact"}, flags
+
+
 # --- commit (T3; AC5, R12-R14) ---------------------------------------------------
 
 TEMPLATE = PLUGIN / "templates" / "STATE.md"
