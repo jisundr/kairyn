@@ -449,12 +449,10 @@ def test_run_grill_starts_claude_with_the_clean_path(tmp_path, monkeypatch):
         assert repo not in bin_dir.parents   # the grill's git status does not see the bin folder
 
 
-def test_testing_doc_notes_the_grill_restatement_rule():
-    """T4: the testing doc names the restates_answers check and the neutral reply, so a reader knows an early restatement passes."""
+def test_grill_yaml_notes_the_restatement_rule():
+    """T4: grill.yaml names the restates_answers check and the neutral reply; the testing doc is at its budget."""
     from helpers import ROOT
 
-    from runner import GRILL_NEUTRAL
-
-    text = (ROOT / ".harness" / "workflows" / "testing-and-evals.md").read_text()
+    text = (ROOT / "evals" / "promptfoo" / "grill.yaml").read_text()
     assert "restates_answers" in text
-    assert GRILL_NEUTRAL in text
+    assert "GRILL_NEUTRAL" in text
