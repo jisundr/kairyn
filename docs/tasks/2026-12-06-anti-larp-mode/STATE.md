@@ -2,16 +2,16 @@
 task: 2026-12-06-anti-larp-mode
 title: "Anti-larp mode: no faked understanding or faked results"
 stage: review
-status: in-progress   # in-progress | blocked | done
+status: blocked   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
   build: done
-  gates: pending
-  review: pending
+  gates: done
+  review: done
 created: 2026-12-06T08:22:20Z
-updated: 2026-12-06T08:41:52Z
+updated: 2026-12-06T08:47:16Z
 ---
 
 # Log
@@ -25,3 +25,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:31:08Z [design] DESIGN.md written: option A, evidence.py Stop hook, tasks T1-T4. Waiting for the owner's approval.
 - 2026-12-06T08:33:32Z [design] Approved by Jayson De los Reyes via the coordinator, with one change: a block cap of 3 in a row, then a warning. Build by hand on feat/anti-larp-evidence-check.
 - 2026-12-06T08:41:52Z [build] T1-T4 built by hand, test first; fix round for review findings F1, F2. See BUILD.md, REVIEW.md.
+- 2026-12-06T08:47:16Z [gates] Rebased onto 74607af. testing 1099 passed, contract pass; evals gate lists check, init, milestones, tasks, upgrade: not run, waiting for the owner's cost decision. Merge decision pending.

@@ -32,8 +32,8 @@ accessibility, performance, observability and security: not set. evals: the `che
 - `plugin/hooks/hooks.json`: a broken entry stops every Stop hook of the plugin.
 
 ## Findings
-- F1 (fixed, c420a96 and e663285): "fixed" in a code span such as `--fixed-strings` made the claim need a failed run.
-- F2 (fixed, e663285): the `read_log` docstring named two values; it returns three.
+- F1 (fixed, b5bd3ac and a408182): "fixed" in a code span such as `--fixed-strings` made the claim need a failed run.
+- F2 (fixed, a408182): the `read_log` docstring named two values; it returns three.
 - F3 (open, accepted as K1 and K2): workers often pipe test output (`| tail`). Each such claim blocks until the worker runs the plain command. The real-log check on this build session showed it.
 
 Decision: pending
