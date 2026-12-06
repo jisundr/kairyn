@@ -237,13 +237,10 @@ def test_digest_ends_with_the_decisions_line(repo):
     assert [line.startswith("/kairyn:triage") for line in result.stdout.splitlines()].count(True) == 1
     got = entries(last)
     assert set(got) == {rel(repo, inbox), rel(repo, stale)}, last
-    for path, entry in got.items():
-        for slot in ("keep <effort> <impact>", "park <YYYY-MM-DD>", "drop", "because <reason>"):
-            assert slot in entry, (slot, entry)
-    assert "renew" not in got[rel(repo, inbox)], "renew is for a parked idea"
-    assert "renew <YYYY-MM-DD>" in got[rel(repo, stale)]
     assert got[rel(repo, inbox)] == "{keep <effort> <impact> | park <YYYY-MM-DD> | drop} because <reason>", \
         "the reason is outside the choices, so it is not read as part of drop"
+    assert got[rel(repo, stale)] == "{renew <YYYY-MM-DD> | keep <effort> <impact> | drop} because <reason>", \
+        "the choices are what decide allows for the idea's status"
 
 
 def test_digest_with_nothing_to_triage_prints_no_line(repo):
