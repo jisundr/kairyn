@@ -1,6 +1,6 @@
 ---
 title: "backlog.py decide does not check the current status"
-status: triaged
+status: committed
 requester: "Jayson De los Reyes"
 date: 2026-11-28
 effort: low
@@ -18,3 +18,4 @@ review_by:
 
 2026-11-28T12:48:32Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
 2026-11-28T13:26:46Z [triage] Kept: decide reopens dropped or committed ideas; a script check and tests fix it. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
+2026-12-06T08:26:10Z [commit] Committed by Jayson De los Reyes. Task docs/tasks/2026-12-06-decide-checks-status/. Status committed.
