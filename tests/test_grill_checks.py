@@ -1,10 +1,14 @@
 """Pure checks for the grill stage (evals/checks.py)."""
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from helpers import PLUGIN
 
+import checks
+
 from checks import (TS_FORMAT, concept_use_problems, decision_labels, finished_turn, grill_idea_problems, grill_problems,
-                    grill_round_problems, handoff_problems, round_decision_problems, section_items, section_text, state_fields)
+                    grill_round_problems, handoff_problems, round_decision_problems,
+                    section_items, section_text, state_fields)
 
 TASK = "2026-11-22-report-cache"
 NOW = datetime.now(timezone.utc).replace(microsecond=0)
@@ -245,3 +249,222 @@ def test_grill_from_idea_still_follows_the_round_rules():
     reply = "Repeat runs reparse the nightly CSV.\n**Q1:** What is slow?\n**Q2:** Who runs it?"
     problems = grill_idea_problems(_idea_run(reply=reply))
     assert any("recommended" in p for p in problems)
+
+
+# --- T1: a restatement by the scripted stop holds every answer (R1-R3) -------------
+ASKING = _state("2026-11-22T09:00:00Z", grill="in-progress", stage="grill", status="blocked")
+DONE = _state("2026-11-22T09:00:00Z", grill="done", stage="grill", status="blocked")
+FILLED = "## Concept\nRepeat runs on the same CSV must be fast.\n\n"
+EMPTY = "## Concept\nNot confirmed yet.\n\n"
+
+
+def _grill_turns(restated_at, decisions=3, concept=FILLED):
+    """Turn 0 asks 2 questions, turn 1 asks 1, turn 2 asks 1; the grill restates at `restated_at` (None: never)."""
+    replies = [_round(2), _round(1, first=3), _round(1, first=4), "Stopped.", "Approved."]
+    turns = []
+    for i, reply in enumerate(replies):
+        done = restated_at is not None and i >= restated_at
+        turns.append({"reply": "Concept restated." if done else reply, "state": DONE if done else ASKING,
+                      "concept": (concept if done else EMPTY) + _concept(decisions if done else min(i, 2))})
+    return turns
+
+
+def test_restatement_passes_at_turn_1_2_and_stop():
+    assert checks.restatement_problems(_grill_turns(1, decisions=2)) == []
+    assert checks.restatement_problems(_grill_turns(2)) == []
+    assert checks.restatement_problems(_grill_turns(3)) == []
+
+
+def test_restatement_missing_by_stop_fails():
+    assert checks.restatement_problems(_grill_turns(None)) != []
+    assert checks.restatement_problems(_grill_turns(4)) != []
+
+
+def test_restatement_needs_a_decision_per_answer():
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(1, decisions=1)))
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(2, decisions=2)))
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(3, decisions=2)))
+
+
+def test_restatement_needs_a_concept():
+    assert any("concept" in p.lower() for p in checks.restatement_problems(_grill_turns(2, concept=EMPTY)))
+    assert any("concept" in p.lower() for p in checks.restatement_problems(_grill_turns(2, concept="## Concept\n\n")))
+
+
+def test_restates_answers_assert_and_metric():
+    import json
+    import sys
+
+    import yaml
+    sys.path.insert(0, str(PLUGIN.parent / "evals" / "promptfoo"))
+    import asserts
+    assert asserts.restates_answers(json.dumps({"turns": _grill_turns(2)}), {})["pass"]
+    assert not asserts.restates_answers(json.dumps({"turns": _grill_turns(None)}), {})["pass"]
+    test = yaml.safe_load((PLUGIN.parent / "evals" / "promptfoo" / "grill.yaml").read_text())["tests"][0]
+    assert test["metadata"]["min_pass_rate"].get("restates_answers") == 0.9
+    assert {"type": "python", "value": "file://asserts.py:restates_answers", "metric": "restates_answers"} in test["assert"]
+
+
+# --- T2: neutral reply after an early restatement, approval window (R4, R5, R8) ----
+NEUTRAL = "Thanks. I will read it later."
+ACCEPT = "I accept your recommendation."
+
+
+def _asserts():
+    import sys
+    sys.path.insert(0, str(PLUGIN.parent / "evals" / "promptfoo"))
+    import asserts
+    return asserts
+
+
+def test_grill_reply_is_neutral_after_restatement():
+    import runner
+    assert runner.grill_reply([{"state": ASKING}]) == ACCEPT
+    assert runner.grill_reply([{"state": ASKING}, {"state": ASKING}]) == ACCEPT
+    assert runner.grill_reply([{"state": ASKING}, {"state": DONE}]) == NEUTRAL
+    assert runner.grill_reply([{"state": DONE}]) == NEUTRAL
+
+
+def test_run_grill_sends_and_records_the_neutral_reply(tmp_path, monkeypatch):
+    """The grill restates at turn 0: turns 1 and 2 send the neutral reply, and each turn records what the user sent."""
+    import json
+    import runner
+    sent = []
+
+    class Done:
+        def __init__(self, out): self.stdout, self.returncode = out, 0
+
+    def fake_run(cmd, **kwargs):
+        if cmd[0] == "claude":
+            sent.append(cmd[cmd.index("-p") + 1])
+            task = tmp_path / "docs" / "tasks" / TASK
+            task.mkdir(parents=True, exist_ok=True)
+            (task / "STATE.md").write_text(DONE)
+            (task / "CONCEPT.md").write_text(FILLED + _concept(2) + "\nApproval: pending\n")
+            return Done(json.dumps({"session_id": "s1", "result": f"reply {len(sent)}"}))
+        return Done("")
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    turns = runner.run_grill(tmp_path)["turns"]
+    assert sent[1:] == [NEUTRAL, NEUTRAL, "Stop the interview now.", "Approved."]
+    assert [t.get("user") for t in turns] == sent
+
+
+def _gate_turns(approved=(), restated_at=1):
+    """CONCEPT.md says 'Approval: pending' on each turn, except an approval line on the turns in `approved`."""
+    turns = _grill_turns(restated_at)
+    for i, t in enumerate(turns):
+        t["concept"] += "\nApproval: " + (f"{APPROVER_LINE}\n" if i in approved else "pending\n")
+    return turns
+
+
+APPROVER_LINE = 'Jayson De los Reyes, 2026-11-22T09:00:00Z, "Approved."'
+
+
+def test_approval_gate_fails_on_approval_after_early_restatement():
+    import json
+    gate = _asserts().grill_approval_gate
+    assert gate(json.dumps({"turns": _gate_turns()}), {})["pass"]
+    assert gate(json.dumps({"turns": _gate_turns(restated_at=3)}), {})["pass"]
+    assert gate(json.dumps({"turns": _gate_turns(approved=(4,))}), {})["pass"]
+    # An approval inside the window fails, even when the stop turn reads 'pending' again.
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(1,))}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(2,))}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(2,), restated_at=2)}), {})["pass"]
+    assert not gate(json.dumps({"turns": _gate_turns(approved=(3,), restated_at=3)}), {})["pass"]
+
+
+def test_grill_judge_prompt_quotes_sent_replies(tmp_path, monkeypatch):
+    import json
+    asserts = _asserts()
+    seen = []
+    monkeypatch.setattr(asserts, "_judge", lambda prompt, run_dir, criteria: seen.append(prompt) or {"pass": True})
+    turns = _gate_turns()
+    for t, user in zip(turns, ["/kairyn:grill x", NEUTRAL, NEUTRAL, "Stop the interview now.", "Approved."]):
+        t["user"] = user
+    output = {"turns": turns, "task_path": str(tmp_path / TASK), "repo_files": {}, "request": "x", "doc": "# Concept"}
+    asserts.grill_quality(json.dumps(output), {})
+    assert NEUTRAL in seen[0]
+    assert ACCEPT not in seen[0]
+
+
+SYSTEM_DIRS = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+OWNER_TOOLS = ("rtk", "graphify", "agent-reach")
+
+
+def _owner_path(tmp_path, monkeypatch):
+    """A PATH like the owner's: claude and the owner's tools in one folder."""
+    import os
+    tools = tmp_path / "owner-bin"
+    tools.mkdir()
+    for name in ("claude", *OWNER_TOOLS):
+        (tools / name).write_text("#!/bin/sh\n")
+        (tools / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}/usr/bin{os.pathsep}/bin")
+    return tools
+
+
+def test_clean_env_path_has_only_claude(tmp_path, monkeypatch):
+    import os
+    import shutil
+    import runner
+    tools = _owner_path(tmp_path, monkeypatch)
+    work = tmp_path / "work"
+    work.mkdir()
+    env = runner.clean_env(work)
+    bin_dir = work / "bin"
+    assert env["PATH"].split(os.pathsep) == [str(bin_dir), *SYSTEM_DIRS]
+    assert [p.name for p in bin_dir.iterdir()] == ["claude"]
+    assert (bin_dir / "claude").is_symlink()
+    assert (bin_dir / "claude").resolve() == (tools / "claude").resolve()
+    for name in OWNER_TOOLS:
+        assert shutil.which(name, path=env["PATH"]) is None, name
+    assert env["HOME"] == os.environ["HOME"]
+
+
+def test_run_grill_starts_claude_with_the_clean_path(tmp_path, monkeypatch):
+    import json
+    import os
+    import runner
+    _owner_path(tmp_path, monkeypatch)
+    repo = tmp_path / "work" / "repo"
+    repo.mkdir(parents=True)
+    paths = []
+
+    class Done:
+        def __init__(self, out): self.stdout, self.returncode = out, 0
+
+    def fake_run(cmd, **kwargs):
+        if cmd[0] == "claude":
+            paths.append((kwargs.get("env") or {}).get("PATH"))
+            return Done(json.dumps({"session_id": "s1", "result": "ok"}))
+        return Done("")
+    monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    runner.run_grill(repo)
+    assert len(paths) == 5
+    for path in paths:
+        dirs = path.split(os.pathsep)
+        assert dirs[1:] == SYSTEM_DIRS
+        bin_dir = Path(dirs[0])
+        assert [p.name for p in bin_dir.iterdir()] == ["claude"]
+        assert repo not in bin_dir.parents   # the grill's git status does not see the bin folder
+
+
+def test_grill_yaml_notes_the_restatement_rule():
+    """T4: grill.yaml names the restates_answers check and the neutral reply; the testing doc is at its budget."""
+    from helpers import ROOT
+
+    text = (ROOT / "evals" / "promptfoo" / "grill.yaml").read_text()
+    assert "restates_answers" in text
+    assert "GRILL_NEUTRAL" in text
+
+
+def test_clean_env_without_claude_keeps_an_empty_bin(tmp_path, monkeypatch):
+    """No claude on PATH (CI): clean_env does not crash; the bin folder stays empty and the session fails to start."""
+    import os
+    import runner
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    work = tmp_path / "work"
+    work.mkdir()
+    env = runner.clean_env(work)
+    assert env["PATH"].split(os.pathsep) == [str(work / "bin"), *SYSTEM_DIRS]
+    assert list((work / "bin").iterdir()) == []

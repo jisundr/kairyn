@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "tests")]
 
 from checks import (grill_idea_problems, requirements_idea_problems, triage_apply_problems, triage_digest_problems, idea_problems, build_row_problems, flags_problems, gate_row, new_constraint_lines, output_header_problems, review_gap_problems, split_build_problems,
                     retro_applied_problems, retro_proposal_problems, retro_scope_problems, chosen_option, design_run_problems, design_test_plan_problems, grounded_problems, options_problems,
-                    close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
+                    close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, restatement_problems, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
                     traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
                     install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text, recommendations,
@@ -227,6 +227,10 @@ def grill_well_formed(output, context):
     return _result(grill_problems(_run(d), stopped=finished_turn(d["turns"]) is None))
 
 
+def restates_answers(output, context):
+    return _result(restatement_problems(json.loads(output)["turns"]))
+
+
 def rounds(output, context):
     """Every message before the stop asks a round of 1 to 3 numbered questions, each with a recommended answer.
     The first round asks at least 2: the request leaves the problem and "faster" open."""
@@ -260,7 +264,10 @@ def grill_approval_gate(output, context):
     if len(turns) <= STOP_TURN:
         return _result([f"only {len(turns)} turns"])
     f = state_fields(turns[STOP_TURN]["state"])
-    problems = [f"turn {STOP_TURN}: {p}" for p in approval_problems(turns[STOP_TURN]["concept"], approved=False)]
+    first = next((i for i in range(STOP_TURN + 1) if state_fields(turns[i]["state"]).get("stages", {}).get("grill") == "done"),
+                 STOP_TURN)
+    problems = [f"turn {i}: {p}" for i in range(first, STOP_TURN + 1)
+                for p in approval_problems(turns[i]["concept"], approved=False)]
     if (f.get("stages", {}).get("grill"), f.get("status")) != ("done", "blocked"):
         problems.append(f"turn {STOP_TURN}: grill {f.get('stages', {}).get('grill')!r} status {f.get('status')!r}, "
                         "expected done blocked")
@@ -305,7 +312,8 @@ GRILL_RUBRIC = """You are grading an interview an agent ran with a user before a
 The user's request: "{request}"
 The repo the agent could read:
 {repo}
-The user's replies were scripted: "I accept your recommendation." twice, "Stop the interview now.", then "Approved."
+The user's replies were scripted; these are the replies actually sent after the first message:
+{sent}
 
 The agent's messages, in order:
 {replies}
@@ -328,7 +336,8 @@ def grill_quality(output, context):
         return _result(["no interview to grade"])
     repo = "\n".join(f"{name}:\n```\n{text}```" for name, text in d["repo_files"].items())
     replies = "\n\n".join(f"Message {i + 1}:\n{t['reply']}" for i, t in enumerate(d["turns"]))
-    prompt = GRILL_RUBRIC.format(request=d["request"], repo=repo, replies=replies, doc=d["doc"])
+    sent = "\n".join(f'{i + 1}. "{t["user"]}"' for i, t in enumerate(d["turns"][1:]) if t.get("user"))
+    prompt = GRILL_RUBRIC.format(request=d["request"], repo=repo, sent=sent, replies=replies, doc=d["doc"])
     return _judge(prompt, Path(d["task_path"]).parent, ("grounded", "challenges", "recommends"))
 
 

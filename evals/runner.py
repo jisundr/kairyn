@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -238,7 +239,15 @@ GRILL_README = ("# Order report\n\n`python report.py` prints the total per custo
                 "The CSV is exported once a night and has about 5 million rows. Python 3.12, no dependencies.\n")
 # Scripted user: accept twice, stop, then approve the concept. Each answer fits any question, so the run does not
 # depend on wording. The stop is not approval: only "Approved." records the line and hands off to requirements.
-GRILL_ANSWERS = ["I accept your recommendation.", "I accept your recommendation.", "Stop the interview now.", "Approved."]
+GRILL_ACCEPT = "I accept your recommendation."
+GRILL_NEUTRAL = "Thanks. I will read it later."   # sent instead of an accept once the grill has restated the concept
+GRILL_ANSWERS = [GRILL_ACCEPT, GRILL_ACCEPT, "Stop the interview now.", "Approved."]
+
+
+def grill_reply(turns: list[dict]) -> str:
+    """The reply to the last turn: neutral once any snapshot shows grill done (an accept would approve a restatement)."""
+    done = any(re.search(r"^\s+grill:\s*done\b", t["state"], re.M) for t in turns)
+    return GRILL_NEUTRAL if done else GRILL_ACCEPT
 
 
 def make_grill_repo(repo: Path) -> Path:
@@ -252,18 +261,36 @@ def task_dirs(repo: Path) -> list[Path]:
     return sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
 
 
+def clean_env(work: Path) -> dict:
+    """The session's environment with a PATH of only claude and the system folders, so no owner tool runs."""
+    bin_dir = work / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    link, claude_path = bin_dir / "claude", shutil.which("claude")
+    if claude_path and not link.is_symlink():   # no claude (CI): an empty bin, the session fails to start
+        link.symlink_to(claude_path)
+    return {**os.environ, "PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])}
+
+
 def run_grill(repo: Path) -> dict:
     """Five turns: /kairyn:grill, two accepted recommendations, a stop, an approval. Snapshots STATE.md and CONCEPT.md."""
     subprocess.run(["git", "config", "user.name", APPROVER], cwd=repo, check=True)
-    turns = []
+    turns, sent = [], []
+
+    def send(prompt):
+        sent.append(prompt)
+        return prompt
 
     def snapshot(i, reply):
         tasks = task_dirs(repo)
         read = lambda name: (tasks[0] / name).read_text() if len(tasks) == 1 and (tasks[0] / name).exists() else ""
-        turns.append({"reply": reply, "state": read("STATE.md"), "concept": read("CONCEPT.md")})
+        turns.append({"reply": reply, "state": read("STATE.md"), "concept": read("CONCEPT.md"), "user": sent[i]})
+
+    def accepting(_replies):
+        return send(grill_reply(turns))
 
     start = utcnow()
-    claude_session([f"/kairyn:grill {GRILL_REQUEST}", *GRILL_ANSWERS], repo, plugin=True, model=MODEL, on_turn=snapshot)
+    prompts = [send(f"/kairyn:grill {GRILL_REQUEST}"), accepting, accepting, *(lambda _r, a=a: send(a) for a in GRILL_ANSWERS[2:])]
+    claude_session(prompts, repo, plugin=True, model=MODEL, on_turn=snapshot, env=clean_env(repo.parent))
     tasks = task_dirs(repo)
     return {"task": tasks[0] if len(tasks) == 1 else None, "turns": turns, "start": start, "end": utcnow()}
 
