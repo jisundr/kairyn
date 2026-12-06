@@ -1,0 +1,8 @@
+{"type":"user","message":{"role":"user","content":"Run the tests and fix the bug."},"sessionId":"00000000-0000-0000-0000-000000000000"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Running the tests."},{"type":"tool_use","id":"toolu_01","name":"Bash","input":{"command":"uv run pytest","description":"Run the tests"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Exit code 1\nFAILED tests/test_app.py::test_add - assert 3 == 4\n1 failed, 9 passed","is_error":true,"tool_use_id":"toolu_01"}]},"toolUseResult":"Error: Exit code 1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_02","name":"Edit","input":{"file_path":"/repo/app.py","old_string":"a - b","new_string":"a + b"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"The file /repo/app.py has been updated.","tool_use_id":"toolu_02"}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_03","name":"Bash","input":{"command":"uv run pytest","description":"Run the tests again"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"10 passed in 0.12s","is_error":false,"tool_use_id":"toolu_03"}]},"toolUseResult":{"stdout":"10 passed in 0.12s","stderr":"","interrupted":false,"isImage":false}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Fixed: `uv run pytest` passes."}]}}
