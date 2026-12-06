@@ -3,8 +3,11 @@ from datetime import datetime, timedelta, timezone
 
 from helpers import PLUGIN
 
+import checks
+
 from checks import (TS_FORMAT, concept_use_problems, decision_labels, finished_turn, grill_idea_problems, grill_problems,
-                    grill_round_problems, handoff_problems, round_decision_problems, section_items, section_text, state_fields)
+                    grill_round_problems, handoff_problems, round_decision_problems,
+                    section_items, section_text, state_fields)
 
 TASK = "2026-11-22-report-cache"
 NOW = datetime.now(timezone.utc).replace(microsecond=0)
@@ -245,3 +248,57 @@ def test_grill_from_idea_still_follows_the_round_rules():
     reply = "Repeat runs reparse the nightly CSV.\n**Q1:** What is slow?\n**Q2:** Who runs it?"
     problems = grill_idea_problems(_idea_run(reply=reply))
     assert any("recommended" in p for p in problems)
+
+
+# --- T1: a restatement by the scripted stop holds every answer (R1-R3) -------------
+ASKING = _state("2026-11-22T09:00:00Z", grill="in-progress", stage="grill", status="blocked")
+DONE = _state("2026-11-22T09:00:00Z", grill="done", stage="grill", status="blocked")
+FILLED = "## Concept\nRepeat runs on the same CSV must be fast.\n\n"
+EMPTY = "## Concept\nNot confirmed yet.\n\n"
+
+
+def _grill_turns(restated_at, decisions=3, concept=FILLED):
+    """Turn 0 asks 2 questions, turn 1 asks 1, turn 2 asks 1; the grill restates at `restated_at` (None: never)."""
+    replies = [_round(2), _round(1, first=3), _round(1, first=4), "Stopped.", "Approved."]
+    turns = []
+    for i, reply in enumerate(replies):
+        done = restated_at is not None and i >= restated_at
+        turns.append({"reply": "Concept restated." if done else reply, "state": DONE if done else ASKING,
+                      "concept": (concept if done else EMPTY) + _concept(decisions if done else min(i, 2))})
+    return turns
+
+
+def test_restatement_passes_at_turn_1_2_and_stop():
+    assert checks.restatement_problems(_grill_turns(1, decisions=2)) == []
+    assert checks.restatement_problems(_grill_turns(2)) == []
+    assert checks.restatement_problems(_grill_turns(3)) == []
+
+
+def test_restatement_missing_by_stop_fails():
+    assert checks.restatement_problems(_grill_turns(None)) != []
+    assert checks.restatement_problems(_grill_turns(4)) != []
+
+
+def test_restatement_needs_a_decision_per_answer():
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(1, decisions=1)))
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(2, decisions=2)))
+    assert any("decision" in p for p in checks.restatement_problems(_grill_turns(3, decisions=2)))
+
+
+def test_restatement_needs_a_concept():
+    assert any("concept" in p.lower() for p in checks.restatement_problems(_grill_turns(2, concept=EMPTY)))
+    assert any("concept" in p.lower() for p in checks.restatement_problems(_grill_turns(2, concept="## Concept\n\n")))
+
+
+def test_restates_answers_assert_and_metric():
+    import json
+    import sys
+
+    import yaml
+    sys.path.insert(0, str(PLUGIN.parent / "evals" / "promptfoo"))
+    import asserts
+    assert asserts.restates_answers(json.dumps({"turns": _grill_turns(2)}), {})["pass"]
+    assert not asserts.restates_answers(json.dumps({"turns": _grill_turns(None)}), {})["pass"]
+    test = yaml.safe_load((PLUGIN.parent / "evals" / "promptfoo" / "grill.yaml").read_text())["tests"][0]
+    assert test["metadata"]["min_pass_rate"].get("restates_answers") == 0.9
+    assert {"type": "python", "value": "file://asserts.py:restates_answers", "metric": "restates_answers"} in test["assert"]
