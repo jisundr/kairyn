@@ -2,7 +2,7 @@
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
 stage: gates
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T09:46:04Z
+updated: 2026-12-06T09:46:06Z
 ---
 
 # Log
@@ -32,3 +32,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:45:09Z [build] Resumed after a block.
 - 2026-12-06T09:45:09Z [build] Build started.
 - 2026-12-06T09:46:04Z [build] All 4 tasks green. Cost $0.49. Next: gates.
+- 2026-12-06T09:46:06Z [build] Blocked: git push failed:  behind hint: its remote counterpart. If you want to integrate the remote changes, hint: use 'git pull' before pushing again. hint: See the 'Note about fast-forwards' in 'git push --help' for details.
