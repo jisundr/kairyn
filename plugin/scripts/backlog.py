@@ -265,7 +265,8 @@ def entry(part: str) -> tuple[str, argparse.Namespace | str]:
     file = name if "/" in name else f"{BACKLOG}/{name}"
     if not m:
         return file, f"write <idea> <decision> [values] because <reason>, not '{part}'"
-    decision, values, reason = m.group(2), m.group(3).split(), m.group(4)
+    decision, reason = m.group(2), m.group(4).strip().strip("'\"").strip()
+    values = [v.strip("'\"") for v in m.group(3).split()]
     if decision not in DECISIONS:
         return file, f"{decision} is not one of {', '.join(DECISIONS)}"
     if len(values) != len(SLOTS[decision]):
@@ -464,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
         d.add_argument(name, choices=LEVELS)
     p = sub.add_parser("apply")
     p.add_argument("--root", type=Path, default=Path("."))
-    p.add_argument("line")
+    p.add_argument("line", nargs="+")
     m = sub.add_parser("commit")
     m.add_argument("--root", type=Path, default=Path("."))
     m.add_argument("file")
@@ -479,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "digest":
         return digest(root)
     if a.cmd == "apply":
-        return apply(root, a.line)
+        return apply(root, " ".join(a.line))
     if a.cmd == "commit":
         return commit(root, a.file)
     return capture(root, a) if a.cmd == "capture" else decide(root, a)
