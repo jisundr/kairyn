@@ -36,4 +36,4 @@ A stale park also shows `renew <YYYY-MM-DD>`. A filled entry: `docs/backlog/x.md
 | AC6 the typed line applies with no permission prompt | T3 | Manual: in a real session, run `/kairyn:triage`, type the line it prints; no permission prompt. A manual PR test-plan row. |
 | AC7 one bad entry prints `FAIL:`, the others apply | T2, T3 | Manual, same session: one entry with no date for park. |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T08:35:11Z, "Approved the design (option B); cap raised to $12 for the 10-run triage eval (owner, via the coordinator, 2026-12-06)"
