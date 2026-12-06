@@ -15,7 +15,7 @@ a leading `cd <dir> &&`, `rtk` or `rtk proxy` removed. A claim passes when at le
 last run of each span that ran backs it: it passed, ran in the foreground, and no pipe, `||` or trailing
 `; true` hid its exit code. A claim with "fixed" also needs a failed run of the span before that last run.
 Else the hook prints {"decision": "block", "reason": ...} with one line per claim: the sentence and what
-is missing.
+is missing. The reason asks the worker to repeat its whole final message, not only the blocked claim.
 
 It blocks even when stop_hook_active is set, so one block cannot be ignored. The count of blocks in a
 row is in .session/evidence/<session id>.json (git-ignored). After 3 in a row, the next failing stop is
@@ -202,7 +202,9 @@ def check(message: str, log: str) -> list:
 
 
 HEAD = ("The evidence check blocked a result claim. Each claim must name the command that shows it, "
-        "and that command must have run in this session with a result that backs the claim:")
+        "and that command must have run in this session with a result that backs the claim. "
+        "Fix each line below, then repeat your whole final message, with the command added to each claim, "
+        "not only the blocked claim: the reader sees only your last message.")
 
 
 MAX_BLOCKS = 3
