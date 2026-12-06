@@ -1,0 +1,19 @@
+---
+title: "AFK sessions pin the effort level and record the model ID"
+status: inbox
+requester: "Jayson De los Reyes"
+date: 2026-12-06
+effort: low
+impact: medium
+review_by:
+---
+
+# AFK sessions pin the effort level and record the model ID
+
+**Raw request:** From the knowledge-base sync of 2026-12-06 (KB be5dbfa..e997294), owner chose to capture
+
+**Problem (AI draft):** `MODELS` in afk.py uses the `opus` and `sonnet` aliases with no `--effort`, so a CLI or model default change silently changes every run, and the model ID that answered is not recorded. Proposal: pass `--effort` per stage next to `MODELS` (ADR 0019 sets the model per stage); record model ID and effort in BUILD.md or the cost log, and in eval summaries. Needs a re-baseline eval run. Source: `03 Playbooks/Inference/01 Adding Model Routing.md`, topic `01 Topics/Effort and Thinking Settings (Claude).md`.
+
+# Log
+
+2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
