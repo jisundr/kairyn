@@ -2,16 +2,16 @@
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
 stage: review
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
   build: done
   gates: done
-  review: pending
+  review: in-progress
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T09:55:16Z
+updated: 2026-12-06T10:04:14Z
 ---
 
 # Log
@@ -39,3 +39,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:47:10Z [gates] Blocked: gate commits failed: e99fd36 fix edits the test file `tests/test_grill_checks.py` in the fix round: edit it in a test commit that is red
 - 2026-12-06T09:51:38Z [gates] Resumed after a block.
 - 2026-12-06T09:55:16Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
+- 2026-12-06T09:55:19Z [review] Review started.
+- 2026-12-06T10:04:14Z [review] Cost $1.21. Waiting for the merge decision: /kairyn:review 2026-12-06-grill-eval-accepts-early-restatement approve or reject.
