@@ -10,4 +10,5 @@ summary: "One row per gate, written by afk.py: the review gates, then .kairyn/af
 
 | Gate | Result | Exit | Check |
 |---|---|---|---|
-| design | fail | 1 | built in |
+| design | pass | 0 | built in |
+| commits | fail | 1 | built in |
