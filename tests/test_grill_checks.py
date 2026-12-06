@@ -456,3 +456,15 @@ def test_grill_yaml_notes_the_restatement_rule():
     text = (ROOT / "evals" / "promptfoo" / "grill.yaml").read_text()
     assert "restates_answers" in text
     assert "GRILL_NEUTRAL" in text
+
+
+def test_clean_env_without_claude_keeps_an_empty_bin(tmp_path, monkeypatch):
+    """No claude on PATH (CI): clean_env does not crash; the bin folder stays empty and the session fails to start."""
+    import os
+    import runner
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    work = tmp_path / "work"
+    work.mkdir()
+    env = runner.clean_env(work)
+    assert env["PATH"].split(os.pathsep) == [str(work / "bin"), *SYSTEM_DIRS]
+    assert list((work / "bin").iterdir()) == []
