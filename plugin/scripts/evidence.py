@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""The evidence check: a Stop hook that blocks a result claim the session log does not back.
+
+    python3 evidence.py hook --root <repo>    # Stop hook: the hook JSON on stdin
+
+A claim is a sentence in the worker's final message (`last_assistant_message`, else the last assistant
+text in `transcript_path`) with a result word: pass, passes, passed, passing, green, works, fixed or done.
+A question is no claim, nor is a sentence with not, no, n't or never up to 3 words before the word. Text
+in fenced blocks, `>` quote lines, double quotes and code spans is not read for claim words.
+
+Each code span in a claim names a command. The hook reads the session log (`transcript_path`) once: each
+Bash tool_use and its tool_result is a run. A span matches a run when both are equal after whitespace is
+collapsed. A claim passes when at least one of its spans ran. Else the hook prints
+{"decision": "block", "reason": ...} with one line per claim: the sentence and what is missing.
+
+No .kairyn/ under --root: no check. A hook never fails the turn: errors exit 0 with no output.
+
+Standard library only: consumers run this with a plain python3 (3.9 on macOS).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+CLAIM = re.compile(r"\b(pass|passes|passed|passing|green|works|fixed|done)\b", re.I)
+NEGATION = re.compile(r"\b(not|no|never)\b|n't\b", re.I)
+SPAN = re.compile(r"`([^`\n]+)`")
+FENCE = re.compile(r"^\s*(```|~~~).*?^\s*\1[^\n]*$", re.S | re.M)
+QUOTED = re.compile(r"\"[^\"\n]*\"|“[^”\n]*”")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+class Claim(NamedTuple):
+    sentence: str
+    commands: list
+
+
+class Run(NamedTuple):
+    command: str
+    failed: bool
+    status: int
+    background: bool
+
+
+def _is_claim(plain: str) -> bool:
+    if plain.rstrip().endswith("?"):
+        return False
+    for match in CLAIM.finditer(plain):
+        before = plain[:match.start()].split()[-3:]
+        if not any(NEGATION.search(word) for word in before):
+            return True
+    return False
+
+
+def claims(text: str) -> list:
+    """The claims in a message, each with the commands its code spans name."""
+    text = FENCE.sub("", text or "")
+    found = []
+    for line in text.splitlines():
+        if line.lstrip().startswith(">"):
+            continue
+        spans = []
+        masked = SPAN.sub(lambda m: spans.append(m.group(1)) or f"\0{len(spans) - 1}\0", line)
+        for part in SENTENCE_END.split(masked):
+            plain = QUOTED.sub("", re.sub(r"\0\d+\0", " ", part)).strip()
+            if plain and _is_claim(plain):
+                commands = [spans[int(i)] for i in re.findall(r"\0(\d+)\0", part)]
+                sentence = re.sub(r"\0(\d+)\0", lambda m: f"`{spans[int(m.group(1))]}`", part).strip()
+                found.append(Claim(sentence, commands))
+    return found
+
+
+def normalize(command: str) -> str:
+    return " ".join(command.split())
+
+
+def _text(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(part.get("text", "") for part in content
+                         if isinstance(part, dict) and part.get("type") == "text")
+    return ""
+
+
+def read_log(path: str):
+    """(runs in log order, the last assistant text) from a session log."""
+    uses, results, last = {}, {}, ""
+    order = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            has_tool = '"tool_use"' in line or '"tool_result"' in line
+            if not has_tool and '"assistant"' not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            message = row.get("message") if isinstance(row, dict) else None
+            if not isinstance(message, dict):
+                continue
+            content = message.get("content")
+            if row.get("type") == "assistant":
+                text = _text(content)
+                if text.strip():
+                    last = text
+            if not isinstance(content, list):
+                continue
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "tool_use" and part.get("name") == "Bash":
+                    tool_input = part.get("input") or {}
+                    uses[part.get("id")] = tool_input
+                    order.append(part.get("id"))
+                elif part.get("type") == "tool_result":
+                    results[part.get("tool_use_id")] = part
+    runs = []
+    for tid in order:
+        tool_input, result = uses[tid], results.get(tid)
+        if result is None:
+            continue
+        failed = bool(result.get("is_error"))
+        code = re.match(r"Exit code (\d+)", _text(result.get("content")).lstrip())
+        runs.append(Run(str(tool_input.get("command") or ""), failed, int(code.group(1)) if code else int(failed),
+                        bool(tool_input.get("run_in_background"))))
+    return runs, last
+
+
+def problem(claim: Claim, runs: list):
+    """What a claim is missing, or None when the log backs it."""
+    if not claim.commands:
+        return "names no command: put the command that shows it in backticks"
+    ran = [c for c in claim.commands if any(normalize(r.command) == normalize(c) for r in runs)]
+    if not ran:
+        names = ", ".join(f"`{c}`" for c in claim.commands)
+        return f"{names} did not run in this session: run it, then claim the result"
+    return None
+
+
+def check(message: str, log: str) -> list:
+    """One line per claim the log does not back."""
+    runs, last = read_log(log)
+    lines = []
+    for claim in claims(message if message is not None else last):
+        missing = problem(claim, runs)
+        if missing:
+            lines.append(f"- \"{claim.sentence}\": {missing}")
+    return lines
+
+
+HEAD = ("The evidence check blocked a result claim. Each claim must name the command that shows it, "
+        "and that command must have run in this session with a result that backs the claim:")
+
+
+def hook(root: Path, raw: str):
+    """The hook output for one Stop event, or None."""
+    if not (root / ".kairyn").is_dir():
+        return None
+    event = json.loads(raw)
+    log = event.get("transcript_path") or ""
+    if not Path(log).is_file():
+        return None
+    lines = check(event.get("last_assistant_message"), log)
+    if not lines:
+        return None
+    return json.dumps({"decision": "block", "reason": "\n".join([HEAD, *lines])})
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("hook").add_argument("--root", type=Path, default=Path("."))
+    args = ap.parse_args(argv)
+    try:
+        out = hook(args.root, sys.stdin.read())
+    except Exception as err:  # a hook never fails the user's turn
+        print(f"evidence: {err}", file=sys.stderr)
+        return 0
+    if out:
+        print(out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
