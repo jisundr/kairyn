@@ -1,8 +1,8 @@
 ---
 task: 2026-12-06-flaky-test-not-green
 title: "A test that passes only on re-run is flaky, not green"
-stage: design
-status: blocked   # in-progress | blocked | done
+stage: build
+status: in-progress   # in-progress | blocked | done
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:47:15Z
-updated: 2026-12-06T23:53:04Z
+updated: 2026-12-06T23:54:09Z
 ---
 
 # Log
@@ -23,3 +23,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T23:48:03Z [requirements] REQUIREMENTS.md written (R1-R5). Waiting for the owner's approval.
 - 2026-12-06T23:53:04Z [requirements] Approved by Jayson De los Reyes via the coordinator, as written; A1, A2, A3 and A5 confirmed.
 - 2026-12-06T23:53:04Z [design] DESIGN.md written: option A, two fresh-checkout runs at the green check, tasks T1-T2. Waiting for the owner's approval.
+- 2026-12-06T23:54:09Z [design] Approved by Jayson De los Reyes via the coordinator: option A; build, gates and review evals left not run. Build by hand on kairyn/2026-12-07-flaky-test-not-green.

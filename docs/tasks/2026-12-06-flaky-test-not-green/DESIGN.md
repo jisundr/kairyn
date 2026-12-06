@@ -39,4 +39,4 @@ Evals: no stage file changes (D2). The `build`, `gates` and `review` evals depen
 | AC5 no BUILD.md row after flaky | T1 | AC1 test: BUILD.md has no `\| T1 \|` row |
 | AC6 `uv run pytest` passes | T2 | `uv run pytest` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T23:54:09Z, "Design option A approved; leave the build, gates and review evals not run, as on PR #98 (owner, via the coordinator, 2026-12-07)"
