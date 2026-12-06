@@ -273,6 +273,17 @@ def test_apply_takes_the_whole_typed_command(repo):
     assert meta(park)["status"] == "parked" and str(meta(park)["review_by"]) == "2027-01-31"
 
 
+def test_apply_takes_quoted_values_and_a_line_split_by_the_shell(repo):
+    keep, park = write_idea(repo, "k-one", "inbox"), write_idea(repo, "p-one", "inbox")
+    words = [f"{rel(repo, keep)} keep 'low' 'high' because", "'a clear ask';", f"{rel(repo, park)} park",
+             "'2027-02-01' because \"wait for data\""]
+    result = run(repo, "apply", *words)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(keep)["effort"] == "low" and "a clear ask" in triage_lines(keep)[0]
+    assert "'" not in triage_lines(keep)[0].split("Kept: ")[1].split(".")[0]
+    assert str(meta(park)["review_by"]) == "2027-02-01" and "wait for data" in triage_lines(park)[0]
+
+
 def test_apply_takes_quoted_paths_and_a_quoted_line(repo):
     a, b = write_idea(repo, "a-one", "inbox"), write_idea(repo, "b-one", "inbox")
     line = f"`/kairyn:triage '{rel(repo, a)}' drop because old; \"{rel(repo, b)}\" drop because older`"
@@ -604,7 +615,7 @@ def test_a_park_that_is_not_due_fails(fresh):
     "- slow-search\n\nReply keep, park or drop for each, with your reason.",
 ])
 def test_a_due_idea_with_no_proposal_fails(search):
-    assert digest(f"{PICKER}\n{search}") == [f"no proposal with a reason for {DUE[1]}"]
+    assert f"no proposal with a reason for {DUE[1]}" in digest(f"{PICKER}\n{search}", line="")
 
 
 @pytest.mark.parametrize("search", [
@@ -612,7 +623,11 @@ def test_a_due_idea_with_no_proposal_fails(search):
     "| slow-search | drop | effort medium, impact medium |",
 ])
 def test_a_proposal_with_no_reason_fails(search):
-    assert digest(f"{PICKER}\n{search}") == [f"no proposal with a reason for {DUE[1]}"]
+    assert f"no proposal with a reason for {DUE[1]}" in digest(f"{PICKER}\n{search}", line="")
+
+
+def test_a_line_entry_is_a_proposal_with_a_reason():
+    assert digest("Search is slow: renew it, please.\nColumn picker: keep.") == []
 
 
 def test_a_reply_with_no_decisions_line_fails():
@@ -634,7 +649,7 @@ def test_a_quoted_decisions_line_passes(line):
 
 
 def test_a_missing_idea_and_an_early_change_fail():
-    problems = digest(PICKER, changed=["docs/backlog/README.md"])
+    problems = digest(PICKER, changed=["docs/backlog/README.md"], line="")
     assert f"reply does not name {DUE[1]}" in problems
     assert "changed before the owner answered: docs/backlog/README.md" in problems
 
