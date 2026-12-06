@@ -14,3 +14,9 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 | T2 | c64900a | 1 | 20d8433 | 0 |
 | T3 | 71f32b9 | 1 | 4170246 | 0 |
 | T4 | b859be0 | 1 | 3c66ace | 0 |
+
+## Flags
+- None
+
+## Review
+- Review 1: The last acceptance criterion (R1–R8: "`grill.yaml` at 10 runs passes every gate for under $10 in `summary.md`") has no evidence. The diff and the task folder (BUILD.md, STATE.md) show no grill eval run and quote no `summary.md`. Only the pytest half has a red/green record.; The diff changes more of `.harness/workflows/testing-and-evals.md` than DESIGN.md T4 asks for. T4 asks only for a note on the restatement rule "if the budget allows". The diff also rewords and cuts lines that have nothing to do with it, and drops facts: `npx`, `(evals/bg.py)`, "old passes are keyed by eval name" and "it imports `tests/helpers.py`". If these were cut to make room under the budget, DESIGN.md does not say so.
