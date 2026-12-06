@@ -17,6 +17,8 @@ Each code span in a claim is a named command. A span matches a run when both are
 
 When a claim fails, the hook prints `{"decision": "block", "reason": ...}`. The reason has one line per claim: the sentence, its commands, what is missing (R9). It also blocks when `stop_hook_active` is true. Else a worker could ignore one block. Any error: no output, exit 0 (R11).
 
+Block cap (owner, at design approval): `.session/evidence/<session id>.json` counts blocks in a row. A stop that passes resets it. At the 4th failing stop in a row, the hook does not block. It prints `{"systemMessage": ...}`, a warning that names each claim it could not back, and resets the count. `.session/` is git-ignored (`milestones.session_dir`).
+
 The usage text in the script docstring is the documentation, as for `tasklist.py`. No harness doc: `CLAUDE.md` is at its budget (700/700). The close stage adds the `CHANGELOG.md` line.
 
 ## Options
@@ -29,7 +31,7 @@ The usage text in the script docstring is the documentation, as for `tasklist.py
 ## Tasks
 - T1: Tracer bullet: claim parsing, "names no command", "did not run", a backed claim, the `Stop` entry. Files: `plugin/scripts/evidence.py` (new), `plugin/hooks/hooks.json`, `tests/test_evidence.py` (new), `tests/fixtures/evidence/` (new). Done: `uv run pytest tests/test_evidence.py` exits 0.
 - T2: Run outcomes: failed exit, masked exit, background run, "fixed" fail then pass, `cd` and `rtk` normalization. Files: `plugin/scripts/evidence.py`, `tests/test_evidence.py`. after: T1. Done: `uv run pytest tests/test_evidence.py` exits 0.
-- T3: Edges: no `.kairyn/`, `KAIRYN_MILESTONES=off`, a missing or broken log, a 20 MB log in under 1 s. Files: `plugin/scripts/evidence.py`, `tests/test_evidence.py`. after: T2. Done: `uv run pytest tests/test_evidence.py tests/test_python39.py` exits 0.
+- T3: Edges: the block cap, no `.kairyn/`, `KAIRYN_MILESTONES=off`, a missing or broken log, a 20 MB log in under 1 s. Files: `plugin/scripts/evidence.py`, `tests/test_evidence.py`. after: T2. Done: `uv run pytest tests/test_evidence.py tests/test_python39.py` exits 0.
 - T4: Version 0.26.0, release hashes, this repo's manifest. Files: `plugin/.claude-plugin/plugin.json`, `plugin/release-hashes.json`, `.kairyn/manifest.json`, `.kairyn/.base/`. after: T3. Done: `uv run pytest` exits 0.
 
 Evals: no eval tests the new hook. The `check`, `init`, `milestones` and `tasks` evals depend on `plugin/scripts/*` or `hooks.json`, so the evals gate lists them. Before any paid run, ask the owner with its cost.
@@ -50,5 +52,6 @@ Evals: no eval tests the new hook. The `check`, `init`, `milestones` and `tasks`
 | AC11 rtk both directions | T2 | `git status` vs logged `rtk git status`; `rtk proxy pytest` vs logged `pytest` |
 | AC12 20 MB under 1 s | T3 | timed test on a generated log |
 | AC13 hooks.json `Stop` entry, validate | T1 | test reads `hooks.json`; `claude plugin validate plugin` |
+| Block cap (design) | T3 | 3 blocks, then a warning that names the claims; a pass resets the count |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T08:33:32Z, "Design option A approved, with one change: cap repeated blocks. After 3 blocks in a row in the same session, the hook lets the stop through and prints a warning naming the claims it could not back (owner, via the coordinator, 2026-12-06)"
