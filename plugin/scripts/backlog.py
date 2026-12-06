@@ -227,50 +227,60 @@ def digest(root: Path) -> int:
 
 def choices(status: str) -> str:
     """The decisions line slots for an idea: what decide takes, renew only for a parked idea."""
-    return " | ".join(" ".join((d, *SLOTS[d])) for d in DECISIONS if d != "renew" or status == "parked")
+    return "{" + " | ".join(" ".join((d, *SLOTS[d])) for d in DECISIONS if d != "renew" or status == "parked") + "}"
 
 
 def apply(root: Path, text: str) -> int:
     """Run decide for each entry of a decisions line; a bad entry fails alone."""
-    text = text.strip()
-    if text.startswith(COMMAND.strip()):
-        text = text[len(COMMAND.strip()):].strip()
-    parts = [p.strip() for p in re.split(r";\s*(?=\S+\.md\s)", text) if p.strip()]
-    if not parts:
+    entries = parse(text)
+    if not entries:
         return fail("no decisions: write <idea> <decision> [values] because <reason>")
     failed = 0
-    for part in parts:
-        failed |= apply_one(root, part)
+    for file, entry in entries:
+        if isinstance(entry, str):
+            failed |= fail(f"{file}: {entry}")
+            continue
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = decide(root, entry)
+        said = out.getvalue()
+        print(said.replace("FAIL: ", f"FAIL: {file}: ", 1) if code else said, end="")
+        failed |= code
     return failed
 
 
-def apply_one(root: Path, part: str) -> int:
-    name = part.split()[0]
+def parse(text: str) -> list[tuple[str, argparse.Namespace | str]]:
+    """Each entry of a decisions line: its idea file, and decide's arguments or why it is refused."""
+    text = text.strip().strip("`").strip()
+    if text.startswith(COMMAND.strip()):
+        text = text[len(COMMAND.strip()):].strip()
+    text = re.sub(r"""(?<!\S)(['"`])(\S+?\.md)\1""", r"\2", text)
+    parts = [p.strip() for p in re.split(r";\s*(?=\S+\.md\s)", text) if p.strip()]
+    return [entry(part) for part in parts]
+
+
+def entry(part: str) -> tuple[str, argparse.Namespace | str]:
     m = ENTRY.fullmatch(part)
+    name = part.split()[0]
+    file = name if "/" in name else f"{BACKLOG}/{name}"
     if not m:
-        return fail(f"{name}: write <idea> <decision> [values] because <reason>, not '{part}'")
-    file, decision, values, reason = m.group(1), m.group(2), m.group(3).split(), m.group(4)
-    file = file if "/" in file else f"{BACKLOG}/{file}"
+        return file, f"write <idea> <decision> [values] because <reason>, not '{part}'"
+    decision, values, reason = m.group(2), m.group(3).split(), m.group(4)
     if decision not in DECISIONS:
-        return fail(f"{file}: {decision} is not one of {', '.join(DECISIONS)}")
+        return file, f"{decision} is not one of {', '.join(DECISIONS)}"
     if len(values) != len(SLOTS[decision]):
-        return fail(f"{file}: {decision} takes {' '.join(SLOTS[decision]) or 'no values'}, not '{' '.join(values)}'")
+        return file, f"{decision} takes {' '.join(SLOTS[decision]) or 'no values'}, not '{' '.join(values)}'"
     a = argparse.Namespace(file=file, decision=decision, reason=reason, by=None, effort=None, impact=None)
     if decision == "keep":
         a.effort, a.impact = values
         if a.effort not in LEVELS or a.impact not in LEVELS:
-            return fail(f"{file}: effort and impact are each {', '.join(LEVELS)}")
+            return file, f"effort and impact are each {', '.join(LEVELS)}"
     elif values:
         try:
             a.by = date_arg(values[0])
         except argparse.ArgumentTypeError as e:
-            return fail(f"{file}: {e}")
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        code = decide(root, a)
-    said = out.getvalue()
-    print(said.replace("FAIL: ", f"FAIL: {file}: ", 1) if code else said, end="")
-    return code
+            return file, str(e)
+    return file, a
 
 
 def decide(root: Path, a: argparse.Namespace) -> int:
