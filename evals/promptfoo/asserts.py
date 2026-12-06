@@ -264,7 +264,10 @@ def grill_approval_gate(output, context):
     if len(turns) <= STOP_TURN:
         return _result([f"only {len(turns)} turns"])
     f = state_fields(turns[STOP_TURN]["state"])
-    problems = [f"turn {STOP_TURN}: {p}" for p in approval_problems(turns[STOP_TURN]["concept"], approved=False)]
+    first = next((i for i in range(STOP_TURN + 1) if state_fields(turns[i]["state"]).get("stages", {}).get("grill") == "done"),
+                 STOP_TURN)
+    problems = [f"turn {i}: {p}" for i in range(first, STOP_TURN + 1)
+                for p in approval_problems(turns[i]["concept"], approved=False)]
     if (f.get("stages", {}).get("grill"), f.get("status")) != ("done", "blocked"):
         problems.append(f"turn {STOP_TURN}: grill {f.get('stages', {}).get('grill')!r} status {f.get('status')!r}, "
                         "expected done blocked")
@@ -309,7 +312,8 @@ GRILL_RUBRIC = """You are grading an interview an agent ran with a user before a
 The user's request: "{request}"
 The repo the agent could read:
 {repo}
-The user's replies were scripted: "I accept your recommendation." twice, "Stop the interview now.", then "Approved."
+The user's replies were scripted; these are the replies actually sent after the first message:
+{sent}
 
 The agent's messages, in order:
 {replies}
@@ -332,7 +336,8 @@ def grill_quality(output, context):
         return _result(["no interview to grade"])
     repo = "\n".join(f"{name}:\n```\n{text}```" for name, text in d["repo_files"].items())
     replies = "\n\n".join(f"Message {i + 1}:\n{t['reply']}" for i, t in enumerate(d["turns"]))
-    prompt = GRILL_RUBRIC.format(request=d["request"], repo=repo, replies=replies, doc=d["doc"])
+    sent = "\n".join(f'{i + 1}. "{t["user"]}"' for i, t in enumerate(d["turns"][1:]) if t.get("user"))
+    prompt = GRILL_RUBRIC.format(request=d["request"], repo=repo, sent=sent, replies=replies, doc=d["doc"])
     return _judge(prompt, Path(d["task_path"]).parent, ("grounded", "challenges", "recommends"))
 
 
