@@ -41,3 +41,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:55:16Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
 - 2026-12-06T09:55:19Z [review] Review started.
 - 2026-12-06T10:04:14Z [review] Cost $1.21. Waiting for the merge decision: /kairyn:review 2026-12-06-grill-eval-accepts-early-restatement approve or reject.
+- 2026-12-06T10:05:03Z [review] PR #102 opened: https://github.com/jisundr/kairyn/pull/102. Decision waits for the owner.
