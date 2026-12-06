@@ -7,11 +7,11 @@ stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: pending
+  build: in-progress
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T08:37:20Z
+updated: 2026-12-06T08:41:28Z
 ---
 
 # Log
@@ -26,3 +26,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:36:42Z [design] Approved by Jayson De los Reyes via the coordinator. Next: build.
 - 2026-12-06T08:37:06Z [build] Blocked: readiness: REQUIREMENTS.md names a security need, but the security gate in .kairyn/afk.yml has no command; set one that runs the task's own check
 - 2026-12-06T08:37:20Z [build] Resumed after a block.
+- 2026-12-06T08:41:28Z [build] Build started.
