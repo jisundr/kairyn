@@ -28,6 +28,7 @@ Out: a check that the run came after the last code edit. (A6)
 - R9: When the evidence check blocks, it shall name each blocked claim, its command and what is missing. (D2)
 - R10: While the evidence check is active, afk.py sessions shall get it too; `KAIRYN_MILESTONES=off` shall not turn it off. (D1)
 - R11: If the evidence check meets an error or an unreadable log, it shall not block, and it shall exit 0. (A7)
+- R12: The evidence check shall match a command with an `rtk` or `rtk proxy` prefix the same as the command without it, in both directions. (D5)
 
 ## Non-functional needs
 - Accessibility: not applicable: no user interface.
@@ -48,7 +49,7 @@ Out: a check that the run came after the last code edit. (A6)
 | A8 | assumption | 1 s is a fair limit for one read of the log. | design |
 | K1 | risk | A worker can reword a claim to avoid the claim words. The check catches the common words only. | owner |
 | K2 | risk | "done" about a document ("requirements done") is blocked until the worker names a command or rewords it. | owner |
-| K3 | risk | A hook that rewrites a command (for example `rtk`) changes the logged command, so a match fails. | design |
+| K3 | risk | A rewriting hook other than `rtk` changes the logged command, so a match fails. | design |
 | K4 | risk | A worker that keeps the claim and never runs the command blocks on each stop. afk.py time and cost limits end it. | build |
 
 ## Acceptance criteria
@@ -62,10 +63,12 @@ Out: a check that the run came after the last code edit. (A6)
 - [ ] A backed claim, and a message with no claims, give no block. (R1)
 - [ ] With `KAIRYN_MILESTONES=off`, the hook still blocks; with no `.kairyn/`, it does not. (R10, A1)
 - [ ] A missing or broken log gives exit 0 and no block. (R11)
+- [ ] A claim that names `git status` matches a logged `rtk git status`, and one that names `rtk proxy pytest` matches a logged `pytest`. (R12)
 - [ ] A pytest times the hook on a 20 MB fixture log: under 1 s. (A8)
 - [ ] `plugin/hooks/hooks.json` lists the hook under `Stop`; `claude plugin validate plugin` passes. (R1)
 
 ## Open questions and answers
-- None. The owner confirms A1, A2, A3, A5, A6 and A7 at approval.
+- Q1: Are A1, A2, A3, A5, A6 and A7 right? A: Yes, as written (Jayson De los Reyes, via the coordinator, 2026-12-06).
+- Q2: Does a command that a hook prefixed with `rtk` match? A: Yes, in both directions. See D5 and R12 (Jayson De los Reyes, via the coordinator, 2026-12-06).
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T08:29:49Z, "Approved, with one change: match commands that a rewriting hook prefixed with rtk (for example `rtk git status` or `rtk proxy pytest`) the same as the plain command, in both directions (owner, via the coordinator, 2026-12-06)"

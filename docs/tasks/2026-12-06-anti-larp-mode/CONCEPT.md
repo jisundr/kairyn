@@ -14,6 +14,7 @@ A worker that claims a result ("tests pass", "fixed", "done") names the command 
 - D2: A claim ("tests pass", "fixed", "done" and similar) names its command. A script checks the session log: the command ran in that session and its output backs the claim ("fixed": the failing case before and after). If not, the claim is blocked, and the block says what is missing. A wording-only rule is not enough: it must be a script check. (user)
 - D3: Mostly script tests. Model-judged evals were planned only for coach holding back code (slice 2). (user)
 - D4: This task is slice 1 only. Slice 2 (`agent_mode` coach/default, the Coding Challenges flow) is a later task. The owner approves each slice's requirements, design and PR. Budget about $30; ask before more or before a paid eval. (user)
+- D5: Added by the owner at requirements approval, 2026-12-06: a command with an `rtk` or `rtk proxy` prefix matches the plain command, in both directions. (user)
 
 ## Terms
 | Term | Meaning |
