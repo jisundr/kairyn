@@ -17,7 +17,12 @@ last run of each span that ran backs it: it passed, ran in the foreground, and n
 Else the hook prints {"decision": "block", "reason": ...} with one line per claim: the sentence and what
 is missing.
 
-No .kairyn/ under --root: no check. A hook never fails the turn: errors exit 0 with no output.
+It blocks even when stop_hook_active is set, so one block cannot be ignored. The count of blocks in a
+row is in .session/evidence/<session id>.json (git-ignored). After 3 in a row, the next failing stop is
+not blocked: the hook prints {"systemMessage": ...}, a warning that names each claim it could not back,
+and the count starts again. A stop that passes also starts it again.
+
+No .kairyn/ under --root, or a log with no JSON row: no check. A hook never fails the turn: errors exit 0 with no output.
 
 Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 """
@@ -29,6 +34,9 @@ import re
 import sys
 from pathlib import Path
 from typing import NamedTuple
+
+import atomic_write
+from milestones import SESSION, session_dir
 
 CLAIM = re.compile(r"\b(pass|passes|passed|passing|green|works|fixed|done)\b", re.I)
 NEGATION = re.compile(r"\b(not|no|never)\b|n't\b", re.I)
@@ -111,7 +119,7 @@ def _text(content) -> str:
 def read_log(path: str):
     """(runs in log order, the last assistant text) from a session log."""
     uses, results, last = {}, {}, ""
-    order = []
+    order, rows = [], 0
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             has_tool = '"tool_use"' in line or '"tool_result"' in line
@@ -121,6 +129,7 @@ def read_log(path: str):
                 row = json.loads(line)
             except ValueError:
                 continue
+            rows += 1
             message = row.get("message") if isinstance(row, dict) else None
             if not isinstance(message, dict):
                 continue
@@ -149,7 +158,7 @@ def read_log(path: str):
         code = re.match(r"Exit code (\d+)", _text(result.get("content")).lstrip())
         runs.append(Run(str(tool_input.get("command") or ""), failed, int(code.group(1)) if code else int(failed),
                         bool(tool_input.get("run_in_background"))))
-    return runs, last
+    return runs, last, rows
 
 
 def problem(claim: Claim, runs: list):
@@ -180,9 +189,11 @@ def problem(claim: Claim, runs: list):
 
 
 def check(message: str, log: str) -> list:
-    """One line per claim the log does not back."""
-    runs, last = read_log(log)
+    """One line per claim the log does not back. A log with no JSON row backs nothing and blocks nothing."""
+    runs, last, rows = read_log(log)
     lines = []
+    if not rows:
+        return lines
     for claim in claims(message if message is not None else last):
         missing = problem(claim, runs)
         if missing:
@@ -194,6 +205,14 @@ HEAD = ("The evidence check blocked a result claim. Each claim must name the com
         "and that command must have run in this session with a result that backs the claim:")
 
 
+MAX_BLOCKS = 3
+WARNING = "The evidence check blocked {n} times in a row and lets this stop through. It could not back:"
+
+
+def count_file(root: Path, session: str):
+    return root / SESSION / "evidence" / f"{session}.json" if re.fullmatch(r"[\w-]+", session) else None
+
+
 def hook(root: Path, raw: str):
     """The hook output for one Stop event, or None."""
     if not (root / ".kairyn").is_dir():
@@ -203,8 +222,23 @@ def hook(root: Path, raw: str):
     if not Path(log).is_file():
         return None
     lines = check(event.get("last_assistant_message"), log)
+    path = count_file(root, str(event.get("session_id") or ""))
+    try:
+        blocks = int(json.loads(path.read_text(encoding="utf-8")).get("blocks", 0)) if path else 0
+    except (OSError, ValueError, AttributeError):
+        blocks = 0
+    capped = bool(lines) and blocks >= MAX_BLOCKS
+    if path:
+        if lines and not capped:
+            session_dir(root / SESSION)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write.write_text(path, json.dumps({"blocks": blocks + 1}) + "\n")
+        elif path.is_file():
+            path.unlink()
     if not lines:
         return None
+    if capped:
+        return json.dumps({"systemMessage": "\n".join([WARNING.format(n=blocks), *lines])})
     return json.dumps({"decision": "block", "reason": "\n".join([HEAD, *lines])})
 
 
