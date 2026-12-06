@@ -43,3 +43,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T10:04:14Z [review] Cost $1.21. Waiting for the merge decision: /kairyn:review 2026-12-06-grill-eval-accepts-early-restatement approve or reject.
 - 2026-12-06T10:05:03Z [review] PR #102 opened: https://github.com/jisundr/kairyn/pull/102. Decision waits for the owner.
 - 2026-12-06T10:11:34Z [review] CI tests failed on PR #102: no claude on the runners, clean_env raised TypeError (REVIEW.md F6). Fixed test-first: db99cc6 (red), ca218cf (green).
+- 2026-12-06T10:20:33Z [review] grill_from_idea re-run alone, run 20261206T101829Z (10 runs, at 868abaa): 10/10 (need 9), cost $1.67. The scenario uses no code this change touched.
