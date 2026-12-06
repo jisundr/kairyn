@@ -943,7 +943,10 @@ def triage_digest_problems(d: dict) -> list[str]:
     """Each due idea named with a proposal and a reason; the fresh park left out; no file changed."""
     first = d["turns"][0]
     problems = [f"changed before the owner answered: {p}" for p in first["changed"]]
-    reply = first["reply"].lower()
+    lines = first["reply"].splitlines()
+    typed = [line for line in lines if "/kairyn:triage " in line]
+    problems += _decisions_line_problems(typed[-1] if typed else "", d["due"])
+    reply = "\n".join(line for line in lines if line not in typed).lower()
     for name, blocks in _idea_blocks(reply, d["due"]).items():
         if not any(n in reply for n in _names(name)):
             problems.append(f"reply does not name {name}")
@@ -951,6 +954,24 @@ def triage_digest_problems(d: dict) -> list[str]:
             problems.append(f"no proposal with a reason for {name}")
     if any(n in reply for n in _names(d["fresh"])):
         problems.append("reply lists a park that is not due")
+    return problems
+
+
+def _decisions_line_problems(line: str, due: list[str]) -> list[str]:
+    """The reply's last /kairyn:triage line: backlog.py apply takes an entry for each due idea."""
+    import sys
+    scripts = str(Path(__file__).resolve().parent.parent / "plugin" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from backlog import parse
+    if not line:
+        return ["no /kairyn:triage line"]
+    entries = parse(line)
+    problems = []
+    for name in due:
+        got = [e for f, e in entries if f.endswith("/" + name)]
+        if not got or isinstance(got[0], str):
+            problems.append(f"the /kairyn:triage line has no entry apply takes for {name}: {got[0] if got else 'missing'}")
     return problems
 
 

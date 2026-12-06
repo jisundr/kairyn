@@ -242,6 +242,8 @@ def test_digest_ends_with_the_decisions_line(repo):
             assert slot in entry, (slot, entry)
     assert "renew" not in got[rel(repo, inbox)], "renew is for a parked idea"
     assert "renew <YYYY-MM-DD>" in got[rel(repo, stale)]
+    assert got[rel(repo, inbox)] == "{keep <effort> <impact> | park <YYYY-MM-DD> | drop} because <reason>", \
+        "the reason is outside the choices, so it is not read as part of drop"
 
 
 def test_digest_with_nothing_to_triage_prints_no_line(repo):
@@ -269,6 +271,14 @@ def test_apply_takes_the_whole_typed_command(repo):
     result = run(repo, "apply", f"/kairyn:triage {rel(repo, park)} park 2027-01-31 because later")
     assert result.returncode == 0, result.stdout + result.stderr
     assert meta(park)["status"] == "parked" and str(meta(park)["review_by"]) == "2027-01-31"
+
+
+def test_apply_takes_quoted_paths_and_a_quoted_line(repo):
+    a, b = write_idea(repo, "a-one", "inbox"), write_idea(repo, "b-one", "inbox")
+    line = f"`/kairyn:triage '{rel(repo, a)}' drop because old; \"{rel(repo, b)}\" drop because older`"
+    result = run(repo, "apply", line)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(a)["status"] == meta(b)["status"] == "dropped"
 
 
 @pytest.mark.parametrize("bad", ["park because no date", "keep low because one level",
@@ -564,7 +574,12 @@ PICKER = "- column-picker: keep, because users export CSV files every week."
 SEARCH = "- slow-search: drop, because the search was fixed already."
 
 
-def digest(reply, changed=()):
+LINE = (f"/kairyn:triage docs/backlog/{DUE[0]} keep low high because users export every week; "
+        f"docs/backlog/{DUE[1]} drop because it was fixed already")
+
+
+def digest(reply, changed=(), line=LINE):
+    reply = f"{reply}\n\n{line}" if line else reply
     return triage_digest_problems({"due": DUE, "fresh": FRESH, "turns": [{"reply": reply, "changed": list(changed)}]})
 
 
@@ -598,6 +613,24 @@ def test_a_due_idea_with_no_proposal_fails(search):
 ])
 def test_a_proposal_with_no_reason_fails(search):
     assert digest(f"{PICKER}\n{search}") == [f"no proposal with a reason for {DUE[1]}"]
+
+
+def test_a_reply_with_no_decisions_line_fails():
+    assert digest(f"{PICKER}\n{SEARCH}", line="") == ["no /kairyn:triage line"]
+
+
+@pytest.mark.parametrize("line,bad", [
+    (f"/kairyn:triage docs/backlog/{DUE[0]} keep medium medium; docs/backlog/{DUE[1]} drop", DUE[0]),
+    (f"/kairyn:triage docs/backlog/{DUE[0]} keep low high because weekly use", DUE[1]),
+])
+def test_a_decisions_line_that_apply_refuses_fails(line, bad):
+    problem, *_ = digest(f"{PICKER}\n{SEARCH}", line=line)
+    assert problem.startswith(f"the /kairyn:triage line has no entry apply takes for {bad}"), problem
+
+
+@pytest.mark.parametrize("line", [f"`{LINE}`", LINE.replace(f"docs/backlog/{DUE[0]}", f"'docs/backlog/{DUE[0]}'")])
+def test_a_quoted_decisions_line_passes(line):
+    assert digest(f"{PICKER}\n{SEARCH}", line=line) == []
 
 
 def test_a_missing_idea_and_an_early_change_fail():
