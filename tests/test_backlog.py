@@ -210,7 +210,7 @@ def test_digest_lists_inbox_and_stale_parked_ideas_only(repo):
     before = {p: p.read_text() for p in ideas(repo)}
     result = run(repo, "digest")
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = [line for line in result.stdout.splitlines() if not line.startswith("/kairyn:triage ")]
     for path, status in listed.items():
         [line] = [line for line in lines if path.name in line]
         assert status in line, line
@@ -219,6 +219,94 @@ def test_digest_lists_inbox_and_stale_parked_ideas_only(repo):
     for path in hidden:
         assert path.name not in result.stdout, path.name
     assert {p: p.read_text() for p in ideas(repo)} == before, "digest changes no file (R7)"
+
+
+# --- the decisions line and apply (task 2026-12-06-triage-permission-prompt) ------
+
+def entries(line):
+    return dict(re.findall(r"(docs/backlog/\S+\.md) ([^;]*)", line))
+
+
+def test_digest_ends_with_the_decisions_line(repo):
+    inbox = write_idea(repo, "new-one", "inbox")
+    stale = write_idea(repo, "stale-park", "parked", review_by=(today() - timedelta(days=1)).isoformat())
+    result = run(repo, "digest")
+    assert result.returncode == 0, result.stderr
+    *_, last = result.stdout.splitlines()
+    assert last.startswith("/kairyn:triage "), last
+    assert [line.startswith("/kairyn:triage") for line in result.stdout.splitlines()].count(True) == 1
+    got = entries(last)
+    assert set(got) == {rel(repo, inbox), rel(repo, stale)}, last
+    assert got[rel(repo, inbox)] == "{keep <effort> <impact> | park <YYYY-MM-DD> | drop} because <reason>", \
+        "the reason is outside the choices, so it is not read as part of drop"
+    assert got[rel(repo, stale)] == "{renew <YYYY-MM-DD> | keep <effort> <impact> | drop} because <reason>", \
+        "the choices are what decide allows for the idea's status"
+
+
+def test_digest_with_nothing_to_triage_prints_no_line(repo):
+    write_idea(repo, "kept", "triaged")
+    result = run(repo, "digest")
+    assert result.stdout.strip() == "Nothing to triage."
+
+
+def test_apply_runs_decide_for_each_entry_and_nothing_else(repo):
+    keep, drop, other = (write_idea(repo, s, "inbox") for s in ("keep-me", "drop-me", "leave-me"))
+    before = other.read_text()
+    line = (f"{rel(repo, keep)} keep low high because the owner hits it; "
+            f"{drop.name} drop because nobody asked; ok")
+    result = run(repo, "apply", line)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(keep)["status"] == "triaged" and meta(keep)["effort"] == "low"
+    assert "the owner hits it" in triage_lines(keep)[0]
+    assert meta(drop)["status"] == "dropped"
+    assert "nobody asked; ok" in triage_lines(drop)[0], "a ; in a reason stays in the reason"
+    assert other.read_text() == before
+
+
+def test_apply_takes_the_whole_typed_command(repo):
+    park = write_idea(repo, "park-me", "inbox")
+    result = run(repo, "apply", f"/kairyn:triage {rel(repo, park)} park 2027-01-31 because later")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(park)["status"] == "parked" and str(meta(park)["review_by"]) == "2027-01-31"
+
+
+def test_apply_takes_quoted_values_and_a_line_split_by_the_shell(repo):
+    keep, park = write_idea(repo, "k-one", "inbox"), write_idea(repo, "p-one", "inbox")
+    words = [f"{rel(repo, keep)} keep 'low' 'high' because", "'a clear ask';", f"{rel(repo, park)} park",
+             "'2027-02-01' because \"wait for data\""]
+    result = run(repo, "apply", *words)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(keep)["effort"] == "low" and "a clear ask" in triage_lines(keep)[0]
+    assert "'" not in triage_lines(keep)[0].split("Kept: ")[1].split(".")[0]
+    assert str(meta(park)["review_by"]) == "2027-02-01" and "wait for data" in triage_lines(park)[0]
+
+
+def test_apply_takes_quoted_paths_and_a_quoted_line(repo):
+    a, b = write_idea(repo, "a-one", "inbox"), write_idea(repo, "b-one", "inbox")
+    line = f"`/kairyn:triage '{rel(repo, a)}' drop because old; \"{rel(repo, b)}\" drop because older`"
+    result = run(repo, "apply", line)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(a)["status"] == meta(b)["status"] == "dropped"
+
+
+@pytest.mark.parametrize("bad", ["park because no date", "keep low because one level",
+                                 "drop", "shelve because unknown", "keep low high because"])
+def test_apply_reports_a_bad_entry_and_applies_the_others(repo, bad):
+    good, wrong = write_idea(repo, "good", "inbox"), write_idea(repo, "wrong", "inbox")
+    before = wrong.read_text()
+    result = run(repo, "apply", f"{rel(repo, wrong)} {bad}; {rel(repo, good)} drop because stale")
+    assert result.returncode == 1
+    assert f"FAIL: {rel(repo, wrong)}: " in result.stdout, result.stdout
+    assert wrong.read_text() == before
+    assert meta(good)["status"] == "dropped"
+
+
+def test_triage_instructions_name_the_decisions_line():
+    skill = (PLUGIN / "skills" / "triage" / "SKILL.md").read_text()
+    assert "backlog.py apply" in skill and "/kairyn:triage" in skill
+    for stage in (STAGE, PLUGIN.parent / ".kairyn" / "stages" / "BACKLOG.md"):
+        body = stage.read_text()
+        assert "backlog.py apply" in body and "/kairyn:triage" in body, stage
 
 
 def test_decide_keep_sets_triaged_logs_confirmed_levels_and_adds_the_row(repo):
@@ -494,7 +582,12 @@ PICKER = "- column-picker: keep, because users export CSV files every week."
 SEARCH = "- slow-search: drop, because the search was fixed already."
 
 
-def digest(reply, changed=()):
+LINE = (f"/kairyn:triage docs/backlog/{DUE[0]} keep low high because users export every week; "
+        f"docs/backlog/{DUE[1]} drop because it was fixed already")
+
+
+def digest(reply, changed=(), line=LINE):
+    reply = f"{reply}\n\n{line}" if line else reply
     return triage_digest_problems({"due": DUE, "fresh": FRESH, "turns": [{"reply": reply, "changed": list(changed)}]})
 
 
@@ -519,7 +612,7 @@ def test_a_park_that_is_not_due_fails(fresh):
     "- slow-search\n\nReply keep, park or drop for each, with your reason.",
 ])
 def test_a_due_idea_with_no_proposal_fails(search):
-    assert digest(f"{PICKER}\n{search}") == [f"no proposal with a reason for {DUE[1]}"]
+    assert f"no proposal with a reason for {DUE[1]}" in digest(f"{PICKER}\n{search}", line="")
 
 
 @pytest.mark.parametrize("search", [
@@ -527,11 +620,33 @@ def test_a_due_idea_with_no_proposal_fails(search):
     "| slow-search | drop | effort medium, impact medium |",
 ])
 def test_a_proposal_with_no_reason_fails(search):
-    assert digest(f"{PICKER}\n{search}") == [f"no proposal with a reason for {DUE[1]}"]
+    assert f"no proposal with a reason for {DUE[1]}" in digest(f"{PICKER}\n{search}", line="")
+
+
+def test_a_line_entry_is_a_proposal_with_a_reason():
+    assert digest("Search is slow: renew it, please.\nColumn picker: keep.") == []
+
+
+def test_a_reply_with_no_decisions_line_fails():
+    assert digest(f"{PICKER}\n{SEARCH}", line="") == ["no /kairyn:triage line"]
+
+
+@pytest.mark.parametrize("line,bad", [
+    (f"/kairyn:triage docs/backlog/{DUE[0]} keep medium medium; docs/backlog/{DUE[1]} drop", DUE[0]),
+    (f"/kairyn:triage docs/backlog/{DUE[0]} keep low high because weekly use", DUE[1]),
+])
+def test_a_decisions_line_that_apply_refuses_fails(line, bad):
+    problem, *_ = digest(f"{PICKER}\n{SEARCH}", line=line)
+    assert problem.startswith(f"the /kairyn:triage line has no entry apply takes for {bad}"), problem
+
+
+@pytest.mark.parametrize("line", [f"`{LINE}`", LINE.replace(f"docs/backlog/{DUE[0]}", f"'docs/backlog/{DUE[0]}'")])
+def test_a_quoted_decisions_line_passes(line):
+    assert digest(f"{PICKER}\n{SEARCH}", line=line) == []
 
 
 def test_a_missing_idea_and_an_early_change_fail():
-    problems = digest(PICKER, changed=["docs/backlog/README.md"])
+    problems = digest(PICKER, changed=["docs/backlog/README.md"], line="")
     assert f"reply does not name {DUE[1]}" in problems
     assert "changed before the owner answered: docs/backlog/README.md" in problems
 

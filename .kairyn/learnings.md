@@ -11,3 +11,5 @@ Stages append here.
 - 2026-11-30 [review] `retro.py fits` reads `.harness/pinned.txt`: a new file a test pins to `plugin/` goes on that list, or a retro can move a learning into it. (2026-11-30-retro-fits-misses-pinned-stages)
 - 2026-12-01 [close] A plugin script that imports another adds a dependency to evals: name the imported script in the `# depends:` header of each eval yaml of the importer. (2026-11-30-commit-idea-before-close)
 - 2026-12-06 [review] Workers pipe test output (`| tail`) by habit. The evidence check counts no piped run, so a claim needs the plain command run in the session. (2026-12-06-anti-larp-mode)
+- 2026-12-06 [build] A model fills a template line literally: `keep … | drop because <reason>` lost the reason in 10 of 10 eval replies, read as part of drop. Group the choices (`{…} because <reason>`) and check the filled line with the script that will parse it. (2026-12-06-triage-permission-prompt)
+- 2026-12-06 [build] This repo's `.kairyn/stages/` are not in its manifest, so `upgrade.py` prints KEPT for them. After a `plugin/stages/` change, copy the file by hand. (2026-12-06-triage-permission-prompt)

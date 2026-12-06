@@ -13,7 +13,6 @@ An idea is `docs/backlog/<YYYYMMDDHHMMSS>-<slug>.md`, named from its UTC capture
 - Status: `inbox` → `triaged` → `committed`, or `parked` (until `review_by`) or `dropped`.
 - `effort` (work) and `impact` (value) are each `low`, `medium` or `high`.
 - Each change is a line under `# Log`: timestamp, tag (`[capture]`, `[triage]`, `[commit]`), who.
-- AI captures and proposes. A human triages, confirms and commits.
 
 ## Inputs
 - The request, or the ideas in `docs/backlog/`.
@@ -24,13 +23,13 @@ Capture:
 2. From the repo root, run once: `python3 <plugin>/scripts/backlog.py capture --slug --title --effort --impact --request --problem`. `--request` is the user's words, unchanged. Add `--requester` only for another named person.
 
 Triage, from the repo root:
-1. Run `python3 <plugin>/scripts/backlog.py digest`. Read each one.
-2. For each, propose keep, park or drop with one reason, and effort and impact. Stop and wait for the owner.
-3. For each decided idea, run `python3 <plugin>/scripts/backlog.py decide <file> keep|park|renew|drop --reason`. Keep adds `--effort --impact`; park and renew (a parked idea) add `--by`, the owner's date. No date: ask.
+1. A filled `/kairyn:triage` line as the request: go to step 3.
+2. Run `python3 <plugin>/scripts/backlog.py digest`. Per idea, propose keep, park or drop, a reason, effort and impact. End with the digest's `/kairyn:triage` line, filled in. Stop and wait for the owner.
+3. Run `python3 <plugin>/scripts/backlog.py apply '<line>'`. Words instead: per idea, run `python3 <plugin>/scripts/backlog.py decide <file> keep|park|renew|drop --reason`; keep adds `--effort --impact`, park and renew `--by` (the owner's date, or ask).
 4. When the owner commits a triaged idea, run `python3 <plugin>/scripts/backlog.py commit <file>` and show the commands it prints.
 
 ## Output
-Capture never overwrites. Triage sets status and a `[triage]` line. Commit sets `committed`, a `[commit]` line and the task's `STATE.md`. `docs/backlog/README.md` lists only triaged ideas.
+Capture never overwrites. Triage sets status and a `[triage]` line. Commit sets `committed`, a `[commit]` line and the task's `STATE.md`.
 
 ## Exit criteria
 - [ ] Capture: one new `inbox` idea.

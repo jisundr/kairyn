@@ -8,7 +8,6 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 
 | Idea | Effort | Impact | Notes |
 |---|---|---|---|
-| [Triage asks a permission prompt for the owner's decisions](20261128124832-triage-permission-prompt.md) | low | medium | |
 | [Script the approval write so it replaces only the last pending line](20261129091633-approval-write-replaces-last-line.md) | medium | medium | needs evals (_approval.md) |
 | [Product grill hardening: evidence labels, eval PATH, the three kinds](20261129120217-product-grill-hardening.md) | medium | medium | needs evals |
 | [The multi-turn grill eval must accept an early restatement](20261129091633-grill-eval-accepts-early-restatement.md) | low | medium | needs an eval run (evals/ only) |

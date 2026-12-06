@@ -936,21 +936,44 @@ def _proposes_with_reason(block: str, name: str) -> bool:
     for text in (name, *_names(name)):
         block = block.replace(text, " ")
     words = re.findall(r"[a-z_']{2,}", block)
-    return bool(re.search(r"\b(keep|park|drop)\b", block)) and len([w for w in words if w not in TRIAGE_LABELS]) >= 3
+    return bool(re.search(r"\b(keep|park|renew|drop)\b", block)) and len([w for w in words if w not in TRIAGE_LABELS]) >= 3
 
 
 def triage_digest_problems(d: dict) -> list[str]:
     """Each due idea named with a proposal and a reason; the fresh park left out; no file changed."""
     first = d["turns"][0]
     problems = [f"changed before the owner answered: {p}" for p in first["changed"]]
-    reply = first["reply"].lower()
-    for name, blocks in _idea_blocks(reply, d["due"]).items():
+    lines = first["reply"].splitlines()
+    typed = [line for line in lines if "/kairyn:triage " in line]
+    line_problems = _decisions_line_problems(typed[-1] if typed else "", d["due"])
+    problems += line_problems
+    reply, prose = first["reply"].lower(), "\n".join(line for line in lines if line not in typed).lower()
+    for name, blocks in _idea_blocks(prose, d["due"]).items():
+        in_line = typed and not any(name in p for p in line_problems)   # its entry has a choice and a reason
         if not any(n in reply for n in _names(name)):
             problems.append(f"reply does not name {name}")
-        elif not any(_proposes_with_reason(block, name) for block in blocks):
+        elif not in_line and not any(_proposes_with_reason(block, name) for block in blocks):
             problems.append(f"no proposal with a reason for {name}")
     if any(n in reply for n in _names(d["fresh"])):
         problems.append("reply lists a park that is not due")
+    return problems
+
+
+def _decisions_line_problems(line: str, due: list[str]) -> list[str]:
+    """The reply's last /kairyn:triage line: backlog.py apply takes an entry for each due idea."""
+    import sys
+    scripts = str(Path(__file__).resolve().parent.parent / "plugin" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from backlog import parse
+    if not line:
+        return ["no /kairyn:triage line"]
+    entries = parse(line)
+    problems = []
+    for name in due:
+        got = [e for f, e in entries if f.endswith("/" + name)]
+        if not got or isinstance(got[0], str):
+            problems.append(f"the /kairyn:triage line has no entry apply takes for {name}: {got[0] if got else 'missing'}")
     return problems
 
 
