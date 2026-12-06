@@ -50,6 +50,6 @@ Out: a retry or quarantine of the flaky test. The run only stops. (D1)
 - [ ] `uv run pytest` passes. (R1-R5)
 
 ## Open questions and answers
-- Q1: Which runs does the rule cover? A: The green done command (Jayson De los Reyes, via the coordinator, 2026-12-07). Other checks: A1, for the owner to confirm.
+- Q1: Which runs does the rule cover? A: The green done command (Jayson De los Reyes, via the coordinator, 2026-12-07). Other checks: A1, confirmed.
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T23:53:04Z, "Requirements approved as written, with assumptions A1, A2, A3 and A5 confirmed (owner, via the coordinator, 2026-12-07)"
