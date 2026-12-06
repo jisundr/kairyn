@@ -197,3 +197,75 @@ def test_each_command_that_ran_must_back_the_claim(repo, tmp_path):
 def test_cd_rtk_and_whitespace_do_not_change_the_match(repo, tmp_path, named, logged):
     log = write_log(tmp_path / "s.jsonl", bash(logged))
     assert output(run_hook(repo, f"It works: `{named}`.", log)) is None
+
+
+# --- T3: the block cap and the edges -----------------------------------------------------------------
+
+
+def test_three_blocks_in_a_row_then_a_warning_that_names_the_claims(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"))
+    for active in (False, True, True):
+        reason(run_hook(repo, "All tests pass.", log, active=active))
+    warning = output(run_hook(repo, "All tests pass.", log, active=True))
+    assert "decision" not in warning
+    assert "All tests pass." in warning["systemMessage"] and "could not back" in warning["systemMessage"]
+    reason(run_hook(repo, "All tests pass.", log))   # the count starts again after the warning
+
+
+def test_a_stop_that_passes_resets_the_count(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"))
+    for _ in range(2):
+        reason(run_hook(repo, "All tests pass.", log))
+    assert output(run_hook(repo, "Tests pass: `uv run pytest`.", log)) is None
+    for _ in range(3):
+        reason(run_hook(repo, "All tests pass.", log))
+
+
+def test_the_count_is_per_session(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"))
+    for _ in range(3):
+        reason(run_hook(repo, "All tests pass.", log, session="aaaa"))
+    reason(run_hook(repo, "All tests pass.", log, session="bbbb"))
+    assert (repo / ".session" / ".gitignore").read_text() == "*\n"
+
+
+def test_milestones_off_still_checks_and_no_kairyn_does_not(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"))
+    reason(run_hook(repo, "All tests pass.", log, env={"KAIRYN_MILESTONES": "off"}))
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert output(run_hook(plain, "All tests pass.", log)) is None
+
+
+@pytest.mark.parametrize("content", [None, "", "not json\n{\"type\": \"assistant\"\n", "\x00\xff garbage"])
+def test_a_missing_or_broken_log_never_blocks(repo, tmp_path, content):
+    log = tmp_path / "s.jsonl"
+    if content is not None:
+        log.write_text(content, encoding="latin-1")
+    result = run_hook(repo, "Tests pass: `uv run pytest`.", log)
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def test_a_broken_event_never_fails_the_turn(repo):
+    result = subprocess.run([sys.executable, str(SCRIPT), "hook", "--root", str(repo)], input="not json",
+                            capture_output=True, text=True)
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def test_a_20_mb_log_is_checked_in_under_a_second(repo, tmp_path):
+    import time
+    filler = json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "text", "text": "x" * 2000}]}}) + "\n"
+    log = tmp_path / "big.jsonl"
+    with log.open("w") as f:
+        for i in range(10_000 // 2):
+            f.write(filler)
+            for row in bash(f"echo {i}", "y" * 1600):
+                f.write(json.dumps(row) + "\n")
+        for row in bash("uv run pytest"):
+            f.write(json.dumps(row) + "\n")
+    assert log.stat().st_size >= 20_000_000
+    import evidence
+    start = time.perf_counter()
+    assert evidence.check("Tests pass: `uv run pytest`.", str(log)) == []
+    assert time.perf_counter() - start < 1.0
