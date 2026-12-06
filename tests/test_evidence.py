@@ -274,3 +274,10 @@ def test_a_20_mb_log_is_checked_in_under_a_second(repo, tmp_path):
 def test_fixed_in_a_code_span_is_no_fixed_claim(repo, tmp_path):
     log = write_log(tmp_path / "s.jsonl", bash("grep --fixed-strings a notes.txt"))
     assert output(run_hook(repo, "It works: `grep --fixed-strings a notes.txt`.", log)) is None
+
+
+def test_the_block_asks_for_the_whole_final_message_again(repo, tmp_path):
+    """Design change (option A): a reply to the block must not replace the worker's report."""
+    log = write_log(tmp_path / "s.jsonl", bash("uv run pytest"))
+    text = reason(run_hook(repo, "Three FAIL lines.\n\nThe budget check passed.", log))
+    assert "repeat your whole final message" in text and "not only the blocked claim" in text
