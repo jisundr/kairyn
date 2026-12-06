@@ -54,4 +54,4 @@ Out: a new model-judged eval. (D4)
 ## Open questions and answers
 - None
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-06T08:34:13Z, "Approved the triage-line requirements as written (owner, via the coordinator, 2026-12-06)"
