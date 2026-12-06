@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -260,6 +261,16 @@ def task_dirs(repo: Path) -> list[Path]:
     return sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
 
 
+def clean_env(work: Path) -> dict:
+    """The session's environment with a PATH of only claude and the system folders, so no owner tool runs."""
+    bin_dir = work / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    link = bin_dir / "claude"
+    if not link.is_symlink():
+        link.symlink_to(shutil.which("claude"))
+    return {**os.environ, "PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])}
+
+
 def run_grill(repo: Path) -> dict:
     """Five turns: /kairyn:grill, two accepted recommendations, a stop, an approval. Snapshots STATE.md and CONCEPT.md."""
     subprocess.run(["git", "config", "user.name", APPROVER], cwd=repo, check=True)
@@ -279,7 +290,7 @@ def run_grill(repo: Path) -> dict:
 
     start = utcnow()
     prompts = [send(f"/kairyn:grill {GRILL_REQUEST}"), accepting, accepting, *(lambda _r, a=a: send(a) for a in GRILL_ANSWERS[2:])]
-    claude_session(prompts, repo, plugin=True, model=MODEL, on_turn=snapshot)
+    claude_session(prompts, repo, plugin=True, model=MODEL, on_turn=snapshot, env=clean_env(repo.parent))
     tasks = task_dirs(repo)
     return {"task": tasks[0] if len(tasks) == 1 else None, "turns": turns, "start": start, "end": utcnow()}
 
