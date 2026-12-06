@@ -7,6 +7,7 @@
     python3 backlog.py digest
     python3 backlog.py decide <idea file> keep|park|renew|drop --reason <why> \\
         [--by <YYYY-MM-DD>] [--effort <level> --impact <level>]
+    python3 backlog.py apply '<idea file> keep <effort> <impact>|park <date>|renew <date>|drop because <why>; ...'
     python3 backlog.py commit <idea file>
     python3 backlog.py sync
     python3 backlog.py hook                 # Stop hook: the hook JSON on stdin
@@ -16,13 +17,16 @@ docs/backlog/<UTC YYYYMMDDHHMMSS>-<slug>.md with status inbox, and creates the f
 README.md if missing. It never overwrites a file: it prints one FAIL: line and exits 1.
 
 digest changes nothing. It prints one line per inbox idea and per parked idea whose review_by is
-before today (UTC).
+before today (UTC), then one /kairyn:triage line with an entry for each: the owner fills it and types it.
 
 decide records the owner's decision (git config user.name): status, review_by (park, renew), a
 [triage] log line and the README.md row, which only a kept idea has. keep needs --effort and
 --impact; park and renew need --by. The current status decides what is allowed: inbox and triaged allow
 keep, park and drop; parked allows renew, keep and drop; any other status allows no decision. A refused
 decision prints one FAIL: line, naming the status and what it allows, and changes nothing.
+
+apply runs decide for each entry of that line (with or without its /kairyn:triage). A bad entry prints
+one FAIL: line naming its file and changes nothing for it; the other entries apply; it then exits 1.
 
 commit starts a task from a triaged idea: docs/tasks/<UTC date>-<slug>/STATE.md from
 .kairyn/templates/STATE.md, status committed, a [commit] log line, and no README.md row. It prints
@@ -40,6 +44,8 @@ Standard library only: consumers run this with a plain python3 (3.9 on macOS).
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -55,6 +61,10 @@ DECISIONS = {"keep": ("triaged", "Kept"), "park": ("parked", "Parked"),
              "renew": ("parked", "Park renewed"), "drop": ("dropped", "Dropped")}
 ALLOWED = {"inbox": ("keep", "park", "drop"), "triaged": ("keep", "park", "drop"),
            "parked": ("renew", "keep", "drop")}  # any other status allows no decision
+# The values each decision takes in the decisions line, in decide's order (DECISIONS).
+SLOTS = {"keep": ("<effort>", "<impact>"), "park": ("<YYYY-MM-DD>",), "renew": ("<YYYY-MM-DD>",), "drop": ()}
+COMMAND = "/kairyn:triage "
+ENTRY = re.compile(r"(\S+\.md)\s+(\S+)(.*?)\s+because\s+(\S.*)", re.S)
 TABLE = "| Idea | Effort | Impact | Notes |"
 README = """# Backlog
 
@@ -193,7 +203,7 @@ review_by:
 
 def digest(root: Path) -> int:
     today = datetime.now(timezone.utc).date().isoformat()
-    found = []
+    found, line = [], []
     for path in sorted((root / BACKLOG).glob("*.md")):
         parts = split_idea(path.read_text(encoding="utf-8"))
         if path.name == "README.md" or not parts:
@@ -206,8 +216,61 @@ def digest(root: Path) -> int:
             continue
         found.append(f"{BACKLOG}/{path.name} | {status} | effort {field(meta, 'effort')} | "
                      f"impact {field(meta, 'impact')} | {field(meta, 'title')}")
-    print("\n".join(found) if found else "Nothing to triage.")
+        line.append(f"{BACKLOG}/{path.name} {choices(field(meta, 'status'))} because <reason>")
+    if not found:
+        print("Nothing to triage.")
+        return 0
+    print("\n".join(found))
+    print(COMMAND + "; ".join(line))
     return 0
+
+
+def choices(status: str) -> str:
+    """The decisions line slots for an idea: what decide takes, renew only for a parked idea."""
+    return " | ".join(" ".join((d, *SLOTS[d])) for d in DECISIONS if d != "renew" or status == "parked")
+
+
+def apply(root: Path, text: str) -> int:
+    """Run decide for each entry of a decisions line; a bad entry fails alone."""
+    text = text.strip()
+    if text.startswith(COMMAND.strip()):
+        text = text[len(COMMAND.strip()):].strip()
+    parts = [p.strip() for p in re.split(r";\s*(?=\S+\.md\s)", text) if p.strip()]
+    if not parts:
+        return fail("no decisions: write <idea> <decision> [values] because <reason>")
+    failed = 0
+    for part in parts:
+        failed |= apply_one(root, part)
+    return failed
+
+
+def apply_one(root: Path, part: str) -> int:
+    name = part.split()[0]
+    m = ENTRY.fullmatch(part)
+    if not m:
+        return fail(f"{name}: write <idea> <decision> [values] because <reason>, not '{part}'")
+    file, decision, values, reason = m.group(1), m.group(2), m.group(3).split(), m.group(4)
+    file = file if "/" in file else f"{BACKLOG}/{file}"
+    if decision not in DECISIONS:
+        return fail(f"{file}: {decision} is not one of {', '.join(DECISIONS)}")
+    if len(values) != len(SLOTS[decision]):
+        return fail(f"{file}: {decision} takes {' '.join(SLOTS[decision]) or 'no values'}, not '{' '.join(values)}'")
+    a = argparse.Namespace(file=file, decision=decision, reason=reason, by=None, effort=None, impact=None)
+    if decision == "keep":
+        a.effort, a.impact = values
+        if a.effort not in LEVELS or a.impact not in LEVELS:
+            return fail(f"{file}: effort and impact are each {', '.join(LEVELS)}")
+    elif values:
+        try:
+            a.by = date_arg(values[0])
+        except argparse.ArgumentTypeError as e:
+            return fail(f"{file}: {e}")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = decide(root, a)
+    said = out.getvalue()
+    print(said.replace("FAIL: ", f"FAIL: {file}: ", 1) if code else said, end="")
+    return code
 
 
 def decide(root: Path, a: argparse.Namespace) -> int:
@@ -389,6 +452,9 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--by", type=date_arg)
     for name in ("--effort", "--impact"):
         d.add_argument(name, choices=LEVELS)
+    p = sub.add_parser("apply")
+    p.add_argument("--root", type=Path, default=Path("."))
+    p.add_argument("line")
     m = sub.add_parser("commit")
     m.add_argument("--root", type=Path, default=Path("."))
     m.add_argument("file")
@@ -402,6 +468,8 @@ def main(argv: list[str] | None = None) -> int:
         return hook(root, sys.stdin.read())
     if a.cmd == "digest":
         return digest(root)
+    if a.cmd == "apply":
+        return apply(root, a.line)
     if a.cmd == "commit":
         return commit(root, a.file)
     return capture(root, a) if a.cmd == "capture" else decide(root, a)

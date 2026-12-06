@@ -210,7 +210,7 @@ def test_digest_lists_inbox_and_stale_parked_ideas_only(repo):
     before = {p: p.read_text() for p in ideas(repo)}
     result = run(repo, "digest")
     assert result.returncode == 0, result.stderr
-    lines = result.stdout.splitlines()
+    lines = [line for line in result.stdout.splitlines() if not line.startswith("/kairyn:triage ")]
     for path, status in listed.items():
         [line] = [line for line in lines if path.name in line]
         assert status in line, line
@@ -219,6 +219,76 @@ def test_digest_lists_inbox_and_stale_parked_ideas_only(repo):
     for path in hidden:
         assert path.name not in result.stdout, path.name
     assert {p: p.read_text() for p in ideas(repo)} == before, "digest changes no file (R7)"
+
+
+# --- the decisions line and apply (task 2026-12-06-triage-permission-prompt) ------
+
+def entries(line):
+    return dict(re.findall(r"(docs/backlog/\S+\.md) ([^;]*)", line))
+
+
+def test_digest_ends_with_the_decisions_line(repo):
+    inbox = write_idea(repo, "new-one", "inbox")
+    stale = write_idea(repo, "stale-park", "parked", review_by=(today() - timedelta(days=1)).isoformat())
+    result = run(repo, "digest")
+    assert result.returncode == 0, result.stderr
+    *_, last = result.stdout.splitlines()
+    assert last.startswith("/kairyn:triage "), last
+    assert [line.startswith("/kairyn:triage") for line in result.stdout.splitlines()].count(True) == 1
+    got = entries(last)
+    assert set(got) == {rel(repo, inbox), rel(repo, stale)}, last
+    for path, entry in got.items():
+        for slot in ("keep <effort> <impact>", "park <YYYY-MM-DD>", "drop", "because <reason>"):
+            assert slot in entry, (slot, entry)
+    assert "renew" not in got[rel(repo, inbox)], "renew is for a parked idea"
+    assert "renew <YYYY-MM-DD>" in got[rel(repo, stale)]
+
+
+def test_digest_with_nothing_to_triage_prints_no_line(repo):
+    write_idea(repo, "kept", "triaged")
+    result = run(repo, "digest")
+    assert result.stdout.strip() == "Nothing to triage."
+
+
+def test_apply_runs_decide_for_each_entry_and_nothing_else(repo):
+    keep, drop, other = (write_idea(repo, s, "inbox") for s in ("keep-me", "drop-me", "leave-me"))
+    before = other.read_text()
+    line = (f"{rel(repo, keep)} keep low high because the owner hits it; "
+            f"{drop.name} drop because nobody asked; ok")
+    result = run(repo, "apply", line)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(keep)["status"] == "triaged" and meta(keep)["effort"] == "low"
+    assert "the owner hits it" in triage_lines(keep)[0]
+    assert meta(drop)["status"] == "dropped"
+    assert "nobody asked; ok" in triage_lines(drop)[0], "a ; in a reason stays in the reason"
+    assert other.read_text() == before
+
+
+def test_apply_takes_the_whole_typed_command(repo):
+    park = write_idea(repo, "park-me", "inbox")
+    result = run(repo, "apply", f"/kairyn:triage {rel(repo, park)} park 2027-01-31 because later")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert meta(park)["status"] == "parked" and str(meta(park)["review_by"]) == "2027-01-31"
+
+
+@pytest.mark.parametrize("bad", ["park because no date", "keep low because one level",
+                                 "drop", "shelve because unknown", "keep low high because"])
+def test_apply_reports_a_bad_entry_and_applies_the_others(repo, bad):
+    good, wrong = write_idea(repo, "good", "inbox"), write_idea(repo, "wrong", "inbox")
+    before = wrong.read_text()
+    result = run(repo, "apply", f"{rel(repo, wrong)} {bad}; {rel(repo, good)} drop because stale")
+    assert result.returncode == 1
+    assert f"FAIL: {rel(repo, wrong)}: " in result.stdout, result.stdout
+    assert wrong.read_text() == before
+    assert meta(good)["status"] == "dropped"
+
+
+def test_triage_instructions_name_the_decisions_line():
+    skill = (PLUGIN / "skills" / "triage" / "SKILL.md").read_text()
+    assert "backlog.py apply" in skill and "/kairyn:triage" in skill
+    for stage in (STAGE, PLUGIN.parent / ".kairyn" / "stages" / "BACKLOG.md"):
+        body = stage.read_text()
+        assert "backlog.py apply" in body and "/kairyn:triage" in body, stage
 
 
 def test_decide_keep_sets_triaged_logs_confirmed_levels_and_adds_the_row(repo):
