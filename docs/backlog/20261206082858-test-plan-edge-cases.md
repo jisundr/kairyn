@@ -1,11 +1,11 @@
 ---
 title: "Test plan rows name edge cases, layer and regression scope"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-02-28
 ---
 
 # Test plan rows name edge cases, layer and regression scope
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-06T22:30:54Z [triage] Parked: it edits the same _slices.md as the parked design-names-non-code-files and manual-row-runnable-before-merge, review the three as one task. Status parked. Review by 2027-02-28. Decided by Jayson De los Reyes.

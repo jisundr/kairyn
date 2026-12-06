@@ -1,11 +1,11 @@
 ---
 title: "Bring the model-routing stage up to its playbook"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-03-07
 ---
 
 # Bring the model-routing stage up to its playbook
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-06T22:30:54Z [triage] Parked: the optional stage has little use so far and needs model-routing evals and cuts within its budget. Status parked. Review by 2027-03-07. Decided by Jayson De los Reyes.

@@ -1,6 +1,6 @@
 ---
 title: "AFK sessions pin the effort level and record the model ID"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-06T22:30:54Z [triage] Kept: the opus and sonnet aliases drift silently, pair it with clean-eval-env to share one re-baseline eval run. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

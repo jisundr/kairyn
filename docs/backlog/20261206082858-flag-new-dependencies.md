@@ -1,11 +1,11 @@
 ---
 title: "Flag new dependencies a build adds"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-03-07
 ---
 
 # Flag new dependencies a build adds
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-06T22:30:54Z [triage] Parked: it reuses the gate-executable-config flag mechanism and needs a parser per manifest, do it after that one proves the mechanism. Status parked. Review by 2027-03-07. Decided by Jayson De los Reyes.

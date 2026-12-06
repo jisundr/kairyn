@@ -1,6 +1,6 @@
 ---
 title: "Flag agent edits to executable config"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-06T08:28:57Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
+2026-12-06T22:30:54Z [triage] Kept: a default path list in afk.py, like the default escape hatches, closes a review gap with script tests and no evals. Status triaged. Effort low, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
