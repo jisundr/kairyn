@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:23:46Z [build] Built by hand (cap $12): T1-T3; digest line, backlog.py apply, skill and BACKLOG.md; uv run pytest 1090 passed, plugin validate passed.
 - 2026-12-06T09:23:46Z [review] Fix 1: eval 20261206T085310Z passed 10/10 but every filled line dropped 'because <reason>'; the eval now checks the line with backlog.py parse; choices grouped in {}. Fix 2: eval 20261206T090209Z 3/10: quoted values; parse strips quotes, apply joins shell words. Fix 3: rebased onto decide-checks-status (0.25.4); choices from ALLOWED; version 0.25.5.
 - 2026-12-06T09:23:46Z [gates] Eval triage 20261206T092115Z: triage_listed 10/10, triage_applied 10/10, $2.51. Eval total over 4 runs $10.34. Headless real-session check: a typed line in turn 2 with no allowed tools applied 2 decisions and reported the bad one.
+- 2026-12-06T09:24:13Z [review] PR #101 opened.
