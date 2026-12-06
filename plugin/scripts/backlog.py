@@ -61,7 +61,7 @@ DECISIONS = {"keep": ("triaged", "Kept"), "park": ("parked", "Parked"),
              "renew": ("parked", "Park renewed"), "drop": ("dropped", "Dropped")}
 ALLOWED = {"inbox": ("keep", "park", "drop"), "triaged": ("keep", "park", "drop"),
            "parked": ("renew", "keep", "drop")}  # any other status allows no decision
-# The values each decision takes in the decisions line, in decide's order (DECISIONS).
+# The values each decision takes in the decisions line.
 SLOTS = {"keep": ("<effort>", "<impact>"), "park": ("<YYYY-MM-DD>",), "renew": ("<YYYY-MM-DD>",), "drop": ()}
 COMMAND = "/kairyn:triage "
 ENTRY = re.compile(r"(\S+\.md)\s+(\S+)(.*?)\s+because\s+(\S.*)", re.S)
@@ -226,8 +226,8 @@ def digest(root: Path) -> int:
 
 
 def choices(status: str) -> str:
-    """The decisions line slots for an idea: what decide takes, renew only for a parked idea."""
-    return "{" + " | ".join(" ".join((d, *SLOTS[d])) for d in DECISIONS if d != "renew" or status == "parked") + "}"
+    """The decisions line slots for an idea: the decisions decide allows for its status, with their values."""
+    return "{" + " | ".join(" ".join((d, *SLOTS[d])) for d in ALLOWED.get(status, ())) + "}"
 
 
 def apply(root: Path, text: str) -> int:
