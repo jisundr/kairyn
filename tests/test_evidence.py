@@ -269,3 +269,8 @@ def test_a_20_mb_log_is_checked_in_under_a_second(repo, tmp_path):
     start = time.perf_counter()
     assert evidence.check("Tests pass: `uv run pytest`.", str(log)) == []
     assert time.perf_counter() - start < 1.0
+
+
+def test_fixed_in_a_code_span_is_no_fixed_claim(repo, tmp_path):
+    log = write_log(tmp_path / "s.jsonl", bash("grep --fixed-strings a notes.txt"))
+    assert output(run_hook(repo, "It works: `grep --fixed-strings a notes.txt`.", log)) is None
