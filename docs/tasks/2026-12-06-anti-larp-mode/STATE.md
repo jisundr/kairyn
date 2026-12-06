@@ -11,7 +11,7 @@ stages:
   gates: done
   review: done
 created: 2026-12-06T08:22:20Z
-updated: 2026-12-06T08:47:35Z
+updated: 2026-12-06T09:08:18Z
 ---
 
 # Log
@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:41:52Z [build] T1-T4 built by hand, test first; fix round for review findings F1, F2. See BUILD.md, REVIEW.md.
 - 2026-12-06T08:47:16Z [gates] Rebased onto 74607af. testing 1099 passed, contract pass; evals gate lists check, init, milestones, tasks, upgrade: not run, waiting for the owner's cost decision. Merge decision pending.
 - 2026-12-06T08:47:35Z [review] PR #99 opened: https://github.com/jisundr/kairyn/pull/99.
+- 2026-12-06T09:08:18Z [review] Owner chose option A for the check eval failure: the block reason asks for the whole final message again. Rebased onto 3683f16 (0.25.4). check 10/10, init and upgrade 10/10; eval total $8.26. Merge decision pending.
