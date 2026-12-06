@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "tests")]
 
 from checks import (grill_idea_problems, requirements_idea_problems, triage_apply_problems, triage_digest_problems, idea_problems, build_row_problems, flags_problems, gate_row, new_constraint_lines, output_header_problems, review_gap_problems, split_build_problems,
                     retro_applied_problems, retro_proposal_problems, retro_scope_problems, chosen_option, design_run_problems, design_test_plan_problems, grounded_problems, options_problems,
-                    close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, handoff_problems, next_routing_stage,
+                    close_problems, TS_FORMAT, approval_problems, concept_use_problems, ears_problems, nfr_problems, owner_problems, decision_labels, grill_problems, grill_round_problems, round_decision_problems, finished_turn, restatement_problems, handoff_problems, next_routing_stage,
                     open_decisions, routing_problems, state_fields, ste_problems, ste_rate, structural_problems,
                     traceability_problems, repo_line_problems, case_against_problems, enable_steps_problems, evidence_problems,
                     install_problems, product_kind_problems, product_repo_question_problems, product_research_problems, section_text, recommendations,
@@ -225,6 +225,10 @@ def _question_turns(turns):
 def grill_well_formed(output, context):
     d = json.loads(output)
     return _result(grill_problems(_run(d), stopped=finished_turn(d["turns"]) is None))
+
+
+def restates_answers(output, context):
+    return _result(restatement_problems(json.loads(output)["turns"]))
 
 
 def rounds(output, context):

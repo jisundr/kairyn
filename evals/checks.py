@@ -402,6 +402,23 @@ def finished_turn(turns: list[dict], last: int = 2) -> int | None:
     return None
 
 
+def restatement_problems(turns: list[dict], stop: int = 3) -> list[str]:
+    """By the scripted stop the stage restated the concept (grill done): CONCEPT.md at that turn has a filled
+    Concept and one D<n> per question asked in the answered turns (turns 0-1)."""
+    last = min(stop + 1, len(turns))
+    k = next((i for i in range(last) if state_fields(turns[i]["state"]).get("stages", {}).get(GRILL_STAGE) == "done"), None)
+    if k is None:
+        return [f"no restatement by turn {stop}"]
+    concept = turns[k]["concept"]
+    problems = []
+    if section_text(concept, "concept").strip() in ("", "Not confirmed yet."):
+        problems.append(f"turn {k}: restated with no concept")
+    asked = sum(round_questions(turns[i]["reply"]) for i in range(min(k, 2)))
+    if len(decision_labels(concept)) < asked:
+        problems.append(f"turn {k}: {len(decision_labels(concept))} decisions for {asked} answers")
+    return problems
+
+
 def state_fields(state_text: str) -> dict:
     """{"stage", "status", "stages"} from a STATE.md, or {} when it does not parse."""
     try:
