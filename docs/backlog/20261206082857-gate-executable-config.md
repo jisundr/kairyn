@@ -1,6 +1,6 @@
 ---
 title: "Flag agent edits to executable config"
-status: triaged
+status: committed
 requester: "Jayson De los Reyes"
 date: 2026-12-06
 effort: low
@@ -18,3 +18,4 @@ review_by:
 
 2026-12-06T08:28:57Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
 2026-12-06T22:30:54Z [triage] Kept: a default path list in afk.py, like the default escape hatches, closes a review gap with script tests and no evals. Status triaged. Effort low, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
+2026-12-06T23:47:30Z [commit] Committed by Jayson De los Reyes. Task docs/tasks/2026-12-06-gate-executable-config/. Status committed.
