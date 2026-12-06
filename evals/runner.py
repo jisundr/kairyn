@@ -265,9 +265,9 @@ def clean_env(work: Path) -> dict:
     """The session's environment with a PATH of only claude and the system folders, so no owner tool runs."""
     bin_dir = work / "bin"
     bin_dir.mkdir(exist_ok=True)
-    link = bin_dir / "claude"
-    if not link.is_symlink():
-        link.symlink_to(shutil.which("claude"))
+    link, claude_path = bin_dir / "claude", shutil.which("claude")
+    if claude_path and not link.is_symlink():   # no claude (CI): an empty bin, the session fails to start
+        link.symlink_to(claude_path)
     return {**os.environ, "PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])}
 
 
