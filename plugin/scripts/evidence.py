@@ -9,9 +9,13 @@ A question is no claim, nor is a sentence with not, no, n't or never up to 3 wor
 in fenced blocks, `>` quote lines, double quotes and code spans is not read for claim words.
 
 Each code span in a claim names a command. The hook reads the session log (`transcript_path`) once: each
-Bash tool_use and its tool_result is a run. A span matches a run when both are equal after whitespace is
-collapsed. A claim passes when at least one of its spans ran. Else the hook prints
-{"decision": "block", "reason": ...} with one line per claim: the sentence and what is missing.
+Bash tool_use and its tool_result is a run; it failed when the result has is_error (exit code from its
+`Exit code N` text). A span matches a run when both are equal after normalization: whitespace collapsed,
+a leading `cd <dir> &&`, `rtk` or `rtk proxy` removed. A claim passes when at least one span ran and the
+last run of each span that ran backs it: it passed, ran in the foreground, and no pipe, `||` or trailing
+`; true` hid its exit code. A claim with "fixed" also needs a failed run of the span before that last run.
+Else the hook prints {"decision": "block", "reason": ...} with one line per claim: the sentence and what
+is missing.
 
 No .kairyn/ under --root: no check. A hook never fails the turn: errors exit 0 with no output.
 
@@ -74,8 +78,25 @@ def claims(text: str) -> list:
     return found
 
 
+CD = re.compile(r"^cd\s+\S+\s*&&\s*")
+RTK = re.compile(r"^rtk\s+(proxy\s+)?")
+QUOTES = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+MASK = re.compile(r"\||;\s*(true|:)\s*$")
+
+
 def normalize(command: str) -> str:
-    return " ".join(command.split())
+    """The command with whitespace collapsed and a leading `cd <dir> &&`, `rtk` or `rtk proxy` removed."""
+    command = " ".join(command.split())
+    while True:
+        bare = RTK.sub("", CD.sub("", command))
+        if bare == command:
+            return command
+        command = bare
+
+
+def masked(command: str) -> bool:
+    """True when a pipe, `||` or a trailing `; true` hides the command's own exit code."""
+    return bool(MASK.search(QUOTES.sub("", command.strip())))
 
 
 def _text(content) -> str:
@@ -135,11 +156,27 @@ def problem(claim: Claim, runs: list):
     """What a claim is missing, or None when the log backs it."""
     if not claim.commands:
         return "names no command: put the command that shows it in backticks"
-    ran = [c for c in claim.commands if any(normalize(r.command) == normalize(c) for r in runs)]
-    if not ran:
+    matches = {c: [r for r in runs if normalize(r.command) == normalize(c)] for c in claim.commands}
+    if not any(matches.values()):
         names = ", ".join(f"`{c}`" for c in claim.commands)
         return f"{names} did not run in this session: run it, then claim the result"
-    return None
+    fixed = bool(re.search(r"\bfixed\b", claim.sentence, re.I))
+    missing = []
+    for command, found in matches.items():
+        if not found:
+            continue
+        last = found[-1]
+        if last.background:
+            missing.append(f"`{command}` ran in the background, so the log has no exit code: run it in the foreground")
+        elif masked(last.command):
+            missing.append(f"the last run of `{command}` pipes or masks its exit code: run it with no pipe, "
+                           "`||` or `; true`")
+        elif last.failed:
+            missing.append(f"the last run of `{command}` failed (exit {last.status}): fix it and run it again")
+        elif fixed and not any(r.failed and not r.background for r in found[:-1]):
+            missing.append(f"`{command}` has no failed run before its last, passing run: a fixed claim needs "
+                           "the failing case before and after")
+    return "; ".join(missing) or None
 
 
 def check(message: str, log: str) -> list:
