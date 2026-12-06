@@ -2,7 +2,7 @@
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
 stage: build
-status: in-progress   # in-progress | blocked | done
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T08:36:42Z
+updated: 2026-12-06T08:37:06Z
 ---
 
 # Log
@@ -24,3 +24,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:34:55Z [requirements] Approved by Jayson De los Reyes via the coordinator, A1 included.
 - 2026-12-06T08:34:55Z [design] DESIGN.md written: option A, T1 to T4. Blocked: waits for the owner's approval.
 - 2026-12-06T08:36:42Z [design] Approved by Jayson De los Reyes via the coordinator. Next: build.
+- 2026-12-06T08:37:06Z [build] Blocked: readiness: REQUIREMENTS.md names a security need, but the security gate in .kairyn/afk.yml has no command; set one that runs the task's own check
