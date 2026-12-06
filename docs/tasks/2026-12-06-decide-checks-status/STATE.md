@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T08:41:46Z [build] T1, T2 built by hand: test be18e47 red, feat a8b4fef and 30d7998 green.
 - 2026-12-06T08:41:46Z [gates] testing, contract and budgets pass; evals gate lists 9 evals, not run by the owner's choice.
 - 2026-12-06T08:41:46Z [review] REVIEW.md written. Decision pending: the owner merges the PR.
+- 2026-12-06T08:42:03Z [review] Opened PR #98.
