@@ -2,7 +2,7 @@
 task: 2026-12-06-grill-eval-accepts-early-restatement
 title: "The multi-turn grill eval must accept an early restatement"
 stage: gates
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T08:26:08Z
-updated: 2026-12-06T09:46:44Z
+updated: 2026-12-06T09:47:03Z
 ---
 
 # Log
@@ -35,3 +35,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-06T09:46:06Z [build] Blocked: git push failed:  behind hint: its remote counterpart. If you want to integrate the remote changes, hint: use 'git pull' before pushing again. hint: See the 'Note about fast-forwards' in 'git push --help' for details.
 - 2026-12-06T09:46:38Z [gates] Resumed after a block.
 - 2026-12-06T09:46:44Z [gates] Blocked: gate design failed: `docs/backlog/20261129091633-grill-eval-accepts-early-restatement.md` changed, but DESIGN.md does not name it; `docs/backlog/README.md` changed, but DESIGN.md does not name it
+- 2026-12-06T09:47:03Z [gates] Resumed after a block.
