@@ -28,7 +28,7 @@ Out: any change in `plugin/`. Other evals and their PATH. A change to the stop o
 ## Non-functional needs
 - Accessibility: not applicable: no user interface.
 - Performance: not applicable: no source states a need.
-- Security: the eval does not run the owner's tools from PATH. (D4)
+- Security: not applicable: the clean PATH is a functional need, R7 (D4).
 - Observability: `summary.md` shows `restates_answers` with its pass rate. (D3)
 
 ## Assumptions, risks and dependencies
