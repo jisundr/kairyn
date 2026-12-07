@@ -7,7 +7,7 @@ summary: "A plugin script fails acceptance criteria with a vague word and no num
 # Requirements: A script flags vague words in acceptance criteria
 
 ## Problem statement
-The requirements stage asks for criteria a reviewer can verify. No check catches "fast", "easy" or "intuitive" in a criterion. A reviewer cannot verify "the page loads fast". The eval-side STE check flags hedges, not vague words.
+Nothing catches "fast", "easy" or "intuitive" in a criterion. A reviewer cannot verify "the page loads fast". The eval-side STE check flags hedges, not vague words.
 
 ## Scope
 In: a script in `plugin/scripts/` that checks the acceptance criteria of one REQUIREMENTS.md. (D1, D2, D4)
@@ -16,7 +16,7 @@ In: pytest tests, and the `.harness` docs for readiness and the Stop hook. (D5)
 Out: any change to the wording in `plugin/stages/` or `.kairyn/stages/`. (D5)
 Out: a paid eval. (D5, D6)
 Out: vague words outside `## Acceptance criteria`, for example in requirements or non-functional needs.
-Out: hedge words (*should*, *may*); the STE check covers them.
+Out: hedge words; the STE check covers them.
 
 ## Requirements
 - R1: The criteria script shall read each criterion under `## Acceptance criteria` in a REQUIREMENTS.md. (request)
@@ -39,11 +39,11 @@ Out: hedge words (*should*, *may*); the STE check covers them.
 |---|---|---|---|
 | A1 | assumption | A word matches as a whole word, in any case, in its D1 form or an obvious form: the -er, -est and -ly forms, for example `faster`, `fastest`, `quickly`, `easier`, `easily`, `simpler`, `simply`, `efficiently`, `robustly`, `seamlessly`, `flexibly`. `more efficient` matches by its D1 word. The owner chose this on 2026-12-07. | Jayson De los Reyes |
 | A2 | assumption | A number is a digit or a number word one to ten. A limit is: at most, at least, no more than, less than, fewer than, more than, under, below, over, above, within, up to. A unit is: ms, s, sec, seconds, minutes, hours, %, KB, MB, GB, steps, clicks, lines, tokens. | Jayson De los Reyes |
-| A3 | assumption | "At requirements approval" means a Stop hook. The stage text does not change (D5), so a script must find the moment. The hook blocks the stop that asks for approval, so the owner never approves a failing criterion. | Jayson De los Reyes |
+| A3 | assumption | "At requirements approval" means a Stop hook. The stage text does not change (D5). The hook blocks the stop that asks for approval, so the owner never approves a failing criterion. | Jayson De los Reyes |
 | A4 | assumption | The script also has a command line: `criteria.py check <REQUIREMENTS.md>`, so a person can run it by hand. | design |
 | A5 | assumption | Consumers run plugin scripts with a plain `python3`, 3.9 on macOS, as `backlog.py` states. | build |
-| K1 | risk | The Stop hook blocks a session again and again if the agent cannot fix a criterion. The design limits the blocks. | design |
-| K2 | risk | An old task's REQUIREMENTS.md with a vague criterion now blocks its AFK run at readiness. The fix is to edit the criterion. | Jayson De los Reyes |
+| K1 | risk | The Stop hook blocks a session again and again if the agent cannot fix a criterion. | design |
+| K2 | risk | An old task's REQUIREMENTS.md with a vague criterion now blocks its AFK run at readiness. | Jayson De los Reyes |
 
 ## Acceptance criteria
 - [ ] For each of the 10 D1 words, a criterion with that word and no number, limit or unit gives exactly 1 FAIL line, and the script exits 1. (R1, R2, R4)
@@ -58,7 +58,6 @@ Out: hedge words (*should*, *may*); the STE check covers them.
 - [ ] `uv run pytest` exits 0, and the script imports no module outside the standard library. (R8)
 
 ## Open questions and answers
-- Q1: Which words are vague? A: the D1 list. (owner)
-- Q2: When does a vague word pass? A: with a number, limit or unit. (owner)
+- None: CONCEPT.md D1-D6 answer them.
 
 Approval: Jayson De los Reyes, 2026-12-06T23:56:17Z, "The owner (Jayson De los Reyes, 2026-12-07) approved the requirements with one change to A1: also match the obvious forms of the listed words."
