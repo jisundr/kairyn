@@ -28,3 +28,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:46:23Z [gates] testing and contract pass. Evals: requirements PASS at 10 runs, $25.50 (20261207T002526Z); others not run by the owner's choice.
 - 2026-12-07T00:46:23Z [review] REVIEW.md: each criterion has a test; F1, F2 accepted limits. Waiting for the merge decision on the pull request.
 - 2026-12-07T00:47:08Z [review] Opened PR #107. Decision pending: the owner approves the pull request.
+- 2026-12-07T00:53:06Z [review] upgrade eval at 10 runs: upgrade_ran 10/10, reports_conflict 9/10 (need 9), $0.07 (run 20261207T005203Z).

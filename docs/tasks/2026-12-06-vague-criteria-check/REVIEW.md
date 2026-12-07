@@ -21,7 +21,7 @@ summary: "Each criterion has a passing test; requirements eval 10/10 at $25.50; 
 | AC10 pytest, standard library | `uv run pytest` 1207 passed; `test_criteria_imports_standard_library_only`; `test_python39.py` imports each script on 3.9 |
 
 ## Gates
-- evals: only `requirements` ran: 10/10 runs on each metric, `specified` 9/10 (need 9), quality mean 4.5, cost $25.50 (run 20261207T002526Z). No session got a vague-word block. The other evals are not run by the owner's choice; `upgrade` is in the list only for `release-hashes.json`.
+- evals: only `requirements` ran: 10/10 runs on each metric, `specified` 9/10 (need 9), quality mean 4.5, cost $25.50 (run 20261207T002526Z). No session got a vague-word block. `upgrade` (coordinator's call, for `release-hashes.json`): upgrade_ran 10/10, reports_conflict 9/10 (need 9), $0.07 (run 20261207T005203Z). The other evals are not run by the owner's choice.
 - accessibility, performance, observability, security: not set.
 
 ## Risky files
