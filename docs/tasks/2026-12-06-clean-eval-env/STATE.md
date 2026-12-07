@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T03:12:37Z
+updated: 2026-12-07T04:05:43Z
 ---
 
 # Log
@@ -43,3 +43,4 @@ Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommi
 - 2026-12-07T03:12:07Z [build] Blocked: limit stage_minutes 60 reached in build. Last failed command: `uv run pytest` at the red check
 - 2026-12-07T03:12:37Z [build] Resumed after a block.
 - 2026-12-07T03:12:37Z [build] Build started.
+- 2026-12-07T04:05:43Z [build] Blocked: the reviewer still objects after the fix round: AC11 (R1-R10) still has no evidence after the fix round. Nothing in the task folder shows an eval re-baseline at 10 runs: there is no `summary.md` and no run id. `BUILD.md` records T6 only as commits e9c5369 and 50986d7, so nothing shows `claude-opus-5-5` and `medium`.; `tests/test_version_bump.py` changed, and `DESIGN.md` still doesn't name it. `test_this_branch_bumps_the_version_when_plugin_changed` was added in e9c5369, and the fix round didn't add the file to T6's file list.; `tests/test_milestones.py` changed (7 lines), and `DESIGN.md` still doesn't name it in any task's file list. T2 needed the change, as `STATE.md` records, but the fix round didn't add the file to the design.
