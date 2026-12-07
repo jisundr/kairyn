@@ -424,3 +424,14 @@ def test_evals_doc_names_summary_fields():
     text = _evals_doc()
     assert re.search(r"`summary\.md`[^\n]*model IDs[^\n]*effort", text)
     assert re.search(r"`models`[^\n]*`effort`", text)
+
+
+def test_product_setup_session_uses_clean_path(tmp_path, monkeypatch):
+    """run_product_setup builds its own env (KAIRYN_PRODUCTS_DIR): it must start from the clean env, not os.environ."""
+    import runner
+    _, log = _owner_path(tmp_path, monkeypatch)
+    repo = tmp_path / "work" / "repo"
+    repo.mkdir(parents=True)
+    runner.run_product_setup(repo, tmp_path / "work" / "products", "")
+    [call] = _calls(log)
+    _assert_clean(call)
