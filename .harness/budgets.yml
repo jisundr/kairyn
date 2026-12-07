@@ -24,6 +24,7 @@ budgets:
   - {pattern: "docs/tasks/*/*.md", max_tokens: 1500, load: runtime}
   - {pattern: "docs/backlog/*.md", max_tokens: 600, load: on-demand}
   - {pattern: "docs/adr/*.md", max_tokens: 500, load: on-demand}
+  - {pattern: "evals/README.md", max_tokens: 400, load: on-demand}
   - {pattern: CHANGELOG.md, max_tokens: 2000, load: on-demand}
   # Files for outsiders: GitHub shows them; agents rarely read them.
   - {pattern: SECURITY.md, max_tokens: 200, load: on-demand}

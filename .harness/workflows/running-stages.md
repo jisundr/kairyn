@@ -30,6 +30,14 @@ An optional stage (`optional: true` in its front matter) is not in the default s
 
 `/kairyn:build <task>` runs them with no user turns, after design approval. See `afk-run.md`.
 
+### Code in a child repo
+A home repo holds the tasks; a child repo holds the code. List each child under `repos:` in `.kairyn/afk.yml`, with `path:` and its own `gates:`. Design writes `repo: <name>` in the task's `STATE.md`.
+- Task files stay on the home `kairyn/<task>` branch; the code goes on `kairyn/<task>` in a child worktree.
+- Sessions run in the child worktree, `--add-dir` the home one. Gates and readiness use the child `gates:`.
+- Each repo gets its own pull request. `REVIEW.md` goes on the child's.
+- Approve merges the child, then the home. If the child has no remote or its merge fails, the run blocks; the home stays unmerged. A retry skips a merged child.
+- One child repo per task. No `repo:` line: the home repo.
+
 ## Add a stage
 
 Copy `.kairyn/stages/_template.md`, give it the next `order`, and list it under `stages:` in `.kairyn/templates/STATE.md`. Required sections: Inputs, Steps, Output, Exit criteria, State update, Learnings.
