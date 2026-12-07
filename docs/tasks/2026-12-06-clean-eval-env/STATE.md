@@ -56,3 +56,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T06:30:47Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
 - 2026-12-07T06:30:51Z [review] Review started.
 - 2026-12-07T06:50:58Z [review] Cost $2.03. Models: claude-haiku-5-5 (medium), claude-opus-5-5 (medium). Waiting for the merge decision: /kairyn:review 2026-12-06-clean-eval-env approve or reject.
+- 2026-12-07T07:01:52Z [review] F4, F1 fixed after review. build, gates, review re-ran at the final hash: run 20261207T065647Z PASS, $6.69. Eval total $73.39.

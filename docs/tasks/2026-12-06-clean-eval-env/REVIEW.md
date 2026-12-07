@@ -1,7 +1,7 @@
 ---
 task: 2026-12-06-clean-eval-env
 stage: review
-summary: "All 11 criteria have evidence. STATE.md is 22 tokens over budget, so pytest fails 2 tests. Minor: the R3 guard sees only list literals."
+summary: "All 11 criteria have evidence. F4 (STATE.md budget) and F1 (guard misses tuples and which) fixed after review; F2, F3 minor and open."
 ---
 
 # Review: Clean eval sessions, pinned effort and recorded model ID
@@ -47,5 +47,10 @@ Open from the build and gates:
 - F3: `clean_env(work=None)` makes a temp folder for each process and never deletes it. Minor; there is one small folder per eval process.
 
 No change is outside DESIGN.md. No test checks nothing.
+
+## After review
+- F4 fixed: STATE.md trimmed to 1326/1500 tokens. F1 fixed test-first: 336b85b (red), 36953fa (green). F2, F3 stay open (minor).
+- F1 touched `evals/afk_claude.py`, so build, gates and review re-ran at the final hash: run 20261207T065647Z, all PASS, $6.69. `uv run pytest`: 1246 passed. Gate `evals` PASS.
+- Eval total: $73.39 of the $105 cap. Not re-baselined by the owner's choice: `product`, `design`.
 
 Decision: pending
