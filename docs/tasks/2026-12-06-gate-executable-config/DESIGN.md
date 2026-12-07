@@ -11,7 +11,7 @@ Option A. A module constant `BUILTIN_APPROVAL` in `plugin/scripts/afk.py`, next 
 `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/**`, `.github/workflows/**`, `.githooks/**`, `.husky/**`, `**/Makefile`, `**/package.json`.
 `backstop()` checks each changed path against the built-in globs first, then the afk.yml `approval:` globs (R5). It no longer returns early when afk.yml has no `approval:` (R1). The approval rule, the stop point (before gates, A2) and `approve_slice` do not change (R3, R4, D2). A built-in hit says `matches built-in` before its glob; an afk.yml hit says `matches` as today (R7, A4). `path_matches` already makes `**/` match the root, so `**/Makefile` matches `Makefile` and not `docs/Makefile.md` (R2, R6).
 afk.yml cannot remove a built-in glob: the backstop reads `BUILTIN_APPROVAL` and never a config key for it (D3).
-Docs: the `afk.py` docstring and this repo's `.harness/workflows/afk-run.md` name the built-in list (A3). The shipped copy `plugin/harness/.harness/workflows/afk-run.md` and `plugin/templates/afk.yml` do not change: a change to either needs paid evals and new release hashes (A3, D4). A change under `plugin/` needs a version bump: 0.26.1 to 0.26.2.
+Docs: the `afk.py` docstring and this repo's `.harness/workflows/afk-run.md` name the built-in list (A3). The shipped copy `plugin/harness/.harness/workflows/afk-run.md` and `plugin/templates/afk.yml` do not change: a change to either needs paid evals and new release hashes (A3, D4). A change under `plugin/` needs a version bump: 0.26.2 to 0.26.3.
 
 ## Options
 | Option | What | Cost | Risk |
@@ -22,7 +22,7 @@ Docs: the `afk.py` docstring and this repo's `.harness/workflows/afk-run.md` nam
 
 ## Tasks
 - T1: Tracer bullet: built-in list in the backstop. `BUILTIN_APPROVAL` in afk.py; `backstop()` checks it with no afk.yml `approval:` and names `built-in` in the block line. The stub gets an `exec_config` mode: the T2 code part also commits `.github/workflows/ci.yml`. Tests: a block at gates that names the path, the glob and the approve command; after `approve --slice T2` the run reaches review; R2 path matches and non-matches; afk.yml `approval:` with another glob still blocks on a built-in path and on its own glob; a good run with no listed path reaches review. Files: `plugin/scripts/afk.py`, `tests/stubs/claude`, `tests/test_afk.py`. Done: `uv run pytest tests/test_afk.py -k "slice4 or exec_config"` exits 0.
-- T2: Docs and version. The afk.py docstring and `.harness/workflows/afk-run.md` (within its budget) name the built-in list; `harness_docs.py --write`; version 0.26.2. Files: `plugin/scripts/afk.py`, `.harness/workflows/afk-run.md`, `plugin/.claude-plugin/plugin.json`, `CLAUDE.md`. after: T1. Done: `uv run pytest` and `claude plugin validate plugin` exit 0.
+- T2: Docs and version. The afk.py docstring and `.harness/workflows/afk-run.md` (within its budget) name the built-in list; `harness_docs.py --write`; version 0.26.3 (0.26.2 went to PR #104). Files: `plugin/scripts/afk.py`, `.harness/workflows/afk-run.md`, `plugin/.claude-plugin/plugin.json`, `plugin/release-hashes.json`, `.kairyn/manifest.json`, `CLAUDE.md`. The idea commit changes `docs/backlog/`. after: T1. Done: `uv run pytest` and `claude plugin validate plugin` exit 0.
 
 ## Test plan
 | Criterion | Task | Test |
