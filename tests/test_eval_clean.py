@@ -313,3 +313,81 @@ def test_guard_passes_evals_tree():
     import clean
     from helpers import ROOT
     assert clean.claude_calls(ROOT / "evals") == []
+
+
+# --- T3: each cost.jsonl row names the model IDs that answered and the effort ---------
+
+# The stub answers with a result event that has modelUsage, as claude's JSON and stream-json outputs do.
+USAGE_STUB = """#!/bin/sh
+{
+  echo "---"
+  for a in "$@"; do echo "ARG $a"; done
+  echo "PATH $PATH"
+  echo "EFFORT_ENV ${CLAUDE_CODE_EFFORT_LEVEL-unset}"
+} >> "$CLAUDE_STUB_LOG"
+echo '{"type": "result", "session_id": "s1", "result": "ok", "total_cost_usd": 0.1, "modelUsage": {"claude-opus-5-5": {"costUSD": 0.09}, "claude-haiku-5-5": {"costUSD": 0.01}}}'
+"""
+MODELS = ["claude-haiku-5-5", "claude-opus-5-5"]
+
+
+def _usage_path(tmp_path, monkeypatch):
+    tools, log = _owner_path(tmp_path, monkeypatch)
+    (tools / "claude").write_text(USAGE_STUB)
+    return tools, log
+
+
+def _rows(cost_file: Path) -> list[dict]:
+    import json
+    return [json.loads(line) for line in cost_file.read_text().splitlines() if line.strip()]
+
+
+def _with_cost_dir(path, fn):
+    import runner
+    runner.set_cost_dir(path)
+    try:
+        return fn()
+    finally:
+        runner.set_cost_dir(None)
+
+
+def test_runner_claude_records_models_and_effort(tmp_path, monkeypatch):
+    import runner
+    _usage_path(tmp_path, monkeypatch)
+    runner.claude("hi", tmp_path, cost_dir=tmp_path / "cost")
+    [row] = _rows(tmp_path / "cost" / "cost.jsonl")
+    assert row["usd"] == 0.1
+    assert row["models"] == MODELS
+    assert row["effort"] == "medium"
+
+
+def test_runner_claude_session_records_models_and_effort(tmp_path, monkeypatch):
+    import runner
+    _usage_path(tmp_path, monkeypatch)
+    monkeypatch.setenv("KAIRYN_EFFORT", "low")
+    _with_cost_dir(tmp_path / "cost", lambda: runner.claude_session(["one", "two"], tmp_path))
+    [row] = _rows(tmp_path / "cost" / "cost.jsonl")
+    assert row["models"] == MODELS
+    assert row["effort"] == "low"
+
+
+def test_provider_calls_record_models_and_effort(tmp_path, monkeypatch):
+    _usage_path(tmp_path, monkeypatch)
+    monkeypatch.setenv("KAIRYN_EFFORT", "high")
+    provider = _provider(tmp_path, monkeypatch)
+    _with_cost_dir(tmp_path / "cost", lambda: (
+        provider.milestones_catchup(tmp_path / "w1", "milestones_catchup", "r1"),
+        provider.tasklist_sync(tmp_path / "w2", "tasklist_sync", "r1")))
+    rows = _rows(tmp_path / "cost" / "cost.jsonl")
+    assert len(rows) == 2
+    for row in rows:
+        assert row["models"] == MODELS
+        assert row["effort"] == "high"
+
+
+def test_afk_wrapper_records_models_and_effort(tmp_path, monkeypatch):
+    _usage_path(tmp_path, monkeypatch)
+    _wrapper(tmp_path, "-p", "hi", "--model", "opus", "--effort", "medium", "--output-format", "json")
+    [row] = _rows(tmp_path / "afk" / "cost.jsonl")
+    assert row["role"] == "afk"
+    assert row["models"] == MODELS
+    assert row["effort"] == "medium"
