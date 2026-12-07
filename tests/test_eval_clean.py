@@ -58,8 +58,9 @@ def _assert_clean(call: dict, extra_bins=()):
     dirs = call["PATH"].split(os.pathsep)
     assert dirs[1:] == [*map(str, extra_bins), *SYSTEM_DIRS]
     assert [p.name for p in Path(dirs[0]).iterdir()] == ["claude"]
+    fakes = {str(b) for b in extra_bins}   # a scenario's own fakes (product: agent-reach) are not owner tools
     for name in OWNER_TOOLS:
-        assert all(not (Path(d) / name).exists() for d in dirs), name
+        assert all(not (Path(d) / name).exists() for d in dirs if d not in fakes), name
     args = call["args"]
     i = args.index(FLAGS[0])
     assert args[i:i + 3] == FLAGS
