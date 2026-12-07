@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:46:23Z [build] T1-T4 by hand, tests first: red 5a0a773, green 359a327; version 0.26.4 after a rebase onto 0.26.3. uv run pytest: 1207 passed.
 - 2026-12-07T00:46:23Z [gates] testing and contract pass. Evals: requirements PASS at 10 runs, $25.50 (20261207T002526Z); others not run by the owner's choice.
 - 2026-12-07T00:46:23Z [review] REVIEW.md: each criterion has a test; F1, F2 accepted limits. Waiting for the merge decision on the pull request.
+- 2026-12-07T00:47:08Z [review] Opened PR #107. Decision pending: the owner approves the pull request.
