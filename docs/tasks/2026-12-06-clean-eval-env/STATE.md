@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T04:59:07Z
+updated: 2026-12-07T05:43:25Z
 ---
 
 # Log
@@ -48,3 +48,4 @@ Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommi
 - 2026-12-07T04:59:01Z [build] Re-baseline (owner: all evals but product and design, 10 runs, cap $105), `uv run python evals/bg.py start --all-evals`. Run 20261207T041124Z: backlog, check, gates, idea, init, milestones, retro, review, tasks, triage, upgrade PASS, $20.84. Run 20261207T042932Z: build, close, grill, model-routing PASS; requirements FAIL quality only: no_invention mean 3.90 < 4 (nine runs 4, one 3; judge: R4 cites A3, A4 for relative paths, two Out items with no source); every other requirements metric 10/10. $36.54. Total $57.38. Every summary.md cost line names the model IDs (claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5) and effort medium. Not re-baselined by the owner's choice: product, design. Failing evals are reported, not fixed (owner).
 - 2026-12-07T04:59:07Z [build] Resumed after a block.
 - 2026-12-07T04:59:07Z [build] Build started.
+- 2026-12-07T05:43:25Z [build] Blocked: the reviewer still objects after the fix round: `.harness/workflows/afk-run.md` still loses facts that T5's scope (efforts, clean sessions, summary fields) doesn't cover, and no requirement asks for that. Shown by `git diff main -- .harness/workflows/`. Some cuts change what the doc says. The stop list dropped "with no approval" from "a changed path that matches an approval glob", which now reads as if an approved path still stops the run. The `evals_gate.py` line changed "per eval on a changed file" to "per changed eval", which names a different trigger. Other cuts: "not the agent's words"; "after its gate command passes" for `checks:`; "git and Claude hooks" became "hooks"; "and logs why" in `STATE.md`; "where the branch and diff start"; "waits for the new head's checks to pass" became "waits for the new head's checks"; "(`# noqa`)" as the `escape_hatches:` example. No test guards any of these.; `.harness/workflows/testing-and-evals.md` still cuts facts outside T5's scope. Shown by the same `git diff main -- .harness/workflows/`. Dropped: the rule "List every plugin file an eval uses in `# depends:`"; "Stub tests passed, but one real reviewer run found three defects"; "A session records its last turn only"; "or the agent cannot find it" after `harness_docs.py --write`; the `report.py` judge example; "evidence" from what `/run-evals` returns; "or rename" in "When you move or rename an eval test, run its new file once"; and `plugin/stages/_template.md` from the `# depends:` example. No requirement or task asks for these cuts, and no test guards them.; `.harness/workflows/afk-run.md:22` gets R10 backwards. It says a project `effortLevel` "applies when a run has no `--effort`". The code works the other way round. I read `plugin/scripts/afk.py` lines 491-493 with the Grep tool: afk.py adds `--effort` only when `project_effort` returns None. The shell check `grep -n "if level is None" plugin/scripts/afk.py` needed approval and did not run. The Grep tool also shows `tests/test_afk.py:1043` asserts only `` `effortLevel`[^\n]*no `--effort` ``. That regex matches the wrong sentence, so `test_afk_run_doc_names_efforts` doesn't check the R10 rule it claims to cover.; `.harness/workflows/testing-and-evals.md` says an eval session's PATH is "system dirs plus only `claude`" (seen in `git diff main -- .harness/workflows/`). R1 and `clean_env(extra_bins=...)` in `evals/clean.py` also keep a scenario's fake-tool folder, such as the product scenario's `uv` and `agent-reach`. No doc test checks this.
