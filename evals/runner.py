@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from clean import claude_cmd, clean_env
 from helpers import PLUGIN, ROOT
 
 MODEL = os.environ.get("KAIRYN_MODEL")
@@ -62,14 +63,15 @@ def _result(output: str) -> str:
 
 def claude(prompt: str, cwd: Path, *, plugin: bool = False, model: str | None = None, timeout: int = 600,
            role: str = "run", cost_dir: Path | None = None, add_dirs: tuple = ()) -> str:
-    cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
+    cmd = ["-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
     for extra in add_dirs:
         cmd += ["--add-dir", str(extra)]
     if plugin:
         cmd += ["--plugin-dir", str(PLUGIN)]
     if model:
         cmd += ["--model", model]
-    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout).stdout
+    out = subprocess.run(claude_cmd(*cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                         env=clean_env()).stdout
     record_cost(cost_dir or _COST_DIR, role, cost_of(out))
     return _result(out)
 
@@ -190,7 +192,7 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
     for i, prompt in enumerate(prompts):
         if callable(prompt):
             prompt = prompt(replies)
-        cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
+        cmd = ["-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
         if session:
             cmd += ["--resume", session]
         allows = (*all_turns_allow, *(user_allows if i else ()))
@@ -201,7 +203,8 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
             cmd += ["--plugin-dir", str(PLUGIN)]
         if model:
             cmd += ["--model", model]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env).stdout
+        out = subprocess.run(claude_cmd(*cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                             env=env or clean_env()).stdout
         try:
             data = json.loads(out)
         except json.JSONDecodeError:
@@ -259,16 +262,6 @@ def make_grill_repo(repo: Path) -> Path:
 def task_dirs(repo: Path) -> list[Path]:
     root = repo / "docs" / "tasks"
     return sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-
-
-def clean_env(work: Path) -> dict:
-    """The session's environment with a PATH of only claude and the system folders, so no owner tool runs."""
-    bin_dir = work / "bin"
-    bin_dir.mkdir(exist_ok=True)
-    link, claude_path = bin_dir / "claude", shutil.which("claude")
-    if claude_path and not link.is_symlink():   # no claude (CI): an empty bin, the session fails to start
-        link.symlink_to(claude_path)
-    return {**os.environ, "PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])}
 
 
 def run_grill(repo: Path) -> dict:
