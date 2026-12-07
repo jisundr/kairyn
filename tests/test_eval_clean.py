@@ -448,3 +448,24 @@ def test_product_setup_session_uses_clean_path(tmp_path, monkeypatch):
     runner.run_product_setup(repo, tmp_path / "work" / "products", "")
     [call] = _calls(log)
     _assert_clean(call)
+
+
+def test_clean_env_survives_a_parallel_run_making_the_link(tmp_path, monkeypatch):
+    """Parallel eval runs share one work folder (run 20261207T061800Z: 3 of 10 afk_build runs died with
+    FileExistsError). A link another process makes between the check and the create must not crash clean_env."""
+    import clean
+    tools, _ = _owner_path(tmp_path, monkeypatch)
+    work = tmp_path / "shared"
+    real_symlink = Path.symlink_to
+
+    def racing_symlink(self, target, *args, **kwargs):
+        if self.name == "claude" and not self.is_symlink():
+            real_symlink(self, target)   # the other run wins the race
+        return real_symlink(self, target, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "symlink_to", racing_symlink)
+    env = clean.clean_env(work)
+    link = work / "bin" / "claude"
+    assert link.is_symlink() and link.resolve() == (tools / "claude").resolve()
+    assert [p.name for p in (work / "bin").iterdir()] == ["claude"]
+    assert env["PATH"].split(os.pathsep)[0] == str(work / "bin")
