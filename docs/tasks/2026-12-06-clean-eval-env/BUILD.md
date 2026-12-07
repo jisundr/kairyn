@@ -15,3 +15,4 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 | T3 | c741be0 | 1 | 03d622a | 0 |
 | T4 | 1b39b6a | 1 | a013188 | 0 |
 | T5 | 75bd550 | 1 | f11f290 | 0 |
+| T6 | e9c5369 | 1 | 50986d7 | 0 |
