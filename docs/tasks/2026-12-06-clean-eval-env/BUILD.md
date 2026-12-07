@@ -23,3 +23,4 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 
 ## Review
 - Review 1: AC11 (R1-R10) has no evidence. The diff has no re-baseline `summary.md`, so nothing shows a 10-run eval run whose summary names `claude-opus-5-5` and `medium`. DESIGN T6 says to run `/run-evals` on every eval except `product` and `design`, with a $105 cap. That run is still needed, or its results path must be cited in the task's own files (REVIEW.md or STATE.md).
+- Review 2, after the fix round: Findings: none
