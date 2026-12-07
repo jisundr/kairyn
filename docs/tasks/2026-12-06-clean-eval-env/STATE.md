@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T01:11:17Z
+updated: 2026-12-07T02:11:17Z
 ---
 
 # Log
@@ -36,3 +36,4 @@ Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommi
 **Uncommitted code:** the T2 code is uncommitted in the working tree, in `evals/clean.py`, `evals/promptfoo/provider.py`, `evals/runner.py`, `evals/afk_fixtures.py` and `evals/afk_claude.py`. After that milestones test is updated, rerun `uv run pytest` before committing `feat(T2)`.
 - 2026-12-07T01:11:17Z [build] Resumed after a block.
 - 2026-12-07T01:11:17Z [build] Build started.
+- 2026-12-07T02:11:17Z [build] Blocked: limit stage_minutes 60 reached in build. Last failed command: `uv run pytest tests/test_afk.py` exit 1 at the red check: Using CPython 3.14.7 Creating virtual environment at: .venv Installed 6 packages in 5ms
