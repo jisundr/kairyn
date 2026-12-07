@@ -13,7 +13,8 @@ slice `T<n>` and per stage, each with a fresh context.
   - Worktree: <git common dir>/kairyn/worktrees/<task>, branch kairyn/<task>. STATE.md there is the truth.
   - build: two sessions per T<n> of DESIGN.md, in `after:` order. The tests part (MODELS: Opus) makes a
     test(T<n>) commit whose done command fails (red); then the code part (Sonnet) makes a feat(T<n>) commit
-    where it exits 0 (green). A red test commit left by a blocked run is kept: the resume runs the code part.
+    where it exits 0 (green) at two runs, each in a new checkout; two different exit codes block as
+    flaky. A red test commit left by a blocked run is kept: the resume runs the code part.
     BUILD.md gets the SHAs and exit codes. Then the script lists flags (a later commit that edits a
     test file, an added line that matches `escape_hatches:`), and a read-only reviewer session reads
     the diff. Findings get one fix round. If a finding stays or a done command fails, the run blocks.
@@ -819,7 +820,10 @@ class Run:
             feat = self.find_commit(f"feat({t.id})")
             if not feat:
                 raise Blocked(f"{t.id}: no feat({t.id}) commit. Session said: {said[-300:]}")
-            green = self.run_at(feat, t.done, "at the green check")
+            green = self.run_at(feat, t.done, "at the green check, run 1")
+            again = self.run_at(feat, t.done, "at the green check, run 2")   # passes only on re-run: flaky
+            if again != green:
+                raise Blocked(f"{t.id}: flaky: green check exited {green}, then {again} at {feat}")
             if green:
                 raise Blocked(f"{t.id}: green check exited {green} at {feat}")
             path.write_text(add_row(path.read_text(), f"| {t.id} | {test} | {red} | {feat} | {green} |"))
