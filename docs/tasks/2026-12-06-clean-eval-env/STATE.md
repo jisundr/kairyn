@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T05:43:25Z
+updated: 2026-12-07T05:51:45Z
 ---
 
 # Log
@@ -45,3 +45,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T04:59:07Z [build] Resumed after a block.
 - 2026-12-07T04:59:07Z [build] Build started.
 - 2026-12-07T05:43:25Z [build] Blocked: reviewer: the T5 doc trims dropped facts outside T5's scope; afk-run.md stated R10 backwards; the PATH line left out fake tools.- 2026-12-07T05:46:30Z [build] Docs redone from origin/main's text, no fact cut: afk-run.md's child-repo section moved unchanged to running-stages.md, testing-and-evals.md's Adding an eval moved unchanged to evals/README.md; the new lines state R10 the right way and the PATH with fake tools. Long block lines above shortened for the budget.
+- 2026-12-07T05:51:45Z [build] Resumed after a block.
