@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T00:48:26Z
+updated: 2026-12-07T01:06:12Z
 ---
 
 # Log
@@ -30,3 +30,7 @@ Newest entry last. One entry per stage run or notable event.
 
 Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommitted in the working tree: `evals/clean.py`, `evals/promptfoo/provider.py`, `evals/runner.py`, `evals/afk_fixtures.py` and `evals/afk_claude.py`.
 - 2026-12-07T00:48:26Z [build] Resumed after a block.
+- 2026-12-07T00:48:26Z [build] Build started.
+- 2026-12-07T01:06:12Z [build] Blocked: T2: no feat(T2) commit. Session said: sion also found.
+
+**Uncommitted code:** the T2 code is uncommitted in the working tree, in `evals/clean.py`, `evals/promptfoo/provider.py`, `evals/runner.py`, `evals/afk_fixtures.py` and `evals/afk_claude.py`. After that milestones test is updated, rerun `uv run pytest` before committing `feat(T2)`.
