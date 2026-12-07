@@ -1,17 +1,17 @@
 ---
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
-stage: gates
+stage: review
 status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
   build: done
-  gates: pending
+  gates: done
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T06:25:41Z
+updated: 2026-12-07T06:30:47Z
 ---
 
 # Log
@@ -53,3 +53,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T06:17:20Z [gates] Blocked: gate evals failed: `python3 scripts/evals_gate.py` exited 1
 - 2026-12-07T06:25:38Z [gates] Evals gate: 0ebf6a6 changed evals/afk_claude.py after the re-baseline, so build, gates, review re-ran. Run 20261207T061800Z: gates, review PASS; build 7/10, 3 runs died with FileExistsError in clean_env (a race on the shared claude link): fixed test-first (red test(T2), green d2a82bc, atomic rename). Run 20261207T062255Z: build PASS 10/10. $5.70 + $3.62. Eval total $66.70 of the $105 cap. `python3 scripts/evals_gate.py` exit 0.
 - 2026-12-07T06:25:41Z [gates] Resumed after a block.
+- 2026-12-07T06:30:47Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
