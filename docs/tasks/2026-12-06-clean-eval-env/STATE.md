@@ -7,11 +7,11 @@ stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: pending
+  build: in-progress
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T00:20:07Z
+updated: 2026-12-07T00:24:43Z
 ---
 
 # Log
@@ -25,3 +25,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:16:27Z [requirements] Approved by Jayson De los Reyes via the coordinator, A1-A4 confirmed. K1 changed to R10: respect a project's own effortLevel.
 - 2026-12-07T00:18:42Z [design] DESIGN.md written: option A, T1 to T5, AC1 to AC11. Re-baseline estimate $129-$171. Blocked: waits for the owner's approval.
 - 2026-12-07T00:20:07Z [design] Approved by Jayson De los Reyes via the coordinator: option A; re-baseline every eval but product and design, 10 runs, cap $105. T6 added for the version bump, release hashes, backlog status and the re-baseline. Next: build.
+- 2026-12-07T00:24:43Z [build] Build started.
