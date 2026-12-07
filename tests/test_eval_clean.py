@@ -323,6 +323,21 @@ def test_guard_flags_plain_claude_call(tmp_path):
     assert found[1].endswith("bad.py:4"), found
 
 
+def test_guard_flags_tuple_and_which_calls(tmp_path):
+    """Review F1: a tuple that starts with "claude" and a shutil.which("claude") lookup also skip claude_cmd."""
+    import clean
+    tree = tmp_path / "evals"
+    tree.mkdir()
+    (tree / "bad.py").write_text(
+        "import shutil, subprocess\n"
+        "subprocess.run((\"claude\", \"-p\", \"hi\"))\n"
+        "subprocess.run([shutil.which(\"claude\") or \"claude\", \"-p\"])\n"
+        "where = shutil.which(\"git\")\n"
+    )
+    found = clean.claude_calls(tree)
+    assert found == [f"{tree / 'bad.py'}:2", f"{tree / 'bad.py'}:3"], found
+
+
 def test_guard_passes_evals_tree():
     import clean
     from helpers import ROOT
