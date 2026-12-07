@@ -2,16 +2,16 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: review
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
   build: done
   gates: done
-  review: pending
+  review: in-progress
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T06:30:47Z
+updated: 2026-12-07T06:50:58Z
 ---
 
 # Log
@@ -54,3 +54,5 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T06:25:38Z [gates] Evals gate: 0ebf6a6 changed evals/afk_claude.py after the re-baseline, so build, gates, review re-ran. Run 20261207T061800Z: gates, review PASS; build 7/10, 3 runs died with FileExistsError in clean_env (a race on the shared claude link): fixed test-first (red test(T2), green d2a82bc, atomic rename). Run 20261207T062255Z: build PASS 10/10. $5.70 + $3.62. Eval total $66.70 of the $105 cap. `python3 scripts/evals_gate.py` exit 0.
 - 2026-12-07T06:25:41Z [gates] Resumed after a block.
 - 2026-12-07T06:30:47Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
+- 2026-12-07T06:30:51Z [review] Review started.
+- 2026-12-07T06:50:58Z [review] Cost $2.03. Models: claude-haiku-5-5 (medium), claude-opus-5-5 (medium). Waiting for the merge decision: /kairyn:review 2026-12-06-clean-eval-env approve or reject.

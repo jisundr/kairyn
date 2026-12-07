@@ -20,3 +20,4 @@ Stages append here.
 - 2026-12-06 [review] Ban a "grill done" test outside `state_fields` with a lint rule because reply and checks can pick different turns. (2026-12-06-grill-eval-accepts-early-restatement)
 - 2026-12-06 [review] Ban unchecked `shutil.which(...)` in evals/ with a lint rule because a missing tool gives a TypeError. (2026-12-06-grill-eval-accepts-early-restatement)
 - 2026-12-06 [review] Ban test edits in a fix round with the commits gate because the flag stays open. (2026-12-06-grill-eval-accepts-early-restatement)
+- 2026-12-07 [review] Ban a STATE.md over budget after gates with a gate because pytest then fails at review. (2026-12-06-clean-eval-env)
