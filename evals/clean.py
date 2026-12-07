@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 
 SYSTEM_DIRS = ("/usr/bin", "/bin", "/usr/sbin", "/sbin")
@@ -22,8 +23,13 @@ def clean_env(work: Path | None = None, extra_bins=()) -> dict:
     bin_dir.mkdir(parents=True, exist_ok=True)
     link, claude_path = bin_dir / "claude", shutil.which("claude")
     if claude_path and (not link.is_symlink() or os.readlink(link) != claude_path):
-        link.unlink(missing_ok=True)   # no claude (CI): an empty bin, the session fails to start
-        link.symlink_to(claude_path)
+        # Parallel runs share this folder: make the link under a private name, then rename it into place
+        # (atomic), so a link another run made in between cannot raise FileExistsError.
+        tmp = bin_dir / f".claude-{os.getpid()}-{threading.get_ident()}"
+        tmp.unlink(missing_ok=True)
+        tmp.symlink_to(claude_path)
+        os.replace(tmp, link)
+    # no claude (CI): an empty bin, the session fails to start
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_EFFORT_LEVEL"}
     env["PATH"] = os.pathsep.join([str(bin_dir), *map(str, extra_bins), *SYSTEM_DIRS])
     return env
