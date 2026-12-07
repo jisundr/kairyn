@@ -514,7 +514,8 @@ def test_milestones_eval_names_its_dependencies_scenario_and_asserts():
 
 
 def test_milestones_eval_runs_claude_with_no_model_set(tmp_path, monkeypatch):
-    """With KAIRYN_MODEL unset, MODEL is None: run 20261125T055503Z failed 10/10 with a TypeError on `--model None`."""
+    """With KAIRYN_MODEL unset, the call has string args (run 20261125T055503Z failed 10/10 on `--model None`)
+    and the pinned default model, opus (R7)."""
     import importlib.util
     from helpers import ROOT
     spec = importlib.util.spec_from_file_location("kairyn_provider", ROOT / "evals" / "promptfoo" / "provider.py")
@@ -526,13 +527,15 @@ def test_milestones_eval_runs_claude_with_no_model_set(tmp_path, monkeypatch):
         calls.append(cmd)
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
+    monkeypatch.delenv("KAIRYN_MODEL", raising=False)
     monkeypatch.setattr(provider, "MODEL", None)
     monkeypatch.setattr(provider, "RESULTS", tmp_path / "results")
     monkeypatch.setattr(subprocess, "run", fake_run)
     provider.milestones_catchup(tmp_path / "work", "milestones_catchup", "run-test")
     claude_calls = [c for c in calls if c[0] == "claude"]
     assert claude_calls and all(isinstance(a, str) for a in claude_calls[0]), claude_calls
-    assert "--model" not in claude_calls[0]
+    args = claude_calls[0]
+    assert args[args.index("--model") + 1] == "opus"
 
 
 def test_starts_monitor_passes_only_for_a_monitor_on_milestones_watch():
