@@ -16,7 +16,7 @@ Rules in `criteria.py`:
 - A criterion passes when it has a digit, a number word one to ten, a limit or a unit from A2.
 - FAIL line: `FAIL: <path>: criterion <n>: "<criterion text>": vague word "<form>" with no number, limit or unit`. One line for each distinct form.
 - `check <file>...`: prints the FAIL lines, exits 1 if any, else prints nothing and exits 0.
-- `hook --root <repo>`: reads the hook JSON on stdin. If `stop_hook_active` is set, it prints nothing (K1). Else it checks each `docs/tasks/*/REQUIREMENTS.md` with an `Approval: pending` line. If there are FAIL lines, it prints `{"decision": "block", "reason": ...}`. An error exits 0, so the hook never fails the turn.
+- `hook --root <repo>`: reads the hook JSON on stdin. If `stop_hook_active` is set, it prints nothing (K1). Else it checks each `docs/tasks/*/REQUIREMENTS.md` with an `Approval: Jayson De los Reyes, 2026-12-07T00:16:26Z, "The owner (Jayson De los Reyes, 2026-12-07) approved the design (option A, with the Stop hook) and a cap of $32 for this idea."` line. If there are FAIL lines, it prints `{"decision": "block", "reason": ...}`. An error exits 0, so the hook never fails the turn.
 
 ## Options
 | Option | What | Cost | Risk |
@@ -59,4 +59,4 @@ The total is over the $5 cap (D6). The owner chooses the set. The smallest set t
 | AC9 no block when `stop_hook_active` | T3 | `test_hook_does_not_block_twice` |
 | AC10 pytest exits 0, standard library only | T1, T4 | `uv run pytest`; `test_criteria_imports_standard_library_only` |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-07T00:16:26Z, "The owner (Jayson De los Reyes, 2026-12-07) approved the design (option A, with the Stop hook) and a cap of $32 for this idea."
