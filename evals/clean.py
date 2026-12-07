@@ -52,16 +52,28 @@ def effort_of(cmd) -> str:
     return cmd[cmd.index("--effort") + 1] if "--effort" in cmd else ""
 
 
+def claude_bin() -> str:
+    """The claude binary for a caller that builds its own arguments (the AFK wrapper)."""
+    return shutil.which("claude") or "claude"
+
+
 def claude_calls(path: Path) -> list:
-    """`file:line` of each list whose first element is "claude", in every .py file under path except clean.py.
-    Such a list is a claude call that skipped claude_cmd."""
+    """`file:line` of each claude call that skipped claude_cmd, in every .py file under path except clean.py:
+    a list or tuple whose first element is "claude", or a which("claude") lookup."""
     import ast
-    found = []
+
+    def is_claude(node) -> bool:
+        return isinstance(node, ast.Constant) and node.value == "claude"
+
+    found = set()
     for f in sorted(Path(path).rglob("*.py")):
         if f.name == "clean.py":
             continue
         for node in ast.walk(ast.parse(f.read_text())):
-            if (isinstance(node, ast.List) and node.elts and isinstance(node.elts[0], ast.Constant)
-                    and node.elts[0].value == "claude"):
-                found.append((f, node.lineno))
-    return [f"{f}:{n}" for f, n in sorted(found, key=lambda x: (str(x[0]), x[1]))]
+            seq = isinstance(node, (ast.List, ast.Tuple)) and node.elts and is_claude(node.elts[0])
+            func = getattr(node, "func", None) if isinstance(node, ast.Call) else None
+            name = getattr(func, "attr", None) or getattr(func, "id", None)
+            which = name == "which" and node.args and is_claude(node.args[0])
+            if seq or which:
+                found.add((str(f), node.lineno))
+    return [f"{f}:{n}" for f, n in sorted(found)]

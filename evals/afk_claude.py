@@ -8,12 +8,11 @@ afk.py would get. KAIRYN_MODEL and KAIRYN_EFFORT, when set, replace what afk.py 
 """
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from clean import CLEAN_FLAGS, effort_of
+from clean import CLEAN_FLAGS, claude_bin, effort_of
 
 
 def main() -> int:
@@ -31,7 +30,7 @@ def main() -> int:
     n = len(list(out.glob("session-*.jsonl"))) + 1
     if "-p" in args:
         (out / f"session-{n}.prompt.txt").write_text(args[args.index("-p") + 1])
-    proc = subprocess.run([shutil.which("claude") or "claude", *args], capture_output=True, text=True)
+    proc = subprocess.run([claude_bin(), *args], capture_output=True, text=True)
     (out / f"session-{n}.jsonl").write_text(proc.stdout)
     result = {}
     for line in proc.stdout.splitlines():
