@@ -46,4 +46,4 @@ Fix the cause on `kairyn/<task>`, then run `/kairyn:build <task>` again: it resu
 - The merge: read the diff and `REVIEW.md`, then `/kairyn:review <task> approve "<words>"` or `reject "<reason>"`. Approve pushes, waits for the new head's checks to pass, then merges with a merge commit; a failed check blocks. Approve again retries.
 
 ## Code in a child repo
-A home repo holds the tasks; a child repo holds the code. The setup and merge order are in `running-stages.md`, Code in a child repo.
+A home repo holds the tasks; a child repo holds the code, listed under `repos:` in `.kairyn/afk.yml`. The setup and merge order are in `running-stages.md`, Code in a child repo.
