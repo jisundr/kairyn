@@ -159,3 +159,156 @@ def test_runner_claude_session_uses_clean_path(tmp_path, monkeypatch):
         assert _flag(call["args"], "--model") == ["opus"]
         assert _flag(call["args"], "--effort") == ["low"]
     assert _flag(calls[1]["args"], "--resume") == ["s1"]
+
+
+# --- T2: the other eval paths, and the guard ---------------------------------------
+
+
+def _provider(tmp_path, monkeypatch):
+    """promptfoo loads provider.py by path; load it the same way, with its results under tmp_path."""
+    import importlib.util
+    from helpers import ROOT
+    spec = importlib.util.spec_from_file_location("kairyn_provider_t2", ROOT / "evals" / "promptfoo" / "provider.py")
+    provider = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(provider)
+    monkeypatch.setattr(provider, "RESULTS", tmp_path / "results")
+    return provider
+
+
+def test_provider_milestones_catchup_uses_clean_path(tmp_path, monkeypatch):
+    _, log = _owner_path(tmp_path, monkeypatch)
+    provider = _provider(tmp_path, monkeypatch)
+    provider.milestones_catchup(tmp_path / "work", "milestones_catchup", "r1")
+    [call] = _calls(log)
+    _assert_clean(call)
+    assert _flag(call["args"], "--model") == ["opus"]
+    assert _flag(call["args"], "--effort") == ["medium"]
+
+
+def test_provider_tasklist_sync_uses_clean_path(tmp_path, monkeypatch):
+    _, log = _owner_path(tmp_path, monkeypatch)
+    monkeypatch.setenv("KAIRYN_EFFORT", "high")
+    provider = _provider(tmp_path, monkeypatch)
+    provider.tasklist_sync(tmp_path / "work", "tasklist_sync", "r1")
+    [call] = _calls(log)
+    _assert_clean(call)
+    assert _flag(call["args"], "--model") == ["opus"]
+    assert _flag(call["args"], "--effort") == ["high"]
+
+
+def test_product_env_keeps_fake_tools_only(tmp_path, monkeypatch):
+    """The product evals keep their fake uv and agent-reach, and lose every owner tool."""
+    import runner
+    _owner_path(tmp_path, monkeypatch)
+    setup = runner.make_product_folder(tmp_path / "work", reach=[])
+    env = setup["env"]
+    assert "CLAUDE_CODE_EFFORT_LEVEL" not in env
+    dirs = env["PATH"].split(os.pathsep)
+    fake = tmp_path / "work" / "home" / ".local" / "bin"
+    assert dirs[1:] == [str(fake), *SYSTEM_DIRS]
+    assert [p.name for p in Path(dirs[0]).iterdir()] == ["claude"]
+    assert sorted(p.name for p in fake.iterdir()) == ["agent-reach", "uv"]
+    for name in ("rtk", "graphify"):
+        assert all(not (Path(d) / name).exists() for d in dirs), name
+    assert env["KAIRYN_PRODUCTS_DIR"] == str(setup["store"])
+
+
+def test_product_session_uses_clean_path(tmp_path, monkeypatch):
+    """A product session started with make_product_folder's env runs claude with the clean PATH plus the fakes."""
+    import runner
+    _, log = _owner_path(tmp_path, monkeypatch)
+    setup = runner.make_product_folder(tmp_path / "work", reach=[])
+    runner.claude_session(["hi"], setup["folder"], env=setup["env"])
+    [call] = _calls(log)
+    _assert_clean(call, extra_bins=[tmp_path / "work" / "home" / ".local" / "bin"])
+
+
+class _Stop(Exception):
+    pass
+
+
+def test_run_afk_uses_clean_path(tmp_path, monkeypatch):
+    """afk.py, and so the AFK wrapper and its claude, start with the clean environment."""
+    import afk_fixtures
+    _owner_path(tmp_path, monkeypatch)
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw.get("env") or {})
+        raise _Stop
+
+    monkeypatch.setattr(afk_fixtures.subprocess, "run", fake_run)
+    try:
+        afk_fixtures.run_afk(tmp_path / "repo", tmp_path / "run")
+    except _Stop:
+        pass
+    assert seen, "run_afk passed no env"
+    assert seen["KAIRYN_CLAUDE"] == str(afk_fixtures.WRAPPER)
+    assert seen["AFK_EVAL_DIR"] == str(tmp_path / "run")
+    assert "CLAUDE_CODE_EFFORT_LEVEL" not in seen
+    dirs = seen["PATH"].split(os.pathsep)
+    assert dirs[1:] == SYSTEM_DIRS
+    assert [p.name for p in Path(dirs[0]).iterdir()] == ["claude"]
+
+
+def _wrapper(tmp_path, *args: str):
+    """Run evals/afk_claude.py the way afk.py does under run_afk: as an executable, with the clean env."""
+    import subprocess
+    import clean
+    from helpers import ROOT
+    env = clean.clean_env(tmp_path / "work")
+    env["AFK_EVAL_DIR"] = str(tmp_path / "afk")
+    proc = subprocess.run([str(ROOT / "evals" / "afk_claude.py"), *args], capture_output=True, text=True, env=env)
+    assert proc.returncode == 0, proc.stderr
+    return proc
+
+
+def test_afk_wrapper_adds_clean_flags_and_pins(tmp_path, monkeypatch):
+    _, log = _owner_path(tmp_path, monkeypatch)
+    monkeypatch.setenv("KAIRYN_MODEL", "sonnet")
+    monkeypatch.setenv("KAIRYN_EFFORT", "low")
+    _wrapper(tmp_path, "-p", "hi", "--model", "opus", "--effort", "medium", "--output-format", "json")
+    [call] = _calls(log)
+    _assert_clean(call)
+    assert _flag(call["args"], "--model") == ["sonnet"]
+    assert _flag(call["args"], "--effort") == ["low"]
+
+
+def test_afk_wrapper_keeps_afk_choices(tmp_path, monkeypatch):
+    """No KAIRYN_MODEL or KAIRYN_EFFORT: afk.py's model and effort stand, and no --effort is added
+    where afk.py passed none (a project's own effortLevel)."""
+    _, log = _owner_path(tmp_path, monkeypatch)
+    _wrapper(tmp_path, "-p", "hi", "--model", "opus", "--effort", "medium", "--output-format", "json")
+    _wrapper(tmp_path, "-p", "hi", "--model", "sonnet", "--output-format", "json")
+    first, second = _calls(log)
+    for call in (first, second):
+        _assert_clean(call)
+    assert _flag(first["args"], "--model") == ["opus"]
+    assert _flag(first["args"], "--effort") == ["medium"]
+    assert _flag(second["args"], "--model") == ["sonnet"]
+    assert _flag(second["args"], "--effort") == []
+
+
+def test_guard_flags_plain_claude_call(tmp_path):
+    import clean
+    tree = tmp_path / "evals"
+    (tree / "sub").mkdir(parents=True)
+    (tree / "sub" / "bad.py").write_text(
+        "import subprocess\n"
+        "\n"
+        "subprocess.run([\"claude\", \"-p\", \"hi\"])\n"
+        "cmd = ['claude', *ARGS]\n"
+        "ok = [\"git\", \"claude\"]\n"
+        "name = \"claude\"\n"
+    )
+    (tree / "clean.py").write_text("CMD = [\"claude\"]\n")
+    found = clean.claude_calls(tree)
+    assert len(found) == 2, found
+    assert found[0].endswith("bad.py:3"), found
+    assert found[1].endswith("bad.py:4"), found
+
+
+def test_guard_passes_evals_tree():
+    import clean
+    from helpers import ROOT
+    assert clean.claude_calls(ROOT / "evals") == []
