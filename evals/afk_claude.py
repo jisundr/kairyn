@@ -4,7 +4,7 @@
 afk.py asks for `--output-format json`. This wrapper asks for stream-json instead, saves the session
 transcript as AFK_EVAL_DIR/session-<n>.jsonl (with the prompt in session-<n>.prompt.txt), appends the
 cost to AFK_EVAL_DIR/cost.jsonl, and prints the final result event, which is the same JSON object
-afk.py would get. KAIRYN_MODEL and KAIRYN_EFFORT, when set, replace what afk.py chose. The clean flags are added.
+afk.py would get. KAIRYN_MODEL and KAIRYN_EFFORT, when set, replace what afk.py chose, never add a flag it left out. The clean flags are added.
 """
 import json
 import os
@@ -25,8 +25,6 @@ def main() -> int:
         value = os.environ.get(var)
         if value and flag in args:
             args[args.index(flag) + 1] = value
-        elif value:
-            args += [flag, value]
     args += CLEAN_FLAGS
     out = Path(os.environ["AFK_EVAL_DIR"])
     out.mkdir(parents=True, exist_ok=True)

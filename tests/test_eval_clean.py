@@ -291,6 +291,19 @@ def test_afk_wrapper_keeps_afk_choices(tmp_path, monkeypatch):
     assert _flag(second["args"], "--effort") == []
 
 
+def test_afk_wrapper_adds_no_flag_afk_left_out(tmp_path, monkeypatch):
+    """KAIRYN_MODEL and KAIRYN_EFFORT replace a flag afk.py passed; they never add one it left out
+    (a project's effortLevel means afk.py passes no --effort)."""
+    _, log = _owner_path(tmp_path, monkeypatch)
+    monkeypatch.setenv("KAIRYN_MODEL", "sonnet")
+    monkeypatch.setenv("KAIRYN_EFFORT", "low")
+    _wrapper(tmp_path, "-p", "hi", "--output-format", "json")
+    [call] = _calls(log)
+    _assert_clean(call)
+    assert _flag(call["args"], "--model") == []
+    assert _flag(call["args"], "--effort") == []
+
+
 def test_guard_flags_plain_claude_call(tmp_path):
     import clean
     tree = tmp_path / "evals"
