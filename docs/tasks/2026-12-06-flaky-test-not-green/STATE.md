@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:10:40Z [build] T1-T2 built by hand, test first. See BUILD.md.
 - 2026-12-07T00:10:40Z [gates] testing 1159 passed, contract pass; evals gate lists build, check, gates, init, review, upgrade: not run, owner's choice. See GATES.md.
 - 2026-12-07T00:10:40Z [review] REVIEW.md written: no finding needs a fix (F1 pre-existing, F2 nit). Merge decision pending.
+- 2026-12-07T00:11:07Z [review] PR #104 opened: https://github.com/jisundr/kairyn/pull/104.
