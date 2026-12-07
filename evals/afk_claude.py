@@ -4,13 +4,16 @@
 afk.py asks for `--output-format json`. This wrapper asks for stream-json instead, saves the session
 transcript as AFK_EVAL_DIR/session-<n>.jsonl (with the prompt in session-<n>.prompt.txt), appends the
 cost to AFK_EVAL_DIR/cost.jsonl, and prints the final result event, which is the same JSON object
-afk.py would get. KAIRYN_MODEL, when set, replaces the model afk.py chose.
+afk.py would get. KAIRYN_MODEL and KAIRYN_EFFORT, when set, replace what afk.py chose. The clean flags are added.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from clean import CLEAN_FLAGS
 
 
 def main() -> int:
@@ -18,15 +21,19 @@ def main() -> int:
     if "--output-format" in args:
         args[args.index("--output-format") + 1] = "stream-json"
         args.append("--verbose")
-    model = os.environ.get("KAIRYN_MODEL")
-    if model and "--model" in args:
-        args[args.index("--model") + 1] = model
+    for flag, var in (("--model", "KAIRYN_MODEL"), ("--effort", "KAIRYN_EFFORT")):
+        value = os.environ.get(var)
+        if value and flag in args:
+            args[args.index(flag) + 1] = value
+        elif value:
+            args += [flag, value]
+    args += CLEAN_FLAGS
     out = Path(os.environ["AFK_EVAL_DIR"])
     out.mkdir(parents=True, exist_ok=True)
     n = len(list(out.glob("session-*.jsonl"))) + 1
     if "-p" in args:
         (out / f"session-{n}.prompt.txt").write_text(args[args.index("-p") + 1])
-    proc = subprocess.run(["claude", *args], capture_output=True, text=True)
+    proc = subprocess.run([shutil.which("claude") or "claude", *args], capture_output=True, text=True)
     (out / f"session-{n}.jsonl").write_text(proc.stdout)
     result = {}
     for line in proc.stdout.splitlines():

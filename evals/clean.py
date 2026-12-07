@@ -1,4 +1,5 @@
 """One place builds every eval `claude` call: clean PATH, no user settings or MCP, pinned model and effort."""
+from __future__ import annotations
 import os
 import shutil
 import tempfile
@@ -37,3 +38,18 @@ def claude_cmd(*args: str) -> list:
     if "--effort" not in args:
         cmd += ["--effort", os.environ.get("KAIRYN_EFFORT") or DEFAULT_EFFORT]
     return cmd
+
+
+def claude_calls(path: Path) -> list:
+    """`file:line` of each list whose first element is "claude", in every .py file under path except clean.py.
+    Such a list is a claude call that skipped claude_cmd."""
+    import ast
+    found = []
+    for f in sorted(Path(path).rglob("*.py")):
+        if f.name == "clean.py":
+            continue
+        for node in ast.walk(ast.parse(f.read_text())):
+            if (isinstance(node, ast.List) and node.elts and isinstance(node.elts[0], ast.Constant)
+                    and node.elts[0].value == "claude"):
+                found.append((f, node.lineno))
+    return [f"{f}:{n}" for f, n in sorted(found, key=lambda x: (str(x[0]), x[1]))]
