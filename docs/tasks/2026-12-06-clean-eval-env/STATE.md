@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T00:47:45Z
+updated: 2026-12-07T00:48:26Z
 ---
 
 # Log
@@ -29,3 +29,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:47:45Z [build] Blocked: T2: no feat(T2) commit. Session said:  milestones test should expect the `--model` that comes from `claude_cmd`.
 
 Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommitted in the working tree: `evals/clean.py`, `evals/promptfoo/provider.py`, `evals/runner.py`, `evals/afk_fixtures.py` and `evals/afk_claude.py`.
+- 2026-12-07T00:48:26Z [build] Resumed after a block.
