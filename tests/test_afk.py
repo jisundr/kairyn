@@ -180,6 +180,51 @@ def test_slice1_a_red_check_that_passes_fails_build(repo):
     assert len(calls(repo)) == 1, "the run stops at the first failed slice"
 
 
+def sequenced_done(repo, tmp_path, codes):
+    """T1's done command returns each of `codes` in order (red check, then the green checks) and logs each run."""
+    script = tmp_path / "seq.py"
+    script.write_text("import sys, pathlib\n"
+                      "d = pathlib.Path(sys.argv[1])\n"
+                      "codes = (d / 'codes').read_text().split()\n"
+                      "n = len((d / 'runs').read_text().splitlines()) if (d / 'runs').exists() else 0\n"
+                      "with open(d / 'runs', 'a') as f: f.write('run\\n')\n"
+                      "sys.exit(int(codes[min(n, len(codes) - 1)]))\n")
+    (tmp_path / "codes").write_text(" ".join(map(str, codes)))
+    (repo / "docs" / "tasks" / TASK / "DESIGN.md").write_text(
+        DESIGN.format(task=TASK).replace("`python3 check_t1.py`", f"`python3 {script} {tmp_path}`"))
+    git(repo, "commit", "-qam", "sequenced done command")
+    return tmp_path / "runs"
+
+
+@pytest.mark.parametrize("codes, first, second", [((1, 0, 1), 0, 1), ((1, 1, 0), 1, 0), ((1, 1, 2), 1, 2)])
+def test_flaky_green_check_blocks_with_both_exit_codes(repo, tmp_path, codes, first, second):
+    """R1, R2, R5: two green runs whose exit codes differ block as flaky, and write no BUILD.md row."""
+    sequenced_done(repo, tmp_path, codes)
+    assert run(repo, "run", TASK).returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("build", "blocked")
+    assert re.search(rf"\[build\] Blocked: T1: flaky: green check exited {first}, then {second} at \w+", state)
+    assert not re.search(r"^\| T1 \|", task_file(repo, "BUILD.md"), re.M)
+
+
+def test_flaky_same_failure_twice_is_a_plain_failure(repo, tmp_path):
+    """R3: the same non-zero code at both green runs blocks as before, not as flaky."""
+    sequenced_done(repo, tmp_path, (1, 1, 1))
+    assert run(repo, "run", TASK).returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert re.search(r"\[build\] Blocked: T1: green check exited 1 at \w+", state)
+    assert "flaky" not in state
+
+
+def test_flaky_check_runs_the_green_check_twice(repo, tmp_path):
+    """R1, R4: red once, green twice; both 0 write the row with green 0."""
+    runs = sequenced_done(repo, tmp_path, (1, 0, 0))
+    assert run(repo, "run", TASK).returncode == 0
+    assert len(runs.read_text().splitlines()) == 3
+    row = next(line for line in task_file(repo, "BUILD.md").splitlines() if line.startswith("| T1 |"))
+    assert row.rstrip().endswith("| 0 |")
+
+
 def test_slice1_gate(repo):
     assert run(repo, "run", TASK).returncode == 0
     gates = task_file(repo, "GATES.md")

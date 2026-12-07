@@ -18,9 +18,9 @@ After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` in a worktre
 
 ## What the run does
 1. Readiness: `testing` has a command (`security` too, for a security need); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main` (use `origin/main`).
-2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails; then a code part on Sonnet makes a `feat(T<n>)` commit where it passes.
+2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails, then a code part on Sonnet makes a `feat(T<n>)` commit where it passes twice, each in a new checkout; differing exit codes block as flaky.
 3. A read-only reviewer (Opus) reads the diff and the flags (edited tests, escape hatches); one fix round (Sonnet).
-4. With `origin` and `gh`: push, and one pull request into origin's default branch. The task branch and the diff start there.
+4. With `origin` and `gh`: push, and one pull request into origin's default branch, where the branch and diff start.
 5. Gates, then a `REVIEW.md` session. `REVIEW.md` goes on the pull request.
 
 ## Review gates
@@ -36,13 +36,13 @@ This repo's command `scripts/evals_gate.py` wants a pass at the current hash for
 Each stop sets `status: blocked` and logs why in `STATE.md`:
 - a failed check, a finding left after the fix round, or a limit;
 - a slice marked `(approval)`, or a changed path that matches `approval:` with no approval;
-- the merge decision, the one planned stop.
+- the merge decision (planned).
 
-Fix the cause on `kairyn/<task>`, then run `/kairyn:build <task>` again: it resumes at `stage:`, not at a pending merge decision. An uncommitted task folder is committed to `kairyn/<task>`. Keep the main checkout off that branch, or the run prints `BLOCKED:`.
+Fix the cause on `kairyn/<task>`, then run `/kairyn:build <task>` again: it resumes at `stage:`, not at a pending merge decision. An uncommitted task folder is committed to `kairyn/<task>`. Keep the main checkout off that branch, else `BLOCKED:`.
 
 ## Approve
 - A slice: `/kairyn:build <task> approve T<n> "<words>"`.
-- The merge: read the diff and `REVIEW.md`, then `/kairyn:review <task> approve "<words>"` or `reject "<reason>"`. Approve pushes, waits for each check on the new head to pass, then merges with a merge commit. A failed check blocks. Approve again retries a failed merge.
+- The merge: read the diff and `REVIEW.md`, then `/kairyn:review <task> approve "<words>"` or `reject "<reason>"`. Approve pushes, waits for the new head's checks to pass, then merges with a merge commit; a failed check blocks. Approve again retries.
 
 ## Code in a child repo
 A home repo holds the tasks; a child repo holds the code. List each child under `repos:` in `.kairyn/afk.yml`, with `path:` and its own `gates:`. Design writes `repo: <name>` in the task's `STATE.md`.
@@ -50,4 +50,4 @@ A home repo holds the tasks; a child repo holds the code. List each child under 
 - Sessions run in the child worktree, `--add-dir` the home one. Gates and readiness use the child `gates:`.
 - Each repo gets its own pull request. `REVIEW.md` goes on the child's.
 - Approve merges the child, then the home. If the child has no remote or its merge fails, the run blocks; the home stays unmerged. A retry skips a merged child.
-- One child repo per task. With no `repo:` line, the task runs in the home repo.
+- One child repo per task. No `repo:` line: the home repo.
