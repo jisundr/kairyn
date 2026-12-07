@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T00:27:07Z [build] Built by hand: T1 test(T1) red (4 of 6 exec_config tests failed), feat(T1) green (tests/test_afk.py and test_afk_repos.py 107 passed); rebased onto PR #104; T2 docs, version 0.26.3, release hashes, manifest.
 - 2026-12-07T00:27:07Z [gates] uv run pytest 1165 passed; claude plugin validate plugin passed. Evals not run (owner, via the coordinator): no eval fixture commits a built-in path.
 - 2026-12-07T00:27:07Z [review] Self-review: no findings. Pre-existing: a commit with no T<n> (a fix-round commit) passes the backstop if any slice has an approval. learnings.md is at 948/1000, so no learning added.
+- 2026-12-07T00:27:25Z [review] PR #105 opened.
