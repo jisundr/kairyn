@@ -20,7 +20,7 @@ load: on-demand
 uv run pytest
 ```
 
-No `claude` calls.
+No `claude` calls. `uv run pytest` fails on an eval `claude` call that skips `evals/clean.py`.
 
 - A stub `claude` that picks its action from words in the prompt breaks when two prompts share a word. Match a fixed marker, not a word.
 - Test a new AFK path with one real run on a fixture built to hit it. Stub tests passed, but one real reviewer run found three defects.
@@ -28,6 +28,8 @@ No `claude` calls.
 ## Evals
 
 Evals use promptfoo (`npx`, pinned in `evals/run.py`), one `evals/promptfoo/<name>.yaml` each, each test repeated N times. Each repeat calls `provider.py`: one headless `claude` session in a fresh repo, evidence as JSON. `asserts.py` checks it with `evals/checks.py` and a `claude` judge (scores 1 to 5). The `build`, `gates` and `review` evals run `afk.py` with `evals/afk_claude.py` as its `claude`: it keeps each session's transcript and cost.
+
+Every eval `claude` call goes through `evals/clean.py`: `--setting-sources project,local`, `--strict-mcp-config`, and a PATH of the system folders, a scenario's fake tools and a folder with only `claude`. No user settings, hooks, plugins or owner tools load.
 
 Each eval's gates live in its `evals/promptfoo/<name>.yaml`, the only source: `metadata.min_pass_rate: {metric: fraction}` per metric, `score_gate` for the judge. `evals/run.py` fails a metric below its rate, rounded up: a 2-run smoke needs 2 of 2.
 
@@ -58,19 +60,12 @@ A hash is saved only when every metric passed at 10 runs. List every plugin file
 
 Each run saves `<name>.json`, evidence and `summary.md` to `evals/results/<run-id>/`. Read them before you claim a result.
 
-`summary.md` ends with cost per scenario and a total, from each run's `cost.jsonl` (`total_cost_usd`, an estimate). A session records its last turn only: on `--resume` the value is cumulative.
+`summary.md` ends with cost per scenario and a total, from each run's `cost.jsonl` (`total_cost_usd`, an estimate). A session records its last turn only: on `--resume` the value is cumulative. In `summary.md` each cost line also names the model IDs and efforts of its scenario, from the `models` and `effort` fields of `cost.jsonl`.
 
 ### Settings
 
-`KAIRYN_EVAL_RUNS` (default 10), `KAIRYN_EVAL_CONCURRENCY` or `--concurrency` (default 4), `KAIRYN_MODEL`, `KAIRYN_JUDGE_MODEL`.
+`KAIRYN_EVAL_RUNS` (default 10), `KAIRYN_EVAL_CONCURRENCY` or `--concurrency` (default 4), `KAIRYN_MODEL` (default `opus`), `KAIRYN_JUDGE_MODEL`, `KAIRYN_EFFORT` (default `medium`). Eval sessions drop `CLAUDE_CODE_EFFORT_LEVEL`.
 
 ## Adding an eval
 
-1. Write `evals/promptfoo/<name>.yaml`: `# depends:` header, thresholds, a `metric` per assertion.
-2. Add a scenario function to `provider.py` and its checks to `asserts.py`.
-3. Run it on current instructions; confirm it can fail.
-4. The fixture must pass the repo's own checks. After adding a harness doc, run `harness_docs.py --write`, or the agent cannot find it.
-5. Give an LLM judge every file the stage could read. A judge given only `report.py` scored true README facts as invented.
-6. An eval runs every scenario in its yaml file. Put a new scenario in its own file for the watch-it-fail run, then merge it. When you move or rename an eval test, run its new file once before a release.
-
-To lint a stage output by hand, import `evals/checks.py` with `evals` and `tests` on `sys.path`: it imports `tests/helpers.py`.
+The steps are in `evals/README.md`. Read it before you add an eval or a scenario.

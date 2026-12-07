@@ -19,6 +19,7 @@ After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` in a worktre
 ## What the run does
 1. Readiness: `testing` has a command (`security` too, for a security need); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main`.
 2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails, then a code part on Sonnet makes a `feat(T<n>)` commit where it passes twice, each in a new checkout; differing exit codes block as flaky.
+   Each session gets `--effort` from `EFFORTS` (medium). A project `effortLevel` in `.claude/settings.local.json`, else `.claude/settings.json`, wins: the session then gets no `--effort`. Each stage's `Cost $` log line names each model ID that answered, with its effort.
 3. A read-only reviewer (Opus) reads the diff and flags (edited tests, escape hatches); one fix round (Sonnet).
 4. With `origin` and `gh`: push, and one pull request into origin's default branch, where the branch and diff start.
 5. Gates, then a `REVIEW.md` session; it goes on the pull request.
@@ -45,9 +46,4 @@ Fix the cause on `kairyn/<task>`, then run `/kairyn:build <task>` again: it resu
 - The merge: read the diff and `REVIEW.md`, then `/kairyn:review <task> approve "<words>"` or `reject "<reason>"`. Approve pushes, waits for the new head's checks to pass, then merges with a merge commit; a failed check blocks. Approve again retries.
 
 ## Code in a child repo
-A home repo holds the tasks; a child repo holds the code. List each child under `repos:` in `.kairyn/afk.yml`, with `path:` and its own `gates:`. Design writes `repo: <name>` in the task's `STATE.md`.
-- Task files stay on the home `kairyn/<task>` branch; the code goes on `kairyn/<task>` in a child worktree.
-- Sessions run in the child worktree, `--add-dir` the home one. Gates and readiness use the child `gates:`.
-- Each repo gets its own pull request. `REVIEW.md` goes on the child's.
-- Approve merges the child, then the home. If the child has no remote or its merge fails, the run blocks; the home stays unmerged. A retry skips a merged child.
-- One child repo per task. No `repo:` line: the home repo.
+A home repo holds the tasks; a child repo holds the code, listed under `repos:` in `.kairyn/afk.yml`. The setup and merge order are in `running-stages.md`, Code in a child repo.

@@ -433,14 +433,25 @@ def test_run_grill_starts_claude_with_the_clean_path(tmp_path, monkeypatch):
     class Done:
         def __init__(self, out): self.stdout, self.returncode = out, 0
 
+    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "high")
+    cmds, envs = [], []
+
     def fake_run(cmd, **kwargs):
         if cmd[0] == "claude":
             paths.append((kwargs.get("env") or {}).get("PATH"))
+            cmds.append(cmd)
+            envs.append(kwargs.get("env") or {})
             return Done(json.dumps({"session_id": "s1", "result": "ok"}))
         return Done("")
     monkeypatch.setattr(runner.subprocess, "run", fake_run)
     runner.run_grill(repo)
     assert len(paths) == 5
+    flags = ["--setting-sources", "project,local", "--strict-mcp-config"]
+    for cmd, env in zip(cmds, envs):
+        i = cmd.index(flags[0])
+        assert cmd[i:i + 3] == flags
+        assert "--effort" in cmd
+        assert "CLAUDE_CODE_EFFORT_LEVEL" not in env
     for path in paths:
         dirs = path.split(os.pathsep)
         assert dirs[1:] == SYSTEM_DIRS

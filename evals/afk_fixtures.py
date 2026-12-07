@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from clean import clean_env
 from helpers import PLUGIN, ROOT, make_good_repo
 from runner import new_repo, utcnow
 
@@ -193,7 +194,7 @@ def make_built_branch(repo: Path, stage: str) -> None:
 def run_afk(repo: Path, run_dir: Path) -> dict:
     """One `afk.py run` with the real claude behind the wrapper. Returns what the asserts read."""
     start = utcnow()
-    env = {**os.environ, "KAIRYN_CLAUDE": str(WRAPPER), "AFK_EVAL_DIR": str(run_dir)}
+    env = {**clean_env(run_dir.parent), "KAIRYN_CLAUDE": str(WRAPPER), "AFK_EVAL_DIR": str(run_dir)}
     proc = subprocess.run([sys.executable, str(AFK), "run", AFK_TASK, "--root", str(repo)], capture_output=True,
                           text=True, env=env, timeout=3600)
     wt = repo / ".git" / "kairyn" / "worktrees" / AFK_TASK

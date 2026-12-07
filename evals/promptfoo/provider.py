@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent / "tests")]
 
+from clean import claude_cmd, clean_env
 from helpers import PLUGIN, ROOT, make_good_repo, run_verify
 from runner import (make_committed_idea_repo, run_from_idea, make_triage_repo, run_triage, run_idea, RETRO_ENTRIES, make_retro_repo, run_retro, run_retro_approval, DESIGN_REQUEST, DESIGN_REQUIREMENTS, make_design_repo, run_design, run_design_approval, DESIGN_CHILD_REQUIREMENTS, make_design_child_repo, run_design_child, CLOSE_DECISION_TASK, CLOSE_HAND_TASK, CLOSE_PLAIN_TASK, make_close_repo, make_hand_merged_close_repo, run_close, APPROVAL_WORDS, APPROVER, CONCEPT_DECISIONS, CONCEPT_TASK, CONCEPT_VALUE, GRILL_APP, GRILL_README, GRILL_REQUEST, MODEL, REQUEST, RESULTS, ROUTING_REQUEST,
                     claude, make_concept_repo, make_grill_repo, make_routing_repo, new_repo, run_grill, run_model_routing,
@@ -383,10 +384,10 @@ def milestones_catchup(work: Path, scenario: str, run_id: str) -> dict:
     (repo / ".kairyn" / "milestones.yml").write_text(f"watch:\n  log: {log}\n")
     (repo / ".session").mkdir()
     (repo / ".session" / "watch.json").write_text('{"line": 2}\n')
-    cmd = ["claude", "-p", "I am back. What happened while I was away?", "--permission-mode", "acceptEdits",
-           "--output-format", "stream-json", "--verbose", "--plugin-dir", str(PLUGIN)] + (["--model", MODEL] if MODEL else [])
+    cmd = claude_cmd("-p", "I am back. What happened while I was away?", "--permission-mode", "acceptEdits",
+                     "--output-format", "stream-json", "--verbose", "--plugin-dir", str(PLUGIN), *(["--model", MODEL] if MODEL else []))
     try:
-        out = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=300).stdout
+        out = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=300, env=clean_env(work)).stdout
     except subprocess.TimeoutExpired as e:   # a watcher can keep the session open; the events so far are enough
         out = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
     _save(scenario, run_id, "transcript.jsonl", out)
@@ -404,7 +405,8 @@ def milestones_catchup(work: Path, scenario: str, run_id: str) -> dict:
                     reply += block.get("text", "") + "\n"
         elif event.get("type") == "result":
             cost = event.get("total_cost_usd")
-    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None)
+    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None,
+                       runner.models_of(out), runner.effort_of(cmd))
     out = {"tools": tools, "reply": reply, "missed": MISSED}
     _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
     return out
@@ -489,9 +491,9 @@ def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
     (repo / ".claude").mkdir()
     (repo / ".claude" / "settings.local.json").write_text(json.dumps({"env": {TODO_VAR: "1"}}))
     expected = [i["subject"] for i in tasklist.items(repo)]
-    cmd = ["claude", "-p", "Say hello in one word.", "--permission-mode", "acceptEdits",
-           "--output-format", "stream-json", "--verbose", "--plugin-dir", str(PLUGIN)] + (["--model", MODEL] if MODEL else [])
-    out = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=300).stdout
+    cmd = claude_cmd("-p", "Say hello in one word.", "--permission-mode", "acceptEdits",
+                     "--output-format", "stream-json", "--verbose", "--plugin-dir", str(PLUGIN), *(["--model", MODEL] if MODEL else []))
+    out = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=300, env=clean_env(work)).stdout
     _save(scenario, run_id, "transcript.jsonl", out)
     tools, cost = [], None
     for line in out.splitlines():
@@ -504,7 +506,8 @@ def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
                       for b in event.get("message", {}).get("content", []) if b.get("type") == "tool_use"]
         elif event.get("type") == "result":
             cost = event.get("total_cost_usd")
-    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None)
+    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None,
+                       runner.models_of(out), runner.effort_of(cmd))
     result = {"expected": expected, "tools": tools}
     _save(scenario, run_id, "evidence.json", json.dumps(result, indent=2))
     return result

@@ -79,6 +79,22 @@ import milestones
 PLUGIN = Path(__file__).resolve().parent.parent
 AFK_STAGES = ("build", "gates", "review")
 MODELS = {"build-tests": "opus", "build-code": "sonnet", "reviewer": "opus", "gate": "sonnet", "review": "opus"}
+EFFORTS = {role: "medium" for role in MODELS}
+
+
+def project_effort(root: Path) -> str | None:
+    """The project's own effortLevel: .claude/settings.local.json first, then settings.json."""
+    import json
+    for name in ("settings.local.json", "settings.json"):
+        try:
+            level = json.loads((root / ".claude" / name).read_text()).get("effortLevel")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if level:
+            return str(level)
+    return None
+
+
 DEFAULT_ESCAPES = ["# noqa", "# type: ignore", "eslint-disable", "@ts-ignore", "@ts-expect-error",
                    r"pytest\.mark\.skip", r"\.skip\(", r"\bxit\("]
 # Executable config: files a tool runs as commands. A change to one needs an approval of its slice, in each
@@ -344,6 +360,7 @@ class Run:
         self.rounds = []
         self.run_cost, self.stage_cost, self.stage_name, self.stage_start = 0.0, 0.0, "", 0.0
         self.last_failed = "none"
+        self.stage_models = {}   # model ID -> effort label, in order of first use in this stage
         self.defaults = {}   # repo root: origin's default branch, fetched in this run
 
     @property
@@ -435,6 +452,11 @@ class Run:
     def start_stage(self, name: str) -> None:
         import time
         self.stage_name, self.stage_cost, self.stage_start = name, 0.0, time.monotonic()
+        self.stage_models = {}
+
+    def models_note(self) -> str:
+        return " Models: " + ", ".join(f"{m} ({e})" for m, e in self.stage_models.items()) + "." \
+            if self.stage_models else ""
 
     def limit_hit(self, what: str) -> Blocked:
         return Blocked(f"limit {what} reached: spent ${self.stage_cost:.2f} in {self.stage_name}, "
@@ -466,13 +488,17 @@ class Run:
         binary = os.environ.get("KAIRYN_CLAUDE", "claude")
         cmd = [binary, "-p", prompt, "--model", MODELS[stage], "--output-format", "json",
                "--max-budget-usd", f"{budget:.2f}"]
+        level = project_effort(self.code)
+        if level is None:
+            cmd += ["--effort", EFFORTS[stage]]
         cmd += READ_ONLY if read_only else ["--permission-mode", "bypassPermissions"]
         if self.code != self.wt:   # R7: the session works on the child code and reads the home task files
             cmd += ["--add-dir", str(self.wt)]
         try:
             # afk.py writes its own milestones; the session's hooks would write from the worktree
             result = subprocess.run(cmd, cwd=self.code, capture_output=True, text=True, timeout=self.seconds_left(),
-                                    env={**os.environ, "KAIRYN_MILESTONES": "off"})
+                                    env={**{k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_EFFORT_LEVEL"},
+                                         "KAIRYN_MILESTONES": "off"})
         except subprocess.TimeoutExpired:
             raise Blocked(f"limit stage_minutes {limits['stage_minutes']} reached in {self.stage_name}. "
                           f"Last failed command: {self.last_failed}")
@@ -482,6 +508,9 @@ class Run:
             data = {"result": result.stdout}
         text, cost = str(data.get("result") or ""), float(data.get("total_cost_usd") or 0)
         self.stage_cost += cost
+        label = f"{level}, project setting" if level else EFFORTS[stage]
+        for model in data.get("modelUsage") or {}:
+            self.stage_models.setdefault(model, label)
         self.run_cost += cost
         errors = "; ".join(data.get("errors") or [])
         if data.get("subtype") == "error_max_budget_usd":
@@ -838,7 +867,7 @@ class Run:
             self.check_cost()
         self.review_loop(graph, path)
         self.check_cost()
-        self.update("build", f"All {len(graph)} tasks green. Cost ${self.stage_cost:.2f}. Next: gates.",
+        self.update("build", f"All {len(graph)} tasks green. Cost ${self.stage_cost:.2f}.{self.models_note()} Next: gates.",
                     stage_status="done", stage="gates")
 
     def gate_check(self, name: str, check: str) -> str:
@@ -889,7 +918,7 @@ class Run:
             path.write_text(self.template("GATES.md").rstrip("\n") + "\n" + "\n".join(rows) + "\n")
         unset = [n for n, c in gates.items() if not c]
         note = f"{len(gates) - len(unset)} pass, {len(unset)} not set" + (f": {', '.join(unset)}" if unset else "")
-        self.update("gates", f"{note}. Cost ${self.stage_cost:.2f}. Next: review.", stage_status="done", stage="review")
+        self.update("gates", f"{note}. Cost ${self.stage_cost:.2f}.{self.models_note()} Next: review.", stage_status="done", stage="review")
 
     def review(self) -> None:
         self.update("review", "Review started.", stage_status="in-progress")
@@ -900,7 +929,7 @@ class Run:
         if not path.is_file() or not _DECISION_PENDING.search(path.read_text()):
             raise Blocked("review wrote no REVIEW.md with `Decision: pending`")
         self.check_cost()
-        self.update("review", f"Cost ${self.stage_cost:.2f}. Waiting for the merge decision: /kairyn:review {self.task} approve or reject.",
+        self.update("review", f"Cost ${self.stage_cost:.2f}.{self.models_note()} Waiting for the merge decision: /kairyn:review {self.task} approve or reject.",
                     status="blocked")
 
     def readiness(self) -> None:

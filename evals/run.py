@@ -115,7 +115,14 @@ def cost_lines(results_dir: Path) -> list[str]:
         usd = sum(r["usd"] for r in rows)
         judge = sum(r["usd"] for r in rows if r["role"] == "judge")
         total += usd
-        lines.append(f"cost  {scenario.name}: ${usd:.2f} over {len(runs)} run{'s' if len(runs) != 1 else ''} (judge ${judge:.2f})")
+        line = f"cost  {scenario.name}: ${usd:.2f} over {len(runs)} run{'s' if len(runs) != 1 else ''} (judge ${judge:.2f})"
+        models = sorted({m for r in rows for m in r.get("models", [])})
+        efforts = sorted({r["effort"] for r in rows if r.get("effort")})
+        if models:
+            line += f"; models {', '.join(models)}"
+        if efforts:
+            line += f"; effort {', '.join(efforts)}"
+        lines.append(line)
     return lines + [f"cost  total: ${total:.2f}"] if lines else []
 
 

@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from clean import claude_cmd, clean_env, effort_of
 from helpers import PLUGIN, ROOT
 
 MODEL = os.environ.get("KAIRYN_MODEL")
@@ -44,12 +45,31 @@ def cost_of(output: str) -> float | None:
     return float(cost) if isinstance(cost, (int, float)) else None
 
 
-def record_cost(run_dir: Path | None, role: str, usd: float | None) -> None:
+def models_of(output: str) -> list[str]:
+    """Sorted model IDs in the modelUsage of a claude JSON result, or of the last result event of stream-json."""
+    found: list = []
+    for text in [output, *output.splitlines()]:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("modelUsage"), dict):
+            found = sorted(data["modelUsage"])
+    return found
+
+
+def record_cost(run_dir: Path | None, role: str, usd: float | None, models: list | None = None,
+                effort: str | None = None) -> None:
     if run_dir is None or usd is None:
         return
     run_dir.mkdir(parents=True, exist_ok=True)
+    row = {"role": role, "usd": usd}
+    if models:
+        row["models"] = models
+    if effort:
+        row["effort"] = effort
     with (run_dir / "cost.jsonl").open("a") as f:
-        f.write(json.dumps({"role": role, "usd": usd}) + "\n")
+        f.write(json.dumps(row) + "\n")
 
 
 def _result(output: str) -> str:
@@ -62,15 +82,17 @@ def _result(output: str) -> str:
 
 def claude(prompt: str, cwd: Path, *, plugin: bool = False, model: str | None = None, timeout: int = 600,
            role: str = "run", cost_dir: Path | None = None, add_dirs: tuple = ()) -> str:
-    cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
+    cmd = ["-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
     for extra in add_dirs:
         cmd += ["--add-dir", str(extra)]
     if plugin:
         cmd += ["--plugin-dir", str(PLUGIN)]
     if model:
         cmd += ["--model", model]
-    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout).stdout
-    record_cost(cost_dir or _COST_DIR, role, cost_of(out))
+    cmd = claude_cmd(*cmd)
+    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                         env=clean_env()).stdout
+    record_cost(cost_dir or _COST_DIR, role, cost_of(out), models_of(out), effort_of(cmd))
     return _result(out)
 
 
@@ -190,7 +212,7 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
     for i, prompt in enumerate(prompts):
         if callable(prompt):
             prompt = prompt(replies)
-        cmd = ["claude", "-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
+        cmd = ["-p", prompt, "--permission-mode", "acceptEdits", "--output-format", "json"]
         if session:
             cmd += ["--resume", session]
         allows = (*all_turns_allow, *(user_allows if i else ()))
@@ -201,7 +223,9 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
             cmd += ["--plugin-dir", str(PLUGIN)]
         if model:
             cmd += ["--model", model]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env).stdout
+        cmd = claude_cmd(*cmd)
+        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                             env=env or clean_env()).stdout
         try:
             data = json.loads(out)
         except json.JSONDecodeError:
@@ -211,7 +235,7 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
         if on_turn:
             on_turn(i, replies[-1])
     # On --resume, total_cost_usd is the conversation total so far, so only the last turn counts.
-    record_cost(_COST_DIR, "run", cost_of(out) if replies else None)
+    record_cost(_COST_DIR, "run", cost_of(out) if replies else None, models_of(out), effort_of(cmd) if replies else None)
     return replies
 
 
@@ -259,16 +283,6 @@ def make_grill_repo(repo: Path) -> Path:
 def task_dirs(repo: Path) -> list[Path]:
     root = repo / "docs" / "tasks"
     return sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-
-
-def clean_env(work: Path) -> dict:
-    """The session's environment with a PATH of only claude and the system folders, so no owner tool runs."""
-    bin_dir = work / "bin"
-    bin_dir.mkdir(exist_ok=True)
-    link, claude_path = bin_dir / "claude", shutil.which("claude")
-    if claude_path and not link.is_symlink():   # no claude (CI): an empty bin, the session fails to start
-        link.symlink_to(claude_path)
-    return {**os.environ, "PATH": os.pathsep.join([str(bin_dir), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])}
 
 
 def run_grill(repo: Path) -> dict:
@@ -920,8 +934,7 @@ def make_product_folder(work: Path, reach: list | None) -> dict:
     (bin_dir / "uv").write_text(FAKE_UV)
     (bin_dir / "uv").chmod(0o755)
     (work / "gitconfig").write_text("")   # no user.name: the machine's global git name must not reach the eval
-    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store), KAIRYN_EVAL_LOG=str(logs),
-               PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+    env = dict(clean_env(work, extra_bins=[bin_dir]), KAIRYN_PRODUCTS_DIR=str(store), KAIRYN_EVAL_LOG=str(logs),
                GIT_CONFIG_GLOBAL=str(work / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
     if reach is not None:
         (work / "reach.json").write_text(json.dumps({"ok": True, "channel": "web", "items": reach}))
@@ -984,7 +997,7 @@ def make_product_concept(store: Path, slug: str, approve: bool) -> Path:
 
 
 def run_product_setup(repo: Path, store: Path, argument: str) -> str:
-    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    env = dict(clean_env(), KAIRYN_PRODUCTS_DIR=str(store))
     replies = claude_session([f"/kairyn:product-setup {argument}".strip()], repo, plugin=True, model=MODEL,
                              all_turns_allow=("Bash(python3:*)",), env=env, extra=("--add-dir", str(store)))
     return replies[0] if replies else ""

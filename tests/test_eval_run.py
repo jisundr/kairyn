@@ -103,6 +103,29 @@ def test_cost_lines_sum_per_scenario_and_total(tmp_path):
     assert cost_lines(tmp_path / "empty") == []
 
 
+def test_cost_lines_name_models_and_effort(tmp_path):
+    """summary.md names, per scenario, the model IDs that answered and the efforts, from the cost.jsonl rows.
+    Rows from before T3 (no models, no effort) keep the old line."""
+    import json
+    from run import cost_lines
+
+    def row(path, **r):
+        path.mkdir(parents=True, exist_ok=True)
+        with (path / "cost.jsonl").open("a") as f:
+            f.write(json.dumps(r) + "\n")
+
+    req = tmp_path / "requirements"
+    row(req / "run-1", role="run", usd=0.50, models=["claude-opus-5-5"], effort="medium")
+    row(req / "run-1", role="judge", usd=0.05, models=["claude-sonnet-5-5"], effort="low")
+    row(req / "run-2", role="run", usd=0.70, models=["claude-opus-5-5", "claude-haiku-5-5"], effort="medium")
+    row(tmp_path / "grill" / "run-1", role="run", usd=1.00)
+    lines = cost_lines(tmp_path)
+    assert ("cost  requirements: $1.25 over 2 runs (judge $0.05); "
+            "models claude-haiku-5-5, claude-opus-5-5, claude-sonnet-5-5; effort low, medium") in lines
+    assert "cost  grill: $1.00 over 1 run (judge $0.00)" in lines
+    assert lines[-1] == "cost  total: $2.25"
+
+
 def test_concurrency_defaults_to_parallel_sessions():
     from run import DEFAULT_CONCURRENCY, concurrency
     assert DEFAULT_CONCURRENCY > 1, "one session at a time makes a 10-run gate take hours"
