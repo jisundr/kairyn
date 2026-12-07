@@ -62,3 +62,12 @@ def test_cli_exits_one_on_a_missing_bump(repo):
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "check_version_bump.py"), base],
                             cwd=repo, capture_output=True, text=True)
     assert result.returncode == 1 and result.stdout.startswith("FAIL:")
+
+
+def test_this_branch_bumps_the_version_when_plugin_changed():
+    """AFK gates skip CI's version-bump check, so pytest runs it against origin/main's merge base."""
+    try:
+        base = git(ROOT, "merge-base", "HEAD", "origin/main")
+    except subprocess.CalledProcessError:
+        pytest.skip("no origin/main in this clone")
+    assert problems(ROOT, base) == []
