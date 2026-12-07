@@ -34,4 +34,4 @@ Docs: the `afk.py` docstring and this repo's `.harness/workflows/afk-run.md` nam
 | AC5 a run with no listed path reaches review with no approval | T1 | pytest `test_exec_config_no_listed_path_reaches_review`: good mode, no afk.yml `approval:`. |
 | AC6 `uv run pytest` passes; old backstop tests pass unchanged | T2 | `uv run pytest`; `git diff origin/main -- tests/test_afk.py` shows only added lines. |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-07T00:16:33Z, "Approved the design (option A), keeping the shipped plugin/harness afk-run.md unchanged (owner, via the coordinator, 2026-12-07)"
