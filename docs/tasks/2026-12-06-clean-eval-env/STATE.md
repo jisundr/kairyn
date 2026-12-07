@@ -35,3 +35,4 @@ Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommi
 
 **Uncommitted code:** the T2 code is uncommitted in the working tree, in `evals/clean.py`, `evals/promptfoo/provider.py`, `evals/runner.py`, `evals/afk_fixtures.py` and `evals/afk_claude.py`. After that milestones test is updated, rerun `uv run pytest` before committing `feat(T2)`.
 - 2026-12-07T01:11:17Z [build] Resumed after a block.
+- 2026-12-07T01:11:17Z [build] Build started.
