@@ -35,6 +35,7 @@ Readiness (before the first stage): the `testing` gate has a command, the `secur
 REQUIREMENTS.md names a security need, each set gate exits 0 on the base commit, the worktree has no
 tracked changes, and at `stage: build` no DESIGN.md Test plan line diffs against a bare local `main`
 (`git diff main`, `main..`): a stale main decides such a check; use `origin/main` or the merge base.
+No REQUIREMENTS.md acceptance criterion has a vague word with no number, limit or unit (criteria.py).
 Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
 a cost cap per stage and per run, from each session's `total_cost_usd`, and minutes per stage. A limit
 blocks the run with the limit, the cost so far and the last failed command.
@@ -72,6 +73,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import atomic_write
+import criteria
 import milestones
 
 PLUGIN = Path(__file__).resolve().parent.parent
@@ -912,6 +914,11 @@ class Run:
         names = ", ".join(names)
         if names:
             raise Blocked(f"readiness: the worktree has changes: {names}")
+        requirements = self.folder / "REQUIREMENTS.md"
+        vague = criteria.problems(requirements.read_text(), f"docs/tasks/{self.task}/REQUIREMENTS.md") \
+            if requirements.is_file() else []
+        if vague:
+            raise Blocked("readiness: " + "; ".join(vague))
         design = self.folder / "DESIGN.md"
         bare = bare_main_problems(design.read_text()) if self.front("stage") == "build" and design.is_file() else []
         if bare:
