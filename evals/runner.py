@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from clean import claude_cmd, clean_env
+from clean import claude_cmd, clean_env, effort_of
 from helpers import PLUGIN, ROOT
 
 MODEL = os.environ.get("KAIRYN_MODEL")
@@ -45,12 +45,31 @@ def cost_of(output: str) -> float | None:
     return float(cost) if isinstance(cost, (int, float)) else None
 
 
-def record_cost(run_dir: Path | None, role: str, usd: float | None) -> None:
+def models_of(output: str) -> list[str]:
+    """Sorted model IDs in the modelUsage of a claude JSON result, or of the last result event of stream-json."""
+    found: list = []
+    for text in [output, *output.splitlines()]:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("modelUsage"), dict):
+            found = sorted(data["modelUsage"])
+    return found
+
+
+def record_cost(run_dir: Path | None, role: str, usd: float | None, models: list | None = None,
+                effort: str | None = None) -> None:
     if run_dir is None or usd is None:
         return
     run_dir.mkdir(parents=True, exist_ok=True)
+    row = {"role": role, "usd": usd}
+    if models:
+        row["models"] = models
+    if effort:
+        row["effort"] = effort
     with (run_dir / "cost.jsonl").open("a") as f:
-        f.write(json.dumps({"role": role, "usd": usd}) + "\n")
+        f.write(json.dumps(row) + "\n")
 
 
 def _result(output: str) -> str:
@@ -70,9 +89,10 @@ def claude(prompt: str, cwd: Path, *, plugin: bool = False, model: str | None = 
         cmd += ["--plugin-dir", str(PLUGIN)]
     if model:
         cmd += ["--model", model]
-    out = subprocess.run(claude_cmd(*cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
+    cmd = claude_cmd(*cmd)
+    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                          env=clean_env()).stdout
-    record_cost(cost_dir or _COST_DIR, role, cost_of(out))
+    record_cost(cost_dir or _COST_DIR, role, cost_of(out), models_of(out), effort_of(cmd))
     return _result(out)
 
 
@@ -203,7 +223,8 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
             cmd += ["--plugin-dir", str(PLUGIN)]
         if model:
             cmd += ["--model", model]
-        out = subprocess.run(claude_cmd(*cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout,
+        cmd = claude_cmd(*cmd)
+        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                              env=env or clean_env()).stdout
         try:
             data = json.loads(out)
@@ -214,7 +235,7 @@ def claude_session(prompts: list, cwd: Path, *, plugin: bool = False, model: str
         if on_turn:
             on_turn(i, replies[-1])
     # On --resume, total_cost_usd is the conversation total so far, so only the last turn counts.
-    record_cost(_COST_DIR, "run", cost_of(out) if replies else None)
+    record_cost(_COST_DIR, "run", cost_of(out) if replies else None, models_of(out), effort_of(cmd) if replies else None)
     return replies
 
 

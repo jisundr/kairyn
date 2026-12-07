@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from clean import CLEAN_FLAGS
+from clean import CLEAN_FLAGS, effort_of
 
 
 def main() -> int:
@@ -46,7 +46,9 @@ def main() -> int:
     cost = result.get("total_cost_usd")
     if isinstance(cost, (int, float)):
         with (out / "cost.jsonl").open("a") as f:
-            f.write(json.dumps({"role": "afk", "usd": float(cost)}) + "\n")
+            row = {"role": "afk", "usd": float(cost), "models": sorted(result.get("modelUsage") or {}),
+                   "effort": effort_of(args)}
+            f.write(json.dumps({k: v for k, v in row.items() if v}) + "\n")
     print(json.dumps(result) if result else proc.stdout)
     sys.stderr.write(proc.stderr)
     return proc.returncode

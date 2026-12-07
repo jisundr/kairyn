@@ -40,6 +40,12 @@ def claude_cmd(*args: str) -> list:
     return cmd
 
 
+def effort_of(cmd) -> str:
+    """The effort a claude_cmd list runs at: its --effort value."""
+    cmd = list(cmd)
+    return cmd[cmd.index("--effort") + 1] if "--effort" in cmd else ""
+
+
 def claude_calls(path: Path) -> list:
     """`file:line` of each list whose first element is "claude", in every .py file under path except clean.py.
     Such a list is a claude call that skipped claude_cmd."""

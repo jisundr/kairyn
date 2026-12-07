@@ -405,7 +405,8 @@ def milestones_catchup(work: Path, scenario: str, run_id: str) -> dict:
                     reply += block.get("text", "") + "\n"
         elif event.get("type") == "result":
             cost = event.get("total_cost_usd")
-    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None)
+    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None,
+                       runner.models_of(out), runner.effort_of(cmd))
     out = {"tools": tools, "reply": reply, "missed": MISSED}
     _save(scenario, run_id, "evidence.json", json.dumps(out, indent=2))
     return out
@@ -505,7 +506,8 @@ def tasklist_sync(work: Path, scenario: str, run_id: str) -> dict:
                       for b in event.get("message", {}).get("content", []) if b.get("type") == "tool_use"]
         elif event.get("type") == "result":
             cost = event.get("total_cost_usd")
-    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None)
+    runner.record_cost(runner._COST_DIR, "run", cost if isinstance(cost, (int, float)) else None,
+                       runner.models_of(out), runner.effort_of(cmd))
     result = {"expected": expected, "tools": tools}
     _save(scenario, run_id, "evidence.json", json.dumps(result, indent=2))
     return result
