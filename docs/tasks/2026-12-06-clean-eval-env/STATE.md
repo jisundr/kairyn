@@ -51,3 +51,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T06:17:08Z [build] All 6 tasks green. Cost $2.44. Next: gates.
 - 2026-12-07T06:17:15Z [build] Pushed kairyn/2026-12-06-clean-eval-env. Pull request: https://github.com/jisundr/kairyn/pull/108
 - 2026-12-07T06:17:20Z [gates] Blocked: gate evals failed: `python3 scripts/evals_gate.py` exited 1
+- 2026-12-07T06:25:38Z [gates] Evals gate: 0ebf6a6 changed evals/afk_claude.py after the re-baseline, so build, gates, review re-ran. Run 20261207T061800Z: gates, review PASS; build 7/10, 3 runs died with FileExistsError in clean_env (a race on the shared claude link): fixed test-first (red test(T2), green d2a82bc, atomic rename). Run 20261207T062255Z: build PASS 10/10. $5.70 + $3.62. Eval total $66.70 of the $105 cap. `python3 scripts/evals_gate.py` exit 0.
