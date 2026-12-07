@@ -552,6 +552,79 @@ def test_slice4_path_patterns():
     assert not afk.path_matches("src/app.py", "**/migrations/**")
 
 
+# --- executable config: built-in approval paths (task 2026-12-06-gate-executable-config) -------
+
+BUILT_IN_BLOCK = (r"\[gates\] Blocked: approval: `\.github/workflows/ci\.yml` matches built-in "
+                  r"`\.github/workflows/\*\*` in feat\(T2\) with no approval\. Run /kairyn:build \S+ approve T2")
+
+
+def name_ci_in_design(repo):
+    """DESIGN.md names the workflow file, so the design gate passes after the approval."""
+    design = repo / "docs" / "tasks" / TASK / "DESIGN.md"
+    design.write_text(design.read_text().replace("`feature_t2.py` (new).", "`feature_t2.py` (new), `.github/workflows/ci.yml`."))
+    git(repo, "commit", "-qam", "name ci.yml")
+
+
+def test_exec_config_blocks_with_no_afk_yml_line(repo):
+    """R1, R3, R7: with no afk.yml approval: line, a slice that changes a workflow blocks before gates."""
+    name_ci_in_design(repo)
+    assert run(repo, "run", TASK, mode="exec_config").returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("gates", "blocked")
+    assert re.search(BUILT_IN_BLOCK, state), state
+    assert not any("REVIEW.md" in p for p in calls(repo))
+
+
+def test_exec_config_approve_lets_the_run_go_on(repo):
+    """R4: the existing approve command lets the next run pass the backstop."""
+    name_ci_in_design(repo)
+    run(repo, "run", TASK, mode="exec_config")
+    assert re.search(BUILT_IN_BLOCK, task_file(repo, "STATE.md"))
+    assert run(repo, "approve", TASK, "--slice", "T2", "--words", "CI change is fine").returncode == 0
+    assert run(repo, "run", TASK, mode="exec_config").returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("review", "blocked")
+
+
+def test_exec_config_builtin_globs():
+    """R2, R6: the built-in globs match executable config at any depth, and nothing else."""
+    sys.path.insert(0, str(PLUGIN / "scripts"))
+    import afk
+    def hit(path):
+        return any(afk.path_matches(path, p) for p in afk.BUILTIN_APPROVAL)
+    for path in (".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/guard.sh",
+                 ".github/workflows/ci.yml", ".githooks/pre-commit", ".husky/pre-push", "Makefile",
+                 "web/Makefile", "package.json", "web/app/package.json"):
+        assert hit(path), path
+    for path in ("src/app.py", "docs/Makefile.md", "package.json.bak", ".claude/skills/x/SKILL.md", "README.md"):
+        assert not hit(path), path
+
+
+def test_exec_config_afk_yml_adds_but_does_not_replace(repo):
+    """R5, D3: an afk.yml approval: list with another glob does not turn off the built-in globs."""
+    name_ci_in_design(repo)
+    set_afk(repo, f"approval:\n  - '**/other.py'\ngates:\n  testing: {GOOD_GATE}\n")
+    run(repo, "run", TASK, mode="exec_config")
+    assert re.search(BUILT_IN_BLOCK, task_file(repo, "STATE.md"))
+
+
+def test_exec_config_afk_yml_glob_still_blocks(repo):
+    """R5: an afk.yml glob still blocks, and its line does not say built-in."""
+    set_afk(repo, f"approval:\n  - '**/feature_t2.py'\ngates:\n  testing: {GOOD_GATE}\n")
+    run(repo, "run", TASK)
+    state = task_file(repo, "STATE.md")
+    assert re.search(r"\[gates\] Blocked: approval: `feature_t2\.py` matches `\*\*/feature_t2\.py` in feat\(T2\)", state)
+    assert "built-in" not in state
+
+
+def test_exec_config_no_listed_path_reaches_review(repo):
+    """R6: a run that changes no listed path needs no approval."""
+    assert run(repo, "run", TASK).returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert (front(state, "stage"), front(state, "status")) == ("review", "blocked")
+    assert "approval" not in state.split("---", 2)[2].lower()
+
+
 def test_slice4_design_marks_approval_slices():
     slices = (PLUGIN / "stages" / "_slices.md").read_text()
     assert "(approval)" in slices and "approval:" in slices

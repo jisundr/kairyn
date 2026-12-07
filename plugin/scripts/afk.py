@@ -39,8 +39,9 @@ Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
 a cost cap per stage and per run, from each session's `total_cost_usd`, and minutes per stage. A limit
 blocks the run with the limit, the cost so far and the last failed command.
 Approval gates: build stops before a slice marked `(approval)` in DESIGN.md until BUILD.md has
-`Approval T<n>: ...`. Before gates and review, each changed path that matches afk.yml `approval:`
-needs an approval of the slice that changed it.
+`Approval T<n>: ...`. Before gates and review, each changed path that matches afk.yml `approval:` or a
+built-in BUILTIN_APPROVAL glob (executable config: .claude settings and hooks, .github/workflows, .githooks,
+.husky, Makefile, package.json) needs an approval of the slice that changed it. afk.yml cannot remove one.
 Publish: with an `origin` remote, each stage ends with a push of kairyn/<task>. Build then opens one
 pull request with gh, review posts REVIEW.md on it, and approve merges it with a merge commit (its log
 line is pushed first). After a failed merge, approve again retries it and keeps the Decision line. With no
@@ -78,6 +79,10 @@ AFK_STAGES = ("build", "gates", "review")
 MODELS = {"build-tests": "opus", "build-code": "sonnet", "reviewer": "opus", "gate": "sonnet", "review": "opus"}
 DEFAULT_ESCAPES = ["# noqa", "# type: ignore", "eslint-disable", "@ts-ignore", "@ts-expect-error",
                    r"pytest\.mark\.skip", r"\.skip\(", r"\bxit\("]
+# Executable config: files a tool runs as commands. A change to one needs an approval of its slice, in each
+# repo. afk.yml `approval:` adds globs to these; it cannot remove one.
+BUILTIN_APPROVAL = [".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/**",
+                    ".github/workflows/**", ".githooks/**", ".husky/**", "**/Makefile", "**/package.json"]
 DEFAULT_LIMITS = {"build_usd": 10, "gates_usd": 5, "review_usd": 3, "run_usd": 20, "stage_minutes": 60}
 READ_ONLY = ["--disallowedTools", "Edit,Write,NotebookEdit",
              "--allowedTools", "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"]
@@ -710,10 +715,10 @@ class Run:
                                                   path.read_text(), re.M))
 
     def backstop(self) -> None:
-        """D10: each changed path that matches `approval:` needs an approval of the slice that changed it."""
-        patterns = self.config().get("approval") or []
-        if not patterns:
-            return
+        """D10: each changed path that matches a BUILTIN_APPROVAL glob or an afk.yml `approval:` glob needs an
+        approval of the slice that changed it."""
+        patterns = [(p, "built-in ") for p in BUILTIN_APPROVAL] + [(str(p), "") for p in
+                                                                    self.config().get("approval") or []]
         commits = git(self.code, "log", "--reverse", "--format=%h %s", f"{self.base()}..HEAD").splitlines()
         for sha, subject in (c.split(" ", 1) for c in commits):
             label = subject.split(":", 1)[0]
@@ -723,10 +728,10 @@ class Run:
             ok = self.approved(tid.group(0)) if tid else bool(re.search(r"^Approval T\d+: ", (
                 self.folder / "BUILD.md").read_text(), re.M))
             for name in git(self.code, "show", "--name-only", "--format=", sha).splitlines():
-                pattern = next((p for p in patterns if path_matches(name, str(p))), None)
-                if pattern and not ok:
+                hit = next(((p, kind) for p, kind in patterns if path_matches(name, p)), None)
+                if hit and not ok:
                     who = tid.group(0) if tid else "T<n>"
-                    raise Blocked(f"approval: `{name}` matches `{pattern}` in {label} with no approval. Run "
+                    raise Blocked(f"approval: `{name}` matches {hit[1]}`{hit[0]}` in {label} with no approval. Run "
                                   f"/kairyn:build {self.task} approve {who} \"<words>\"")
 
     def approve_slice(self, tid: str, words: str) -> int:
