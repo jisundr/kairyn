@@ -11,31 +11,31 @@ After you approve `DESIGN.md`, `/kairyn:build <task>` runs `afk.py` in a worktre
 
 ## Set up `.kairyn/afk.yml` first
 - `gates:` in order, security last. Exit 0 passes. An empty command is `not set`: never a pass. The `testing` gate needs a command.
-- `checks:` an optional AI check per gate, for what no command can judge. It runs after its gate command passes.
+- `checks:` an optional AI check per gate, for what no command can judge, after its gate command passes.
 - `limits:` cost and time caps.
-- `approval:` globs for high-risk paths (`**/migrations/**`).
+- `approval:` globs for high-risk paths (`**/migrations/**`), added to afk.py's `BUILTIN_APPROVAL` (CI, git and Claude hooks, `Makefile`...).
 - `escape_hatches:` regexes for added lines that turn off a check (`# noqa`).
 
 ## What the run does
-1. Readiness: `testing` has a command (`security` too, for a security need); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main` (use `origin/main`).
+1. Readiness: `testing` has a command (`security` too, for a security need); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main`.
 2. Build, per slice `T<n>` in `after:` order: a tests part on Opus makes a `test(T<n>)` commit where the done command fails, then a code part on Sonnet makes a `feat(T<n>)` commit where it passes twice, each in a new checkout; differing exit codes block as flaky.
-3. A read-only reviewer (Opus) reads the diff and the flags (edited tests, escape hatches); one fix round (Sonnet).
+3. A read-only reviewer (Opus) reads the diff and flags (edited tests, escape hatches); one fix round (Sonnet).
 4. With `origin` and `gh`: push, and one pull request into origin's default branch, where the branch and diff start.
-5. Gates, then a `REVIEW.md` session. `REVIEW.md` goes on the pull request.
+5. Gates, then a `REVIEW.md` session; it goes on the pull request.
 
 ## Review gates
-Before `gates:`, afk.py checks the code commits after the base:
+Before `gates:`, afk.py checks the commits after the base:
 - `design`: `DESIGN.md` names each changed file (a backticked path, `dir/` or glob) and each new hook event; no Test plan line diffs a bare `main`.
 - `commits`: a `feat` commit changes no test or fixture. A later test edit is a `test(...)` commit where `testing` fails.
-- `sessions`: a person runs each `Manual` test plan row and adds `Run AC<n>: <who>, <time>, "<what it showed>"` to a task file but `DESIGN.md`.
+- `sessions`: a person runs each `Manual` row and adds `Run AC<n>: <who>, <time>, "<what it showed>"` to a task file but `DESIGN.md`.
 - `evals`: runs `evals: command:` (env `KAIRYN_BASE`) when a changed file matches `evals: paths:`. No command: a note.
 
-This repo's command `scripts/evals_gate.py` wants a pass at the current hash for each eval on a changed file: run `/run-evals`, then resume.
+Here `scripts/evals_gate.py` wants a pass at the current hash per eval on a changed file: run `/run-evals`, then resume.
 
 ## Where it stops
 Each stop sets `status: blocked` and logs why in `STATE.md`:
 - a failed check, a finding left after the fix round, or a limit;
-- a slice marked `(approval)`, or a changed path that matches `approval:` with no approval;
+- a slice marked `(approval)`, or a changed path that matches an approval glob with no approval;
 - the merge decision (planned).
 
 Fix the cause on `kairyn/<task>`, then run `/kairyn:build <task>` again: it resumes at `stage:`, not at a pending merge decision. An uncommitted task folder is committed to `kairyn/<task>`. Keep the main checkout off that branch, else `BLOCKED:`.

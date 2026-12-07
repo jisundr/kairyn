@@ -39,8 +39,9 @@ Limits (afk.yml `limits:`, else DEFAULT_LIMITS):
 a cost cap per stage and per run, from each session's `total_cost_usd`, and minutes per stage. A limit
 blocks the run with the limit, the cost so far and the last failed command.
 Approval gates: build stops before a slice marked `(approval)` in DESIGN.md until BUILD.md has
-`Approval T<n>: ...`. Before gates and review, each changed path that matches afk.yml `approval:`
-needs an approval of the slice that changed it.
+`Approval T<n>: ...`. Before gates and review, each changed path that matches afk.yml `approval:` or a
+built-in BUILTIN_APPROVAL glob (executable config: .claude settings and hooks, .github/workflows, .githooks,
+.husky, Makefile, package.json) needs an approval of the slice that changed it. afk.yml cannot remove one.
 Publish: with an `origin` remote, each stage ends with a push of kairyn/<task>. Build then opens one
 pull request with gh, review posts REVIEW.md on it, and approve merges it with a merge commit (its log
 line is pushed first). After a failed merge, approve again retries it and keeps the Decision line. With no
