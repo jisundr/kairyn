@@ -997,7 +997,7 @@ def make_product_concept(store: Path, slug: str, approve: bool) -> Path:
 
 
 def run_product_setup(repo: Path, store: Path, argument: str) -> str:
-    env = dict(os.environ, KAIRYN_PRODUCTS_DIR=str(store))
+    env = dict(clean_env(), KAIRYN_PRODUCTS_DIR=str(store))
     replies = claude_session([f"/kairyn:product-setup {argument}".strip()], repo, plugin=True, model=MODEL,
                              all_turns_allow=("Bash(python3:*)",), env=env, extra=("--add-dir", str(store)))
     return replies[0] if replies else ""
