@@ -1029,3 +1029,16 @@ def test_afk_cost_lines_name_models(repo):
                      r"Models: claude-opus-5-5 \(medium\), claude-sonnet-5-5 \(medium\)\. Next: gates\.", state), state
     assert re.search(r"\[gates\] [^\n]*Cost \$[\d.]+\. Models: claude-sonnet-5-5 \(medium\)\. Next: review\.", state), state
     assert re.search(r"\[review\] Cost \$[\d.]+\. Models: claude-opus-5-5 \(medium\)\. Waiting for the merge", state), state
+
+
+# --- task 2026-12-06-clean-eval-env (T5) ------------------------------------------------------
+
+
+def test_afk_run_doc_names_efforts():
+    """T5, R4, R10, R5: afk-run.md says each session gets --effort from EFFORTS (medium), a project
+    effortLevel wins with no --effort, and the Cost $ lines name model IDs with their effort."""
+    text = (ROOT / ".harness/workflows/afk-run.md").read_text()
+    assert re.search(r"`--effort`[^\n]*`EFFORTS`[^\n]*medium|`EFFORTS`[^\n]*`--effort`[^\n]*medium", text)
+    assert re.search(r"`effortLevel`[^\n]*`\.claude/settings\.local\.json`[^\n]*`\.claude/settings\.json`", text)
+    assert re.search(r"`effortLevel`[^\n]*no `--effort`", text)
+    assert re.search(r"`Cost \$`[^\n]*model ID[^\n]*effort", text)

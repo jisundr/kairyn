@@ -1,5 +1,6 @@
 """T1: evals/clean.py builds every eval claude call: clean PATH, no user settings, pinned model and effort."""
 import os
+import re
 from pathlib import Path
 
 SYSTEM_DIRS = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
@@ -391,3 +392,35 @@ def test_afk_wrapper_records_models_and_effort(tmp_path, monkeypatch):
     assert row["role"] == "afk"
     assert row["models"] == MODELS
     assert row["effort"] == "medium"
+
+
+# --- T5: the testing-and-evals doc ------------------------------------------------------------
+
+
+def _evals_doc():
+    return (Path(__file__).resolve().parents[1] / ".harness/workflows/testing-and-evals.md").read_text()
+
+
+def test_evals_doc_names_clean_sessions():
+    """T5, R1-R3: the doc says every eval claude call goes through evals/clean.py, with its flags and PATH,
+    and that pytest fails on a call that does not."""
+    text = _evals_doc()
+    assert "`evals/clean.py`" in text
+    assert "`--setting-sources project,local`" in text and "`--strict-mcp-config`" in text
+    assert re.search(r"PATH[^\n]*only `claude`", text)
+    assert re.search(r"`uv run pytest` fails[^\n]*`claude`", text)
+
+
+def test_evals_doc_names_effort_and_model_settings():
+    """T5, R6, R7, R9: KAIRYN_EFFORT (default medium), KAIRYN_MODEL default opus, no CLAUDE_CODE_EFFORT_LEVEL."""
+    text = _evals_doc()
+    assert re.search(r"`KAIRYN_EFFORT`[^\n]*default `?medium", text)
+    assert re.search(r"`KAIRYN_MODEL`[^\n]*default `?opus", text)
+    assert "`CLAUDE_CODE_EFFORT_LEVEL`" in text
+
+
+def test_evals_doc_names_summary_fields():
+    """T5, R8: summary.md cost lines name the model IDs and efforts per scenario, from cost.jsonl models and effort."""
+    text = _evals_doc()
+    assert re.search(r"`summary\.md`[^\n]*model IDs[^\n]*effort", text)
+    assert re.search(r"`models`[^\n]*`effort`", text)
