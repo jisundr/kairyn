@@ -1,17 +1,17 @@
 ---
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
-stage: build
+stage: gates
 status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
   design: done
-  build: in-progress
+  build: done
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T05:52:52Z
+updated: 2026-12-07T06:17:08Z
 ---
 
 # Log
@@ -48,3 +48,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T05:51:45Z [build] Resumed after a block.
 - 2026-12-07T05:51:45Z [build] Build started.
 - 2026-12-07T05:52:52Z [build] AC11 evidence (review fix): evals/results/ is git-ignored, so the diff never held the summaries. Paths: evals/results/20261207T041124Z/summary.md and evals/results/20261207T042932Z/summary.md. Quoted: every cost line ends "effort medium" and names claude-opus-5-5, claude-sonnet-5-5 or claude-haiku-5-5, e.g. "cost  afk_review: $2.18 over 10 runs (judge $0.00); models claude-haiku-5-5, claude-opus-5-5; effort medium"; all evals ran 10 runs; second run "cost  total: $36.54". Not rerun: $57.38 is already spent against the $105 cap. Open: requirements no_invention mean 3.90 < 4, left as the owner chose.
+- 2026-12-07T06:17:08Z [build] All 6 tasks green. Cost $2.44. Next: gates.
