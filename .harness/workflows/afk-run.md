@@ -14,7 +14,7 @@ After `DESIGN.md` is approved, `/kairyn:build <task>` runs `afk.py` in a worktre
 - `checks:` an optional AI check per gate, for what no command can judge.
 - `limits:` cost and time caps. A `Cost $` line names each model ID with its effort.
 - `approval:` globs for high-risk paths (`**/migrations/**`), added to `BUILTIN_APPROVAL` (CI, git and Claude hooks, `Makefile`...).
-- `escape_hatches:` regexes for added lines that disable a check (`# noqa`).
+- `escape_hatches:` regexes for added lines that disable a check.
 
 ## What the run does
 1. Readiness: `testing` has a command (`security` too, if needed); set gates pass on the base, nothing uncommitted; no Test plan line diffs a bare `main`.
