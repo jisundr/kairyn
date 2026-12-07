@@ -2,7 +2,7 @@
 task: 2026-12-06-clean-eval-env
 title: "Clean eval sessions, pinned effort and recorded model ID"
 stage: build
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T03:12:07Z
+updated: 2026-12-07T03:12:37Z
 ---
 
 # Log
@@ -41,3 +41,4 @@ Tell me which way to go and I'll finish `feat(T2)`. The code changes are uncommi
 - 2026-12-07T02:11:43Z [build] Resumed after a block.
 - 2026-12-07T02:12:07Z [build] Build started.
 - 2026-12-07T03:12:07Z [build] Blocked: limit stage_minutes 60 reached in build. Last failed command: `uv run pytest` at the red check
+- 2026-12-07T03:12:37Z [build] Resumed after a block.
