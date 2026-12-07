@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-06T23:49:14Z
-updated: 2026-12-07T05:51:45Z
+updated: 2026-12-07T05:52:52Z
 ---
 
 # Log
@@ -47,3 +47,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T05:43:25Z [build] Blocked: reviewer: the T5 doc trims dropped facts outside T5's scope; afk-run.md stated R10 backwards; the PATH line left out fake tools.- 2026-12-07T05:46:30Z [build] Docs redone from origin/main's text, no fact cut: afk-run.md's child-repo section moved unchanged to running-stages.md, testing-and-evals.md's Adding an eval moved unchanged to evals/README.md; the new lines state R10 the right way and the PATH with fake tools. Long block lines above shortened for the budget.
 - 2026-12-07T05:51:45Z [build] Resumed after a block.
 - 2026-12-07T05:51:45Z [build] Build started.
+- 2026-12-07T05:52:52Z [build] AC11 evidence (review fix): evals/results/ is git-ignored, so the diff never held the summaries. Paths: evals/results/20261207T041124Z/summary.md and evals/results/20261207T042932Z/summary.md. Quoted: every cost line ends "effort medium" and names claude-opus-5-5, claude-sonnet-5-5 or claude-haiku-5-5, e.g. "cost  afk_review: $2.18 over 10 runs (judge $0.00); models claude-haiku-5-5, claude-opus-5-5; effort medium"; all evals ran 10 runs; second run "cost  total: $36.54". Not rerun: $57.38 is already spent against the $105 cap. Open: requirements no_invention mean 3.90 < 4, left as the owner chose.
