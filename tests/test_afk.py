@@ -459,7 +459,8 @@ def test_slice3_limit_names_the_last_failed_command(repo):
 
 def test_slice3_stage_cost_is_logged(repo):
     assert run(repo, "run", TASK).returncode == 0
-    assert re.search(r"\[build\] All 2 tasks green\. Cost \$1\.25\. Next: gates\.", task_file(repo, "STATE.md"))
+    assert re.search(r"\[build\] All 2 tasks green\. Cost \$1\.25\. Models: [^\n]*Next: gates\.",
+                     task_file(repo, "STATE.md"))
 
 
 def test_slice3_afk_yml_template_parses_with_defaults():
@@ -948,3 +949,83 @@ def test_afk_docs_name_build_parts(path):
     """R11: each doc names the two build parts and their models."""
     text = (ROOT / path).read_text()
     assert re.search(r"tests part[^.\n]*Opus", text) and re.search(r"code part[^.\n]*Sonnet", text), path
+
+
+# --- task 2026-12-06-clean-eval-env (T4) ------------------------------------------------------
+
+
+def efforts(repo):
+    """The --effort of each stub call, None where none was passed."""
+    return [(re.search(r"--effort (\S+)", a) or [None, None])[1] for a in args_log(repo)]
+
+
+def test_afk_efforts_table_has_the_models_keys():
+    """R4, D7: one effort per MODELS role, each medium."""
+    sys.path.insert(0, str(PLUGIN / "scripts"))
+    import afk
+    assert afk.EFFORTS == {role: "medium" for role in afk.MODELS}
+
+
+def test_afk_passes_effort_from_table(repo):
+    """R4, AC5: each AFK session gets --effort medium."""
+    assert run(repo, "run", TASK).returncode == 0
+    seen = efforts(repo)
+    assert seen and set(seen) == {"medium"}, seen
+
+
+def test_afk_env_drops_effort_env(repo):
+    """R9, AC10: CLAUDE_CODE_EFFORT_LEVEL would beat --effort, so no session gets it."""
+    env = {**os.environ, "KAIRYN_CLAUDE": str(STUB), "STUB_LOG": str(repo.parent / "stub.log"),
+           "CLAUDE_CODE_EFFORT_LEVEL": "high"}
+    r = subprocess.run([sys.executable, str(AFK), "run", TASK, "--root", str(repo)], capture_output=True, text=True,
+                       env=env)
+    assert r.returncode == 0, r.stderr
+    seen = (repo.parent / "stub.log.effort").read_text().splitlines()
+    assert seen and set(seen) == {"CLAUDE_CODE_EFFORT_LEVEL="}, seen
+
+
+def set_settings(repo, name, level):
+    (repo / ".claude").mkdir(exist_ok=True)
+    (repo / ".claude" / name).write_text(f'{{"effortLevel": "{level}"}}\n')
+    git(repo, "add", "-f", f".claude/{name}")   # -f: a global gitignore can list settings.local.json
+    git(repo, "commit", "-qm", f"{name} effortLevel {level}")
+
+
+@pytest.mark.parametrize("files,level", [((("settings.json", "high"),), "high"),
+                                         ((("settings.json", "high"), ("settings.local.json", "low")), "low")])
+def test_afk_respects_project_effort(repo, files, level):
+    """R10, AC6: a project effortLevel (local first) means no --effort, and the cost line logs that level."""
+    for name, value in files:
+        set_settings(repo, name, value)
+    assert run(repo, "run", TASK).returncode == 0
+    seen = efforts(repo)
+    assert seen and set(seen) == {None}, seen
+    state = task_file(repo, "STATE.md")
+    assert re.search(rf"\[build\] All 2 tasks green\. Cost \$[\d.]+\. Models: claude-opus-5-5 \({level}, project setting\), "
+                     rf"claude-sonnet-5-5 \({level}, project setting\)\. Next: gates\.", state), state
+
+
+def test_afk_project_effort_reads_local_then_project(tmp_path):
+    """R10: settings.local.json first, then settings.json, else None."""
+    sys.path.insert(0, str(PLUGIN / "scripts"))
+    import afk
+    assert afk.project_effort(tmp_path) is None
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text('{"effortLevel": "high"}')
+    assert afk.project_effort(tmp_path) == "high"
+    (tmp_path / ".claude" / "settings.local.json").write_text('{"model": "opus"}')
+    assert afk.project_effort(tmp_path) == "high"
+    (tmp_path / ".claude" / "settings.local.json").write_text('{"effortLevel": "low"}')
+    assert afk.project_effort(tmp_path) == "low"
+
+
+def test_afk_cost_lines_name_models(repo):
+    """R5, AC7: the build, gates and review cost lines name each model ID from modelUsage, with its effort."""
+    set_afk(repo, f"gates:\n  testing: {GOOD_GATE}\n  observability: true\n"
+                  "checks:\n  observability: Each new code path writes a log line.\n")
+    assert run(repo, "run", TASK).returncode == 0
+    state = task_file(repo, "STATE.md")
+    assert re.search(r"\[build\] All 2 tasks green\. Cost \$[\d.]+\. "
+                     r"Models: claude-opus-5-5 \(medium\), claude-sonnet-5-5 \(medium\)\. Next: gates\.", state), state
+    assert re.search(r"\[gates\] [^\n]*Cost \$[\d.]+\. Models: claude-sonnet-5-5 \(medium\)\. Next: review\.", state), state
+    assert re.search(r"\[review\] Cost \$[\d.]+\. Models: claude-opus-5-5 \(medium\)\. Waiting for the merge", state), state

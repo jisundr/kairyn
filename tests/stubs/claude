@@ -11,7 +11,9 @@ STUB_MODE: good (default) | no_red (the test passes before the code exists) | no
   | gate_fail (an AI gate check prints FAIL)
   | exec_config (the T2 code part also commits .github/workflows/ci.yml, a built-in approval path). Gate-check prompts say "gate check".
 Reviewer prompts say "reviewer": the stub prints findings. Fix-round prompts say "fix round".
-With --output-format json it prints {"result", "total_cost_usd"}: STUB_COST (default 0.25) per call.
+With --output-format json it prints {"result", "total_cost_usd", "modelUsage"}: STUB_COST (default 0.25) per call;
+modelUsage has one key, the model ID of --model (opus: claude-opus-5-5, sonnet: claude-sonnet-5-5).
+STUB_LOG.effort gets the session's CLAUDE_CODE_EFFORT_LEVEL (empty when unset).
 STUB_SLEEP: seconds to sleep first (to hit a time limit).
 Build prompts name `T<n>`: a "tests part" prompt makes the test(T<n>) commit, a "code part" prompt the feat(T<n>) commit.
 Review prompts name REVIEW.md: the stub writes REVIEW.md with `Decision: pending` in the task folder the
@@ -33,6 +35,8 @@ with open(os.environ["STUB_LOG"] + ".cwd", "a") as log:
     log.write(os.getcwd() + "\n")
 with open(os.environ["STUB_LOG"] + ".env", "a") as log:
     log.write("KAIRYN_MILESTONES=" + os.environ.get("KAIRYN_MILESTONES", "") + "\n")
+with open(os.environ["STUB_LOG"] + ".effort", "a") as log:
+    log.write("CLAUDE_CODE_EFFORT_LEVEL=" + os.environ.get("CLAUDE_CODE_EFFORT_LEVEL", "") + "\n")
 mode = os.environ.get("STUB_MODE", "good")
 import time
 time.sleep(float(os.environ.get("STUB_SLEEP", "0")))
@@ -100,6 +104,10 @@ if mode == "budget":   # what the real CLI prints when --max-budget-usd runs out
     sys.exit(1)
 if "json" in args:
     import json
-    print(json.dumps({"type": "result", "result": text, "total_cost_usd": float(os.environ.get("STUB_COST", "0.25"))}))
+    model = args[args.index("--model") + 1] if "--model" in args else ""
+    model_id = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5"}.get(model, model)
+    cost = float(os.environ.get("STUB_COST", "0.25"))
+    print(json.dumps({"type": "result", "result": text, "total_cost_usd": cost,
+                      "modelUsage": {model_id: {"costUSD": cost}}}))
 elif text:
     print(text)
