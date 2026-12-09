@@ -12,7 +12,7 @@ review_by:
 
 **Raw request:** From the knowledge-base sync of 2026-12-09 (KB e997294..8736297), owner chose to capture
 
-**Problem (AI draft):** BUILD.md, the cost log and eval summary.md do not record the Claude Code CLI version, and an auto-update can shift eval results between runs. Proposal: write `claude --version` next to the model ID and effort. Overlap: this extends pin-effort-and-model-id (triaged) and shares its re-baseline eval run; it may fold into that idea at triage. The report proposed impact low to medium. Source: `03 Playbooks/Agents/08 Sandboxing Coding Agents.md`.
+**Problem (AI draft):** BUILD.md, the cost log and eval summary.md do not record the Claude Code CLI version, and an auto-update can shift eval results between runs. Proposal: write `claude --version` next to the model ID and effort. Overlap: this extends pin-effort-and-model-id (triaged) and shares its re-baseline eval run; it may fold into that idea at triage. The report proposed impact low to medium. Also from the 2026-12-09 sync (KB 8736297..d8c6269): record the always-loaded token count, and re-run the effort sweep at each model bump. Source: `03 Playbooks/Agents/08 Sandboxing Coding Agents.md`, `03 Playbooks/Agents/13 Auditing Instructions After a Model Upgrade.md` step 7.
 
 # Log
 
