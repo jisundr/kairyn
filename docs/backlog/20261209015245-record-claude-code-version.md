@@ -1,0 +1,19 @@
+---
+title: "Record the Claude Code version with the model and effort"
+status: inbox
+requester: "Jayson De los Reyes"
+date: 2026-12-09
+effort: low
+impact: low
+review_by:
+---
+
+# Record the Claude Code version with the model and effort
+
+**Raw request:** From the knowledge-base sync of 2026-12-09 (KB e997294..8736297), owner chose to capture
+
+**Problem (AI draft):** BUILD.md, the cost log and eval summary.md do not record the Claude Code CLI version, and an auto-update can shift eval results between runs. Proposal: write `claude --version` next to the model ID and effort. Overlap: this extends pin-effort-and-model-id (triaged) and shares its re-baseline eval run; it may fold into that idea at triage. The report proposed impact low to medium. Source: `03 Playbooks/Agents/08 Sandboxing Coding Agents.md`.
+
+# Log
+
+2026-12-09T01:52:45Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact low proposed by the AI.

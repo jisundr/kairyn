@@ -14,4 +14,4 @@ Closed ideas are in `CHANGELOG.md`. Inbox: `grep -lx 'status: inbox' docs/backlo
 | [AFK runs with skipped permissions only in a sandbox](20261206082857-afk-sandbox-check.md) | medium | high | afk.py and afk.yml; script tests |
 | [A human can review the tests before the code is written](20261206082858-review-tests-before-code.md) | medium | high | opt-in; reuses the (approval) stop |
 
-Rechecked 2026-12-06 against knowledge-base `e997294` (from `be5dbfa`): captured ten inbox ideas, afk-sandbox-check to vague-criteria-check. The next sync starts from `e997294`.
+Rechecked 2026-12-09 against knowledge-base `8736297` (from `e997294`): captured ten inbox ideas, afk-strict-mcp to record-claude-code-version. The next sync starts from `8736297`.
