@@ -1,6 +1,6 @@
 ---
 title: "A line file describes each product's production line, with kairyn stages as default steps"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-10
 effort: high
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-10T00:43:53Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort high, impact high proposed by the AI.
+2026-12-10T01:24:28Z [triage] Kept: Direction change; owner grills first. Status triaged. Effort high, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

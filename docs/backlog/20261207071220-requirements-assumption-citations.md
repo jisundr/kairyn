@@ -1,11 +1,11 @@
 ---
 title: "Requirements cite only assumptions that support the requirement"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-07
 effort: low
 impact: medium
-review_by:
+review_by: 2027-03-10
 ---
 
 # Requirements cite only assumptions that support the requirement
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-07T07:12:20Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-10T01:24:29Z [triage] Parked: Owner accepted 3.90 as the baseline; needs a paid eval run. Status parked. Review by 2027-03-10. Decided by Jayson De los Reyes.

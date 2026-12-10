@@ -1,11 +1,11 @@
 ---
 title: "A kairyn step that audits a user's instructions after a model upgrade"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: high
 impact: high
-review_by:
+review_by: 2027-03-10
 ---
 
 # A kairyn step that audits a user's instructions after a model upgrade
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T02:18:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort high, impact high proposed by the AI.
+2026-12-10T01:24:29Z [triage] Parked: High effort; kairyn's own audit first. Status parked. Review by 2027-03-10. Decided by Jayson De los Reyes.

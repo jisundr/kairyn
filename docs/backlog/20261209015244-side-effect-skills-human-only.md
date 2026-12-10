@@ -1,9 +1,9 @@
 ---
 title: "Side-effect skills are started only by a person"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-09
-effort: low
+effort: medium
 impact: high
 review_by:
 ---
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:44Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
+2026-12-10T01:24:28Z [triage] Kept: Needs trigger and flow evals. Status triaged. Effort medium, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

@@ -1,6 +1,6 @@
 ---
 title: "Init must not turn off an existing AGENTS.md"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:43Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
+2026-12-10T01:24:27Z [triage] Kept: Verify the AGENTS.md claim against the Claude Code docs at grill. Status triaged. Effort low, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

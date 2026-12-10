@@ -1,6 +1,6 @@
 ---
 title: "The AFK review asks which context files the agent used and what it lacked"
-status: inbox
+status: dropped
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T02:18:58Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact low proposed by the AI.
+2026-12-10T01:24:30Z [triage] Dropped: The agent's self-report of what it read is the kind of claim anti-larp mode distrusts. Status dropped. Decided by Jayson De los Reyes.

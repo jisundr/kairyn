@@ -1,10 +1,10 @@
 ---
 title: "Fix-round commits skip the approval stop"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-07
 effort: low
-impact: medium
+impact: high
 review_by:
 ---
 
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-07T00:38:34Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-10T01:24:27Z [triage] Kept: After one slice approval a fix commit can change workflows or hooks with no stop. AFK safety batch. Status triaged. Effort low, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

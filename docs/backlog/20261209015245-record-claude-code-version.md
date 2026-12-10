@@ -1,6 +1,6 @@
 ---
 title: "Record the Claude Code version with the model and effort"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:45Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact low proposed by the AI.
+2026-12-10T01:24:28Z [triage] Kept: Fold into pin-effort-and-model-id; shares its re-baseline eval run. Status triaged. Effort low, impact low confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

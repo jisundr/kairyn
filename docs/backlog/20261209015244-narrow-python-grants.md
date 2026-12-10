@@ -1,11 +1,11 @@
 ---
 title: "Narrow the Bash(python3:*) tool grants"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-03-10
 ---
 
 # Narrow the Bash(python3:*) tool grants
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:44Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-10T01:24:29Z [triage] Parked: Needs evals of every touched skill; wait for triage-apply-no-prompt to show how grant patterns behave. Status parked. Review by 2027-03-10. Decided by Jayson De los Reyes.

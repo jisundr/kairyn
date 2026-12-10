@@ -1,14 +1,16 @@
 # Triage
 
-The idea rules and triage steps are in [BACKLOG.md](../../.kairyn/stages/BACKLOG.md). The index of triaged ideas is [README.md](README.md). Next and Parked were decided by Jayson De los Reyes, 2026-11-25, 2026-11-26 and 2026-12-07.
+Rules and steps: [BACKLOG.md](../../.kairyn/stages/BACKLOG.md). Index: [README.md](README.md). Next and Parked decided by Jayson De los Reyes, 2026-11-25, 2026-11-26, 2026-12-07 and 2026-12-10.
 
 ## Next
 
-Shipped and closed (see `CHANGELOG.md`): close-matches-plain-task-name, upgrade-help-runs-upgrade, approval-handoff, atomic-state-md, ship-review-gates and the `_approval.md` slice of split-design-stage. The rest of split-design-stage and grill-rounds are high effort and not Next. Dropped: tldr-for-long-docs, instruction-file-checks, init-ships-union-merge (a union merge restores learnings a retro removed).
+Shipped ideas are in `CHANGELOG.md`. The rest of split-design-stage and grill-rounds are high effort, not Next. Dropped: tldr-for-long-docs, instruction-file-checks, init-ships-union-merge.
 
-anti-larp-mode (effort high, impact high; owner via the coordinator, 2026-11-30): committed. Slice 1, the script evidence check for worker claims, shipped in #99. Slice 2, `agent_mode` (`coach`, `default`) and the Coding Challenges flow, is still open and needs the owner's approval of requirements, design and PR.
+anti-larp-mode (high, high; 2026-11-30): committed. Slice 1 shipped in #99. Slice 2, `agent_mode` and the Coding Challenges flow, needs the owner's approval of requirements, design and PR.
 
-The 2026-12-07 triage (owner): kept afk-sandbox-check, gate-executable-config, flaky-test-not-green, pin-effort-and-model-id, review-tests-before-code, vague-criteria-check and clean-eval-env; none is Next yet. Do pin-effort-and-model-id and clean-eval-env together: they share one re-baseline eval run.
+2026-12-07 triage: do pin-effort-and-model-id and clean-eval-env together (one re-baseline eval run).
+
+2026-12-10 triage (owner): kept 14, none is Next. With afk-sandbox-check: afk-strict-mcp, one-credential-per-afk-session, cap-afk-subagents. AFK safety batch: fix-round-approval-stop, close-removes-afk-worktree. Before the next triage: triage-apply-no-prompt. record-claude-code-version folds into pin-effort-and-model-id. production-line-file (owner grills first), then line-setup.
 
 ## Parked
 
@@ -19,3 +21,5 @@ Reviewed by 2027-02-26: consumer-learnings-merge-driver (owner, 2026-11-28).
 Reviewed by 2027-02-28 (owner, 2026-11-29): design-names-non-code-files and manual-row-runnable-before-merge (one _slices.md task; needs evals), fix-round-test-edit-folds-into-red, py39-criterion-runs-on-39. test-plan-edge-cases joins the _slices.md task (owner, 2026-12-07).
 
 Reviewed by 2027-03-07 (owner, 2026-12-07): build-surfaces-assumptions (after anti-larp slice 2), flag-new-dependencies (after gate-executable-config), model-routing-stage-catch-up.
+
+Reviewed by 2027-03-10 (owner, 2026-12-10): requirements-assumption-citations, narrow-python-grants (after triage-apply-no-prompt), ui-task-design-checks, audit-own-instructions (at the next model change), model-upgrade-audit-step, failure-log-to-eval.

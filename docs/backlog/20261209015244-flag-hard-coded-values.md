@@ -1,6 +1,6 @@
 ---
 title: "Flag hard-coded hosts, URLs and keys in the build diff"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:44Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-10T01:24:28Z [triage] Kept: Script check, no eval; may merge with flag-new-dependencies (parked). Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
