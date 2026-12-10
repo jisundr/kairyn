@@ -1,10 +1,10 @@
 ---
 title: "/kairyn:close removes the task's AFK worktree"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: low
-impact: low
+impact: medium
 review_by:
 ---
 
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:44Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact low proposed by the AI.
+2026-12-10T01:24:27Z [triage] Kept: Worktrees pile up after merge. AFK safety batch. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

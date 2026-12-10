@@ -1,11 +1,11 @@
 ---
 title: "UI tasks get a design brief, state criteria and an AI-slop check"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-09
 effort: high
 impact: medium
-review_by:
+review_by: 2027-03-10
 ---
 
 # UI tasks get a design brief, state criteria and an AI-slop check
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-09T01:52:44Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort high, impact medium proposed by the AI.
+2026-12-10T01:24:29Z [triage] Parked: High effort; no UI work in kairyn now. Status parked. Review by 2027-03-10. Decided by Jayson De los Reyes.
