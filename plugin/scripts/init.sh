@@ -4,6 +4,7 @@
 #   docs/tasks/
 #   .harness/  workflow docs and budgets (existing files are kept)
 #   CLAUDE.md  created, or a marked kairyn block appended (the rest is never touched)
+#   .gitignore created, or each missing local-file entry appended (the rest is never touched)
 #   .kairyn/manifest.json and .kairyn/.base/  the version and a copy of each file init wrote
 # Usage: init.sh [repo-dir]   (default: current directory)
 # Never overwrites: if .kairyn/ already exists it changes nothing and exits 0.
@@ -53,6 +54,15 @@ elif ! grep -q '<!-- kairyn:start -->' "$repo/CLAUDE.md"; then
   installed+=("CLAUDE.md#kairyn")
 fi
 
+# .gitignore: add each generated local file that is not listed yet. Nothing else is touched.
+gitignore="$repo/.gitignore"
+for entry in .kairyn/backlog.html .session/ .harness/budgets.html; do
+  if [ ! -e "$gitignore" ] || ! grep -qxF "$entry" "$gitignore"; then
+    if [ -s "$gitignore" ] && [ -n "$(tail -c 1 "$gitignore")" ]; then printf '\n' >> "$gitignore"; fi
+    printf '%s\n' "$entry" >> "$gitignore"
+  fi
+done
+
 python3 "$plugin/scripts/kairyn_files.py" manifest "$repo" "${installed[@]}"
 
-echo "CREATED: .kairyn/ (stages, templates, learnings, manifest.json, .base/), docs/tasks, .harness/, CLAUDE.md block"
+echo "CREATED: .kairyn/ (stages, templates, learnings, manifest.json, .base/), docs/tasks, .harness/, CLAUDE.md block, .gitignore entries"

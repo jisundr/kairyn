@@ -98,12 +98,12 @@
     },
     ".kairyn/templates/afk.yml": {
       "owner": "plugin",
-      "sha256": "4428f042fb14944c59bf560c71d7e81813dfdf0206cf7ecc18da15dbbb1482a2"
+      "sha256": "d993ebde3d7ebf567487c05219f6aaf1e5bd32735406682f637b688586413c52"
     },
     "CLAUDE.md#kairyn": {
       "owner": "plugin",
       "sha256": "2aa85466ab480927f20427cef934ee7caaf467dece83bb0e86afc6ae42773d88"
     }
   },
-  "version": "0.26.5"
+  "version": "0.26.6"
 }

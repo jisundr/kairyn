@@ -1,5 +1,6 @@
 {
   "name": "kairyn",
+  "description": "kairyn: an agentic SDLC plugin for Claude Code that grows with your repo.",
   "owner": {
     "name": "jisundr"
   },
