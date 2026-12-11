@@ -19,7 +19,7 @@ summary: "All 11 criteria have evidence. F4 (STATE.md budget) and F1 (guard miss
 | AC8 eval effort and model defaults (R6, R7) | `test_claude_cmd_defaults_and_env`, `test_claude_cmd_keeps_an_explicit_model_once`. |
 | AC9 model IDs and effort in `summary.md` (R8) | `tests/test_eval_run.py::test_cost_lines_name_models_and_effort`; the `test_*_records_models_and_effort` cases. BUILD.md T3. |
 | AC10 no `CLAUDE_CODE_EFFORT_LEVEL` (R9) | `test_clean_env_drops_effort_env`, `test_afk_env_drops_effort_env`. |
-| AC11 pytest and re-baseline (R1-R10) | `uv run pytest` in review: 2 failed, 1243 passed. Both failures are F4 (budget), not the code. Gate `testing` pass (GATES.md); STATE.md got its gates log line after that gate. Re-baseline: `evals/results/20261207T041124Z/summary.md` and `evals/results/20261207T042932Z/summary.md` (10 runs each; each cost line names `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-haiku-5-5` and `effort medium`; $57.38). After 0ebf6a6: `evals/results/20261207T062255Z/summary.md` (afk_build 10/10, $3.62). Gate `evals` pass. Eval total $66.70 of the $105 cap. |
+| AC11 pytest and re-baseline (R1-R10) | `uv run pytest` in review: 2 failed, 1243 passed. Both failures are F4 (budget), not the code. Gate `testing` pass (GATES.md); STATE.md got its gates log line after that gate. Re-baseline: `evals/results/20261207T041124Z/summary.md` and `evals/results/20261207T042932Z/summary.md` (10 runs each; each cost line names `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-haiku-5-5` and `effort medium`; $57.38). After 8321c0c: `evals/results/20261207T062255Z/summary.md` (afk_build 10/10, $3.62). Gate `evals` pass. Eval total $66.70 of the $105 cap. |
 
 ## Gates
 - `accessibility`: not set.
@@ -36,7 +36,7 @@ Open from the build and gates:
 - BUILD.md reviewer findings: Review 1 (no AC11 evidence) is closed by the STATE.md entry at 05:52:52Z and the paths above. Review 2: none.
 
 ## Risky files
-- `evals/clean.py`: every eval session goes through it. A defect here changes every eval result and every re-baseline. `clean_env` shares one `bin/claude` link between parallel runs (the race fixed in d2a82bc).
+- `evals/clean.py`: every eval session goes through it. A defect here changes every eval result and every re-baseline. `clean_env` shares one `bin/claude` link between parallel runs (the race fixed in 2e687a7).
 - `plugin/scripts/afk.py`: shipped code. It decides `--effort` for each AFK session of each user, and reads the user's `.claude/settings*.json`.
 - `evals/afk_claude.py`: it runs on `/usr/bin/python3` (3.9) and imports `clean.py`. A 3.10+ construct in `clean.py` breaks every AFK eval.
 
@@ -49,7 +49,7 @@ Open from the build and gates:
 No change is outside DESIGN.md. No test checks nothing.
 
 ## After review
-- F4 fixed: STATE.md trimmed to 1326/1500 tokens. F1 fixed test-first: 336b85b (red), 36953fa (green). F2, F3 stay open (minor).
+- F4 fixed: STATE.md trimmed to 1326/1500 tokens. F1 fixed test-first: ffadca1 (red), e76135e (green). F2, F3 stay open (minor).
 - F1 touched `evals/afk_claude.py`, so build, gates and review re-ran at the final hash: run 20261207T065647Z, all PASS, $6.69. `uv run pytest`: 1246 passed. Gate `evals` PASS.
 - Eval total: $73.39 of the $105 cap. Not re-baselined by the owner's choice: `product`, `design`.
 

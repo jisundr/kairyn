@@ -33,9 +33,9 @@ accessibility, performance, observability and security: not set. evals: pass. Ea
 - `plugin/hooks/hooks.json`: a broken entry stops every Stop hook of the plugin.
 
 ## Findings
-- F1 (fixed, 366dab2 and 763bf78): "fixed" in a code span such as `--fixed-strings` made the claim need a failed run.
-- F2 (fixed, 763bf78): the `read_log` docstring named two values; it returns three.
-- F4 (fixed, 510cf2e and 483cda7; owner's option A): a block made the worker's last message a one-line reply, so `/kairyn:check` lost its report (`check` eval 3/10). The reason now asks for the whole final message again.
+- F1 (fixed, 787b2f7 and 323c61c): "fixed" in a code span such as `--fixed-strings` made the claim need a failed run.
+- F2 (fixed, 323c61c): the `read_log` docstring named two values; it returns three.
+- F4 (fixed, f9b6ba3 and df99aaa; owner's option A): a block made the worker's last message a one-line reply, so `/kairyn:check` lost its report (`check` eval 3/10). The reason now asks for the whole final message again.
 - F3 (open, accepted as K1 and K2): workers often pipe test output (`| tail`). Each such claim blocks until the worker runs the plain command. The real-log check on this build session showed it.
 
 Decision: pending

@@ -15,7 +15,7 @@ review_by: 2027-02-23
 **Problem (AI draft, needs a human to confirm):** `tests/fixtures/hooks/` holds PostToolUse, PostToolUseFailure and Stop payloads recorded once by hand from a `claude -p` run. `milestones.py` `return_code` depends on their shape. If Claude Code changes the shape, no test fails.
 
 **Evidence:**
-- The recording steps are only in the message of commit 0347fc6.
+- The recording steps are only in the message of commit 4c58432.
 - A success has no exit field; a failure has `error: "Exit code N\n..."`.
 
 **Notes:** Inference: a script in `scripts/` runs `claude -p` with dump hooks and rewrites the fixtures, run before a release. It costs a few cents per run.

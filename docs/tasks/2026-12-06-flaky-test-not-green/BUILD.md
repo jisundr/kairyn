@@ -10,7 +10,7 @@ Built by hand on `kairyn/2026-12-07-flaky-test-not-green`, not by `afk.py`. Each
 
 | Task | Test commit | Red exit | Feat commit | Green exit |
 |---|---|---|---|---|
-| T1 | c33abba | 1 (4 failed: three flaky cases, two green runs) | 2474462 | 0 (78 passed) |
-| T2 | none: no new test | - | 3ca9ea9 (chore) | `uv run pytest`: see GATES.md |
+| T1 | ea2bb61 | 1 (4 failed: three flaky cases, two green runs) | 2474462 | 0 (78 passed) |
+| T2 | none: no new test | - | 1d704f0 (chore) | `uv run pytest`: see GATES.md |
 
 Before push, the test commit was amended two times: its docstring said "exits with each" and then "exits ... in order", and `test_static.py` bans that word outside exit codes. The plain-failure test (R3) passed at the red commit too: today's code already blocks with "green check exited 1".

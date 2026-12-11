@@ -40,7 +40,7 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T03:12:37Z [build] Resumed after a block.
 - 2026-12-07T03:12:37Z [build] Build started.
 - 2026-12-07T04:05:43Z [build] Blocked: reviewer: no re-baseline evidence for AC11; DESIGN.md did not name tests/test_version_bump.py and tests/test_milestones.py.
-- 2026-12-07T04:59:01Z [build] Review fix: run_product_setup used os.environ; d5b646c (red), 90aa836 (green).
+- 2026-12-07T04:59:01Z [build] Review fix: run_product_setup used os.environ; 119a4c8 (red), a21b076 (green).
 - 2026-12-07T04:59:01Z [build] Re-baseline, 10 runs, all evals but product and design (owner). Run 20261207T041124Z: 11 evals PASS, $20.84. Run 20261207T042932Z: build, close, grill, model-routing PASS; requirements FAIL quality only (no_invention mean 3.90 < 4), $36.54. Each cost line names the model IDs and effort medium. Failures reported, not fixed (owner).
 - 2026-12-07T04:59:07Z [build] Resumed after a block.
 - 2026-12-07T04:59:07Z [build] Build started.
@@ -51,7 +51,7 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-07T06:17:08Z [build] All 6 tasks green. Cost $2.44. Next: gates.
 - 2026-12-07T06:17:15Z [build] Pushed kairyn/2026-12-06-clean-eval-env. Pull request: https://github.com/jisundr/kairyn/pull/108
 - 2026-12-07T06:17:20Z [gates] Blocked: gate evals failed: `python3 scripts/evals_gate.py` exited 1
-- 2026-12-07T06:25:38Z [gates] Evals gate: 0ebf6a6 changed evals/afk_claude.py after the re-baseline, so build, gates, review re-ran. Run 20261207T061800Z: gates, review PASS; build 7/10, 3 runs died with FileExistsError in clean_env (a race on the shared claude link): fixed test-first (red test(T2), green d2a82bc, atomic rename). Run 20261207T062255Z: build PASS 10/10. $5.70 + $3.62. Eval total $66.70 of the $105 cap. `python3 scripts/evals_gate.py` exit 0.
+- 2026-12-07T06:25:38Z [gates] Evals gate: 8321c0c changed evals/afk_claude.py after the re-baseline, so build, gates, review re-ran. Run 20261207T061800Z: gates, review PASS; build 7/10, 3 runs died with FileExistsError in clean_env (a race on the shared claude link): fixed test-first (red test(T2), green 2e687a7, atomic rename). Run 20261207T062255Z: build PASS 10/10. $5.70 + $3.62. Eval total $66.70 of the $105 cap. `python3 scripts/evals_gate.py` exit 0.
 - 2026-12-07T06:25:41Z [gates] Resumed after a block.
 - 2026-12-07T06:30:47Z [gates] 2 pass, 4 not set: accessibility, performance, observability, security. Cost $0.00. Next: review.
 - 2026-12-07T06:30:51Z [review] Review started.

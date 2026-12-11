@@ -7,7 +7,7 @@ summary: "Grill eval: a script check passes a restatement of all answers by the 
 # Requirements: The multi-turn grill eval must accept an early restatement
 
 ## Problem statement
-The grill eval scripts 5 user turns: 2 accepts, a stop, an approval. Rounds can cover every open branch early, and the grill then restates the concept before the stop. Commit c42bb8e cut the question checks at that turn. No check says that the restatement holds all the answers. After an early restatement, the next scripted "I accept your recommendation." can read as approval. Then the approval checks fail a correct grill.
+The grill eval scripts 5 user turns: 2 accepts, a stop, an approval. Rounds can cover every open branch early, and the grill then restates the concept before the stop. Commit 9e671ed cut the question checks at that turn. No check says that the restatement holds all the answers. After an early restatement, the next scripted "I accept your recommendation." can read as approval. Then the approval checks fail a correct grill.
 
 ## Scope
 In: `evals/` grill scenario, its checks and their tests. (D1, D2)
