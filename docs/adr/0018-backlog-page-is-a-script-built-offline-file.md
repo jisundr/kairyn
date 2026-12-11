@@ -6,7 +6,7 @@ Date: 2026-11-25
 Accepted
 
 ## Context
-Task 2026-11-25-backlog-page. To see the backlog, a person reads `README.md`, which lists triaged ideas only, then opens each idea file. The owner asked for a page "used just like readme.md but more visual" that includes every idea. A repo-only prototype (`scripts/backlog_html.py`, WIP commit `c46a131`) built such a page. Three designs were possible: (A) one stdlib script with a command that runs it, (B) as A, with the markdown code in its own module, (C) the command tells the model to write the HTML. B adds a module with no second user. With C, output changes each run and HTML escapes depend on the model.
+Task 2026-11-25-backlog-page. To see the backlog, a person reads `README.md`, which lists triaged ideas only, then opens each idea file. The owner asked for a page "used just like readme.md but more visual" that includes every idea. A repo-only prototype (`scripts/backlog_html.py`, WIP commit `be69336`) built such a page. Three designs were possible: (A) one stdlib script with a command that runs it, (B) as A, with the markdown code in its own module, (C) the command tells the model to write the HTML. B adds a module with no second user. With C, output changes each run and HTML escapes depend on the model.
 
 ## Decision
 Option A.

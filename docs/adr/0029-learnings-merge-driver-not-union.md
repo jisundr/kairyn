@@ -6,7 +6,7 @@ Date: 2026-11-28
 Accepted
 
 ## Context
-Task 2026-11-28-union-merge-restores-learnings. This repo's `.gitattributes` merged `.kairyn/learnings.md` by `union` (cb1f43f). A union merge keeps lines that one side deleted. A branch from before a retro thus restored the removed lines on a rebase, with no conflict: the 97e81eb retro lost 8 lines this way. A plain merge keeps the removals, but parallel appends then conflict. init-ships-union-merge was dropped for the same reason.
+Task 2026-11-28-union-merge-restores-learnings. This repo's `.gitattributes` merged `.kairyn/learnings.md` by `union` (592617b). A union merge keeps lines that one side deleted. A branch from before a retro thus restored the removed lines on a rebase, with no conflict: the d87cf12 retro lost 8 lines this way. A plain merge keeps the removals, but parallel appends then conflict. init-ships-union-merge was dropped for the same reason.
 
 ## Decision
 - `scripts/merge_learnings.py` is the merge driver for `.kairyn/learnings.md`. It keeps lines that either side adds and drops base lines that either side removes. It compares whole lines (D2).

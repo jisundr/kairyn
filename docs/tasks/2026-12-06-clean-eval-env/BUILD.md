@@ -10,12 +10,12 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 
 | Task | Test commit | Red exit | Feat commit | Green exit |
 |---|---|---|---|---|
-| T1 | 903d922 | 1 | 3ce207c | 0 |
-| T2 | cb9865f | 1 | 12c8560 | 0 |
-| T3 | c741be0 | 1 | 03d622a | 0 |
-| T4 | 1b39b6a | 1 | a013188 | 0 |
-| T5 | 75bd550 | 1 | f11f290 | 0 |
-| T6 | e9c5369 | 1 | 50986d7 | 0 |
+| T1 | 5a904d5 | 1 | a32ba4d | 0 |
+| T2 | 38e0b2a | 1 | 93cd2ac | 0 |
+| T3 | 26260f6 | 1 | 2d6af5c | 0 |
+| T4 | 6421d3b | 1 | b7b54d8 | 0 |
+| T5 | 2440c93 | 1 | 3a16f13 | 0 |
+| T6 | 643eb82 | 1 | 0c2b02b | 0 |
 
 ## Flags
 - escape hatch: `.harness/workflows/afk-run.md:17` `# noqa` in feat(T5)
