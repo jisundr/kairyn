@@ -1,0 +1,19 @@
+---
+title: "Review verifier gets the full evidence or rejects"
+status: inbox
+requester: "Jayson De los Reyes"
+date: 2026-12-11
+effort: low
+impact: medium
+review_by:
+---
+
+# Review verifier gets the full evidence or rejects
+
+**Raw request:** From the knowledge-base sync of 2026-12-11 (KB d8c6269..4081a48), owner chose to capture
+
+**Problem (AI draft):** The AFK reviewer can approve on a cut-down diff: `clip_diff` in afk.py cuts a long diff and keeps only the file list, and nothing makes the reviewer reject. Proposal: give the review verifier the full diff, gate output and logs, and make it reject when evidence is truncated or missing; the verifier gains nothing when the work is accepted. Source: `03 Playbooks/Agents/07 Running a Software Factory.md`, Gates 8 (CS329Z P16-6).
+
+# Log
+
+2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
