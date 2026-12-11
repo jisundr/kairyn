@@ -4,16 +4,25 @@ An agentic SDLC that grows with your repo.
 
 **kairyn** is a Tagalized spelling of *cairn*: stacked stones that mark a trail. Each stage is a marker; every run adds a stone.
 
-## Install (Claude Code)
+## Requirements
 
-```
-/plugin marketplace add jisundr/kairyn
-/plugin install kairyn@kairyn
-```
+- Claude Code, git, and `python3` 3.9+ (standard library only)
+- An authenticated `gh` CLI for `/kairyn:build`, `/kairyn:review` and `/kairyn:close`
+- Optional: [agent-reach](https://github.com/Panniantong/Agent-Reach) for the product-research agent, `tmux` for milestones
+
+## Quickstart
+
+1. Install: `/plugin marketplace add jisundr/kairyn`, then `/plugin install kairyn@kairyn`
+2. In your repo: `/kairyn:init`
+3. Start a task: `/kairyn:requirements <what you want>`
+
+## Safety
+
+`/kairyn:build` runs `claude --permission-mode bypassPermissions` unattended, in a git worktree on a `kairyn/<task>` branch. The session can run any command without asking. Review its pull request before you merge.
 
 ## What you get in your repo
 
-`/kairyn:init` sets up `.kairyn/` (stages, templates, learnings, a manifest), `docs/tasks/`, and a `.harness/` of short workflow docs with size budgets. It adds a block to your `CLAUDE.md` (created if needed) that points Claude to those docs. Nothing you already have is overwritten.
+`/kairyn:init` sets up `.kairyn/` (stages, templates, learnings, a manifest), `docs/tasks/`, and a `.harness/` of short workflow docs with size budgets. It adds a block to your `CLAUDE.md` (created if needed) that points Claude to those docs, and lists its generated local files in `.gitignore`. Nothing you already have is overwritten.
 
 `/kairyn:check` verifies doc headers and size budgets (`write` refreshes the indexes). `/kairyn:backlog` writes `.kairyn/backlog.html`, an idea page. `/kairyn:tasks` shows the open task in Claude Code's task list.
 
@@ -25,26 +34,7 @@ No repo yet? `/kairyn:product <idea>` grills an idea into a researched one-page 
 
 ## Layout
 
-```
-.
-├── .claude-plugin/marketplace.json   # marketplace entry pointing to ./plugin
-├── plugin/                           # the kairyn plugin
-│   ├── .claude-plugin/plugin.json
-│   ├── commands/                     # /kairyn:init, check, backlog, tasks, upgrade, release
-│   ├── skills/                       # one per stage: /kairyn:<stage>, e.g. /kairyn:design, /kairyn:idea, /kairyn:triage
-│   ├── agents/                       # for /kairyn:product
-│   ├── hooks/hooks.json              # SessionStart: warn when kairyn files are older
-│   ├── scripts/                      # afk.py, init, verify, upgrade, checkers
-│   ├── harness/                      # .harness/ and CLAUDE.md block for your repo
-│   ├── stages/                       # copied into .kairyn/stages/: REQUIREMENTS, DESIGN, BACKLOG, ...
-│   ├── templates/                    # STATE.md, one per stage output
-│   └── release-hashes.json           # file hashes per release
-├── tests/                            # fast tests (pytest)
-├── evals/                            # evals that run real claude sessions
-├── .harness/                         # dev workflows for kairyn
-├── CLAUDE.md                         # loaded every session; points to .harness
-└── README.md
-```
+`plugin/` is the plugin: `commands/`, `skills/` (one per stage: /kairyn:design, /kairyn:idea, /kairyn:triage, ...), `agents/`, `hooks/`, `scripts/` (afk.py, init, upgrade, checkers), and the `harness/`, `stages/` (REQUIREMENTS, DESIGN, BACKLOG, ...) and `templates/` that init copies. `tests/` and `evals/` verify it; `.harness/` holds kairyn's own dev workflows.
 
 ## How tasks are stored
 
@@ -60,20 +50,7 @@ When the change merges, `/kairyn:close` leaves an ADR (for a load-bearing decisi
 
 ## Tests and evals
 
-**Tests** are fast and free:
-
-```bash
-uv run pytest
-```
-
-**Evals** run real `claude` sessions N times and check a pass rate, so they cost tokens. Each runs only when its plugin files changed:
-
-```bash
-uv run python evals/run.py              # only evals whose dependencies changed
-uv run python evals/run.py --all-evals  # everything
-```
-
-Evidence: `evals/results/<run-id>/`. Details: [testing and evals](.harness/workflows/testing-and-evals.md).
+`uv run pytest` runs the fast tests. Evals run real `claude` sessions, so they cost tokens: `uv run python evals/run.py` runs those whose plugin files changed. Details: [testing and evals](.harness/workflows/testing-and-evals.md).
 
 ## Contributing
 
