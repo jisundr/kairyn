@@ -122,6 +122,34 @@ def test_init_never_overwrites(tmp_path):
     assert stage.read_text() == "user edited\n"
 
 
+LOCAL_FILES = [".kairyn/backlog.html", ".session/", ".harness/budgets.html"]
+
+
+def test_init_creates_a_gitignore_for_the_local_files(tmp_path):
+    run_init(tmp_path)
+    lines = (tmp_path / ".gitignore").read_text().splitlines()
+    for entry in LOCAL_FILES:
+        assert lines.count(entry) == 1, entry
+
+
+def test_init_appends_to_an_existing_gitignore_without_touching_it(tmp_path):
+    original = "node_modules/\n.session/\nbuild"   # no final newline; one entry already there
+    (tmp_path / ".gitignore").write_text(original)
+    run_init(tmp_path)
+    text = (tmp_path / ".gitignore").read_text()
+    assert text.startswith(original + "\n")
+    lines = text.splitlines()
+    for entry in LOCAL_FILES:
+        assert lines.count(entry) == 1, entry
+
+
+def test_init_on_an_initialized_repo_leaves_the_gitignore_alone(tmp_path):
+    (tmp_path / ".kairyn").mkdir()
+    (tmp_path / ".gitignore").write_text("mine\n")
+    run_init(tmp_path)
+    assert (tmp_path / ".gitignore").read_text() == "mine\n"
+
+
 # --- the consumer harness: .harness/ and the CLAUDE.md block ------------------
 
 HARNESS = PLUGIN / "harness"
