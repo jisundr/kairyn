@@ -28,4 +28,4 @@ Closed: CHANGELOG.md. Inbox: `grep -lx 'status: inbox' docs/backlog/*.md`.
 | [Production line file](20261210004353-production-line-file.md) | high | high | owner grills first |
 | [Line setup](20261210004359-line-setup.md) | medium | high | needs production-line-file |
 
-Knowledge-base sync: `d8c6269` (2026-12-09); the next starts there.
+Knowledge-base sync: `4081a48` (2026-12-11); the next starts there.
