@@ -16,8 +16,11 @@ review_by:
 
 **KB sync 2026-12-11:** the Claude Code version is one field of an eval protocol stored beside every score, with model ID, harness version, effort and attempts. Source: `03 Playbooks/Agents/04 Running an Agent Loop.md`, protocol beside every score (CS329Z P13-1).
 
+**KB sync 2026-12-19:** a model ID is promoted only when the packaged eval suite passes against a pinned baseline, with the Claude Code version recorded.
+
 # Log
 
 2026-12-09T01:52:45Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact low proposed by the AI.
 2026-12-10T01:24:28Z [triage] Kept: Fold into pin-effort-and-model-id; shares its re-baseline eval run. Status triaged. Effort low, impact low confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
 2026-12-11T01:47:33Z [note] KB sync note, owner approved.
+2026-12-18T23:34:30Z [note] KB sync note, owner approved.
