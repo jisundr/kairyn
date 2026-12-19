@@ -1,6 +1,6 @@
 ---
 title: "Review verifier gets the full evidence or rejects"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: low
@@ -20,3 +20,4 @@ review_by:
 
 2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
 2026-12-18T23:34:30Z [note] KB sync note, owner approved.
+2026-12-18T23:58:08Z [triage] Kept: clip_diff cuts at 60000 characters with no reject, a script fix. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

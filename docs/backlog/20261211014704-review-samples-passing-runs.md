@@ -1,6 +1,6 @@
 ---
 title: "AFK review samples passing runs for shortcuts"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: medium
@@ -20,3 +20,4 @@ review_by:
 
 2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact high proposed by the AI.
 2026-12-18T23:34:30Z [note] KB sync note, owner approved.
+2026-12-18T23:58:08Z [triage] Kept: shortcut passes are the main AFK trust gap, start with a script scan of the tool-call log. Status triaged. Effort medium, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

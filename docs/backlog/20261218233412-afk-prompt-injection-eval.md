@@ -1,11 +1,11 @@
 ---
 title: "AFK prompt-injection eval"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-18
 effort: medium
 impact: high
-review_by:
+review_by: 2027-03-19
 ---
 
 # AFK prompt-injection eval
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-18T23:34:12Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact high proposed by the AI.
+2026-12-18T23:58:09Z [triage] Parked: the PreToolUse deny comes with afk-sandbox-check and gets a pytest first, the eval after. Status parked. Review by 2027-03-19. Decided by Jayson De los Reyes.

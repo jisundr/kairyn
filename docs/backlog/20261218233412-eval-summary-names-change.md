@@ -1,6 +1,6 @@
 ---
 title: "run-evals summary names the change and flipped cases"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-18
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-18T23:34:12Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-18T23:58:10Z [triage] Kept: a script change to the summary that makes eval evidence readable, dev repo only. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

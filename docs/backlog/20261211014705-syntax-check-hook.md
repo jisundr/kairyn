@@ -1,11 +1,11 @@
 ---
 title: "Line setup installs a syntax-check hook on written files"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: low
 impact: medium
-review_by:
+review_by: 2027-03-19
 ---
 
 # Line setup installs a syntax-check hook on written files
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-11T01:47:05Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-18T23:58:09Z [triage] Parked: it is a line-setup default and line-setup waits for production-line-file. Status parked. Review by 2027-03-19. Decided by Jayson De los Reyes.
