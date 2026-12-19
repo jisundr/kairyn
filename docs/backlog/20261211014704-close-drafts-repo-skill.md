@@ -1,11 +1,11 @@
 ---
 title: "Close drafts a repo skill for a repeated procedure"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-03-19
 ---
 
 # Close drafts a repo skill for a repeated procedure
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-18T23:58:08Z [triage] Parked: a line that learns fits, but it overlaps retro and waits for production-line-file. Status parked. Review by 2027-03-19. Decided by Jayson De los Reyes.

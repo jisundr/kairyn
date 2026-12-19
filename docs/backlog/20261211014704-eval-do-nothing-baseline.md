@@ -1,6 +1,6 @@
 ---
 title: "Eval report shows a do-nothing score and a cheating attempt per task"
-status: inbox
+status: dropped
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-18T23:58:08Z [triage] Dropped: the evals-first rule already makes each eval fail before the change, and a baseline per eval doubles eval cost. Status dropped. Decided by Jayson De los Reyes.

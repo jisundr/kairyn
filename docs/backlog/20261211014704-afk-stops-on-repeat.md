@@ -1,6 +1,6 @@
 ---
 title: "AFK run stops on a repeated call or a pass with no change"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-11
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-11T01:47:04Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
+2026-12-18T23:58:08Z [triage] Kept: afk.py script stop that caps wasted spend, joins the AFK safety batch. Status triaged. Effort low, impact high confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.

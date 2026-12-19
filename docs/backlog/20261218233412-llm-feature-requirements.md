@@ -1,11 +1,11 @@
 ---
 title: "REQUIREMENTS for an LLM feature map to evals"
-status: inbox
+status: parked
 requester: "Jayson De los Reyes"
 date: 2026-12-18
 effort: medium
 impact: medium
-review_by:
+review_by: 2027-03-19
 ---
 
 # REQUIREMENTS for an LLM feature map to evals
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-18T23:34:12Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-18T23:58:10Z [triage] Parked: it is switched on per product by the line file, and overlaps the model-routing stage. Status parked. Review by 2027-03-19. Decided by Jayson De los Reyes.

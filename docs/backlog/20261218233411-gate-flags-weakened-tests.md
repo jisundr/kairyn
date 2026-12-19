@@ -1,6 +1,6 @@
 ---
 title: "Gate flags weakened tests in the build diff"
-status: inbox
+status: dropped
 requester: "Jayson De los Reyes"
 date: 2026-12-18
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-18T23:34:11Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact high proposed by the AI.
+2026-12-18T23:58:09Z [triage] Dropped: the commits gate, test-edit flags and skip escape hatches already cover it. Status dropped. Decided by Jayson De los Reyes.

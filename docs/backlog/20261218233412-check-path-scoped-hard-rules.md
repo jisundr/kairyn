@@ -1,6 +1,6 @@
 ---
 title: "Check flags hard rules in path-scoped rule files"
-status: inbox
+status: triaged
 requester: "Jayson De los Reyes"
 date: 2026-12-18
 effort: low
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-18T23:34:12Z [capture] Captured for Jayson De los Reyes. Status inbox. Effort low, impact medium proposed by the AI.
+2026-12-18T23:58:09Z [triage] Kept: a script check, do it with hard-rules-map-to-hooks. Status triaged. Effort low, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
