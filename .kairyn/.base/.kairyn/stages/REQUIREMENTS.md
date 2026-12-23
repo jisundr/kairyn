@@ -18,7 +18,7 @@ purpose: Turn a request into approved, testable requirements with acceptance cri
 4. Add nothing the request does not ask for. Record each needed detail it leaves out as an assumption `A<n>`.
 5. Fill `.kairyn/templates/REQUIREMENTS.md`. Write each requirement as one EARS sentence that starts with The <system>, When, While, If or Where: "The CLI shall…", not "Each line shall…". End each "in" item, requirement and non-functional need with its source: `(request)`, `(A2)` or `(D1)`.
 6. Give each assumption, risk (`K<n>`) and dependency the owner who confirms it.
-7. Write acceptance criteria a reviewer can verify, each ending with the requirements it checks: `(R1)`. Each requirement needs one.
+7. Write acceptance criteria a reviewer can verify. Each requirement needs one. End each criterion with only the numbers of the requirements it checks: `(R1)` or `(R1, R3)`. A criterion for performance or another non-functional need does the same: `(R2)`, not `(R2, Performance)` or `(Performance)`.
 
 ## Output
 `REQUIREMENTS.md` in the task folder, in ASD-STE100 (see `_template.md`, Writing).
